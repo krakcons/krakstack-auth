@@ -303,7 +303,7 @@ export const OAuthConsent = ({
                 {email && emailStart >= 0 ? (
                   <>
                     {clientDescription.slice(0, emailStart)}
-                    <strong className="font-medium">{email}</strong>
+                    <strong className="font-semibold">{email}</strong>
                     {clientDescription.slice(emailStart + email.length)}
                   </>
                 ) : (

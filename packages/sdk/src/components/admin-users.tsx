@@ -32,6 +32,7 @@ import { reloadAfterImpersonation } from "./auth-atoms.js";
 import { authClientApi, authHttpClient } from "./auth-client-api.js";
 import { type KrakstackAuthLocale, useKrakstackAuth } from "./auth-provider.js";
 import { assetUrl } from "./utils.js";
+import { emailDescription } from "./email-description.js";
 
 const defaultMessages = {
   en: {
@@ -108,12 +109,6 @@ const initials = (name: string) =>
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-
-const text = (value: string, params?: Record<string, string>) =>
-  Object.entries(params ?? {}).reduce(
-    (current, [key, replacement]) => current.replace(`{${key}}`, replacement),
-    value,
-  );
 
 type User = {
   id: string;
@@ -565,10 +560,7 @@ function BanUserDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{m.admin_ban_title}</AlertDialogTitle>
           <AlertDialogDescription>
-            {text(m.admin_ban_description, {
-              name: user.name,
-              email: user.email,
-            })}
+            {emailDescription(m.admin_ban_description, user.email, user.name)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? <ErrorMessage text={error} /> : null}
@@ -634,10 +626,7 @@ function UnbanUserDialog({
         <AlertDialogHeader>
           <AlertDialogTitle>{m.admin_unban_title}</AlertDialogTitle>
           <AlertDialogDescription>
-            {text(m.admin_unban_description, {
-              name: user.name,
-              email: user.email,
-            })}
+            {emailDescription(m.admin_unban_description, user.email, user.name)}
           </AlertDialogDescription>
         </AlertDialogHeader>
         {error ? <ErrorMessage text={error} /> : null}

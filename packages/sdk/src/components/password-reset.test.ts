@@ -37,7 +37,7 @@ describe("password reset page state", () => {
       59,
     );
     expect(passwordResetSearch(query)).toEqual({
-      email: "user@example.com",
+      login_hint: "user@example.com",
       method: "password",
       client_id: "client",
       state: "oauth-state",
@@ -86,7 +86,7 @@ describe("password reset page state", () => {
     expect(url.origin).toBe("https://consumer.example.com");
     expect(url.pathname).toBe("/reset-password");
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      email: "new@example.com",
+      login_hint: "new@example.com",
       method: "password",
       client_id: "client",
       state: "oauth-state",

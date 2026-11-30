@@ -21,6 +21,7 @@ import { ArrowLeft, Building2, KeyRound, Loader2, Mail } from "lucide-react";
 import { Fragment, useContext, useEffect, useRef, useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Card,
   CardContent,
@@ -43,12 +44,14 @@ import {
 } from "@/components/ui/input-otp";
 
 import {
+  authSessionAtom,
   getLastUsedLoginMethod,
   notifyAuthChange,
   refreshAuthSession,
 } from "./auth-atoms.js";
 import { authClientApi, authHttpClient } from "./auth-client-api.js";
 import { PasswordField } from "./password-field.js";
+import { emailDescription } from "./email-description.js";
 import {
   emailOtpResendSeconds as getEmailOtpResendSeconds,
   shouldSendEmailOtp,
@@ -63,12 +66,17 @@ import {
   resetPasswordAndSignOut,
 } from "./password-reset.js";
 import {
+  getAuthReturnDestination,
+  readLoginHint,
+  resolveSignIn,
+  writeLoginHint,
+} from "./login-hint.js";
+import {
   PasswordResetActions,
   PasswordResetFeedback,
   usePasswordResetRequest,
 } from "./password-reset-flow.js";
 import { type KrakstackAuthLocale, useKrakstackAuth } from "./auth-provider.js";
-import { cn } from "./utils.js";
 import { getOAuthAuthorizationQuery } from "../oauth/authorization.js";
 import {
   ExtraProjectPublicConfig as ExtraProjectPublicConfigSchema,
@@ -154,6 +162,10 @@ const defaultMessages = {
     sign_in_change_email: "Back",
     sign_in_continue: "Continue",
     sign_in_description: "Enter your email to continue.",
+    switch_account: "Switch account",
+    switch_account_description: "You’re signed in as {email}. Switch accounts to sign in with the email from this link.",
+    switch_account_continue: "Continue with current account",
+    switch_account_error: "Couldn’t sign out. Please try again.",
     sign_in_email_as: "Signing in as {email}",
     sign_in_email_otp_code: "Email code",
     sign_in_email_otp_error: "Unable to verify the sign-in code.",
@@ -238,6 +250,10 @@ const defaultMessages = {
     sign_in_change_email: "Retour",
     sign_in_continue: "Continuer",
     sign_in_description: "Saisissez votre courriel pour continuer.",
+    switch_account: "Changer de compte",
+    switch_account_description: "Vous êtes connecté avec l’adresse {email}. Changez de compte pour vous connecter avec l’adresse indiquée dans ce lien.",
+    switch_account_continue: "Continuer avec le compte actuel",
+    switch_account_error: "Impossible de vous déconnecter. Veuillez réessayer.",
     sign_in_email_as: "Connexion avec {email}",
     sign_in_email_otp_code: "Code courriel",
     sign_in_email_otp_error: "Impossible de vérifier le code de connexion.",
@@ -428,8 +444,7 @@ export const authMethodSearch = (
 ) => {
   const search = new URLSearchParams(searchString);
   search.set("method", method);
-  if (email?.trim()) search.set("email", email.trim());
-  else if (email !== undefined) search.delete("email");
+  writeLoginHint(search, email ?? readLoginHint(search));
   return defaultParseSearch(search.toString());
 };
 
@@ -469,7 +484,82 @@ const discoverSso = (
   );
 };
 
-export function Signin(props: AuthFormProps & { sso?: boolean | { label?: string } }) {
+type SigninProps = AuthFormProps & { sso?: boolean | { label?: string } };
+
+export function Signin(props: SigninProps) {
+  const search = useRouterState({ select: (state) => state.location.searchStr });
+  if (getOAuthAuthorizationQuery(search)) return <SigninForm {...props} />;
+  return <SessionAwareSignin {...props} search={search} />;
+}
+
+const SessionAwareSignin = ({
+  search,
+  ...props
+}: SigninProps & { search: string }) => {
+  const { baseUrl, labels: m } = useAuthFormOptions(props);
+  const session = useAtomSuspense(authSessionAtom(baseUrl)).value;
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  const { emailHint, needsSignIn, returnTo } = resolveSignIn({
+    user: session?.user,
+    search,
+    returnTo: getRedirectTarget(search, props.defaultRedirectTo),
+  });
+  const defaultReturn = getAuthReturnDestination(props.defaultRedirectTo ?? "/")?.withoutEmail;
+  const continueHref = [returnTo, defaultReturn].find((href) => {
+    if (!href) return false;
+    const path = href.split(/[?#]/, 1)[0];
+    return path !== pathname && !path?.replace(/\/+$/, "").endsWith("/sign-in");
+  });
+  const redirectTo = !needsSignIn ? continueHref : undefined;
+  useEffect(() => {
+    // Return paths can already contain the app's public locale prefix.
+    if (redirectTo) window.location.replace(redirectTo);
+  }, [redirectTo]);
+
+  const [signOutAction] = useState(() =>
+    authClientApi(baseUrl).runtime.fn((url: string | undefined) =>
+      authHttpClient(url).pipe(
+        Effect.flatMap((client) => client.auth.signOut({ payload: {} })),
+        Effect.tap(() => Effect.sync(() => {
+          notifyAuthChange();
+          window.location.reload();
+        })),
+      ),
+    ),
+  );
+  const signOut = useAtomSet(signOutAction);
+  const result = useAtomValue(signOutAction);
+  if (redirectTo) return null;
+  if (!session || !needsSignIn || !emailHint)
+    return <SigninForm {...props} initialHint={emailHint} />;
+
+  return (
+    <Card className="w-full max-w-md">
+      <CardHeader>
+        <CardTitle role="heading" aria-level={1}>{m.switch_account}</CardTitle>
+        <CardDescription>
+          {emailDescription(m.switch_account_description, session.user.email)}
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        {AsyncResult.isFailure(result) && <ErrorMessage text={m.switch_account_error} />}
+        <Button disabled={result.waiting} onClick={() => signOut(baseUrl)}>
+          {m.switch_account}
+        </Button>
+        {continueHref && (
+          <a
+            href={continueHref}
+            className={cn(buttonVariants({ variant: "outline" }))}
+          >
+            {m.switch_account_continue}
+          </a>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
+
+function SigninForm(props: SigninProps & { initialHint?: string | undefined }) {
   const registry = useContext(RegistryContext);
   const {
     baseUrl,
@@ -491,7 +581,7 @@ export function Signin(props: AuthFormProps & { sso?: boolean | { label?: string
     searchString,
     props.defaultRedirectTo,
   );
-  const initialEmail = getSearchParam(searchString, "email")?.trim() ?? "";
+  const initialEmail = readLoginHint(new URLSearchParams(searchString)) || props.initialHint || "";
   const organizationSlug = getSearchParam(searchString, "organization") ?? undefined;
   const oauthQuery = getOAuthQuery(searchString);
   const authOptions = projectConfig?.authOptions;
@@ -940,7 +1030,7 @@ export function Signin(props: AuthFormProps & { sso?: boolean | { label?: string
         <CardDescription>
           {!emailSubmitted
             ? m.sign_in_description
-            : text(m.sign_in_email_as, { email: formValues.email })}
+            : emailDescription(m.sign_in_email_as, formValues.email)}
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -1278,7 +1368,7 @@ export function VerifyEmail(props: AuthFormProps) {
       <CardContent>
         <form.Initialize
           defaultValues={{
-            email: getSearchParam(searchString, "email") ?? "",
+            email: readLoginHint(new URLSearchParams(searchString)),
             otp: "",
           }}
         >
@@ -1351,7 +1441,7 @@ export function ForgotPassword(props: AuthFormProps) {
   const searchString = useRouterState({
     select: (state) => state.location.searchStr,
   });
-  const initialEmail = getSearchParam(searchString, "email")?.trim() ?? "";
+  const initialEmail = readLoginHint(new URLSearchParams(searchString));
   const confirmation = passwordResetConfirmation(searchString);
   const passwordReset = usePasswordResetRequest(
     baseUrl,
@@ -1409,9 +1499,7 @@ export function ForgotPassword(props: AuthFormProps) {
             {m.user_password_reset_title}
           </CardTitle>
           <CardDescription>
-            {text(m.forgot_password_success_email, {
-              email: confirmation.email,
-            })}
+            {emailDescription(m.forgot_password_success_email, confirmation.email)}
           </CardDescription>
         </CardHeader>
         <CardContent>

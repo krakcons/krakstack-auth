@@ -21,6 +21,7 @@ import { Data, Effect, Option, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { IdRow, OrganizationRow, RoleRow, UserRow } from "@/db/schema";
 import { coreSqlFields, withSqlNames } from "./database-schema";
+import { nativeSessionTracing } from "./native-session-tracing";
 import {
   UserLocale,
   UserMetadata,
@@ -961,6 +962,7 @@ export const createAuth = ({
       ),
       ...(mcpResource ? [mcpRegistration()] : []),
       withSqlNames(oauthProvider(oauthOptions)),
+      nativeSessionTracing(),
       nativeAudit.plugin,
     ],
   });

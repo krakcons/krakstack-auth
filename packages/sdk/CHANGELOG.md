@@ -1,5 +1,16 @@
 # @krak-stack/auth
 
+## 0.5.0
+
+### Minor Changes
+
+- Export `OrganizationAccessRequired` for apps with their own access checks. The shared screen shows the signed-in email and supports switching accounts.
+
+### Patch Changes
+
+- Use `login_hint` for email prefilling in auth links and prompt signed-in users to switch accounts when the hint differs from their verified email. Continue accepting legacy `email` links.
+- 932f6df: Show verified SSO domains in a status card instead of an empty dropdown. DNS setup and verification remain available for unverified domains.
+
 ## 0.4.4
 
 ### Patch Changes

@@ -1,4 +1,4 @@
-import { Outlet, createFileRoute, redirect } from "@tanstack/react-router";
+import { Outlet, createFileRoute, redirect, useLocation } from "@tanstack/react-router";
 import {
   KeySquare,
   LayoutDashboard,
@@ -39,11 +39,13 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [{ name: "robots", content: "noindex,nofollow" }],
   }),
-  beforeLoad: async ({ context }) => {
+  beforeLoad: async ({ context, location }) => {
     const session = await Effect.runPromise(getAuthSession(context.registry));
 
     if (!session?.user) {
-      throw redirect({ to: "/sign-in" });
+      throw redirect({
+        href: `/sign-in?${new URLSearchParams({ redirect: location.publicHref })}`,
+      });
     }
   },
   component: AdminContent,
@@ -86,13 +88,17 @@ const adminNavGroups: NavGroup[] = [
 ];
 
 function AdminContent() {
+  const returnTo = useLocation({ select: (location) => location.publicHref });
   if (!krakOrganizationId) {
     throw new Error("VITE_KRAKSTACK_AUTH_ORGANIZATION_ID is required.");
   }
 
   return (
     <Suspense fallback={<AdminAccessLoading />}>
-      <MemberRequired organizationId={krakOrganizationId}>
+      <MemberRequired
+        organizationId={krakOrganizationId}
+        signInHref={`/sign-in?${new URLSearchParams({ redirect: returnTo })}`}
+      >
         <SidebarLayout
           sidebarHeader={<AdminOrganizationSwitcher />}
           headerActions={

@@ -3,10 +3,12 @@ import { Effect, Option, Schema } from "effect";
 import { authHttpClient } from "./auth-client-api.js";
 import type { KrakstackAuthLocale } from "./auth-provider.js";
 import { EmailAddress } from "../schema.js";
+import { readLoginHint, writeLoginHint } from "./login-hint.js";
 
 export const passwordResetSearch = (searchString: string) => {
   const search = new URLSearchParams(searchString);
   for (const key of ["resetSentAt", "token", "error"]) search.delete(key);
+  writeLoginHint(search, readLoginHint(search));
   return Object.fromEntries(search);
 };
 
@@ -17,7 +19,7 @@ export const passwordResetConfirmationSearch = (
 ) => ({
   ...passwordResetSearch(searchString),
   method: "password",
-  email,
+  login_hint: email.trim(),
   resetSentAt: sentAt,
 });
 
@@ -34,9 +36,10 @@ export const passwordResetConfirmation = (
     // Routers may JSON-quote numeric strings to preserve their string type.
     resetSentAt: Schema.Union([Timestamp, Schema.fromJsonString(Timestamp)]),
   }).annotate({ identifier: "PasswordResetConfirmation" });
+  const search = new URLSearchParams(searchString);
   return Option.getOrNull(
     Schema.decodeUnknownOption(Confirmation)(
-      Object.fromEntries(new URLSearchParams(searchString)),
+      { email: readLoginHint(search), resetSentAt: search.get("resetSentAt") },
     ),
   );
 };
@@ -51,7 +54,7 @@ export const passwordResetCallbackUrl = (
     passwordResetSearch(searchString),
   ).toString();
   if (email !== undefined) {
-    url.searchParams.set("email", email);
+    writeLoginHint(url.searchParams, email);
     url.searchParams.set("method", "password");
   }
   return url.href;

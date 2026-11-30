@@ -22,6 +22,42 @@ import {
 } from "./auth-forms.js";
 import { resetPasswordAndSignOut } from "./password-reset.js";
 import { getOAuthAuthorizationQuery } from "../oauth/authorization.js";
+import { readAccountSwitch, readLoginHint, shouldSwitchAccount } from "./login-hint.js";
+
+describe("login hints", () => {
+  it("prefers the direct sign-in hint to a hint in the return path", () => {
+    const target = "/admin?login_hint=old%40example.com&filter=open";
+    expect(readAccountSwitch("?login_hint=new%40example.com", target)).toEqual({
+      emailHint: "new@example.com",
+      continueHref: "/admin?filter=open",
+    });
+    expect(readAccountSwitch("?login_hint=invalid", target)).toBeNull();
+  });
+  it("preserves the destination while removing account hints from the continue link", () => {
+    expect(readAccountSwitch("", "/admin?login_hint=OWNER%40example.com&filter=open#requests")).toEqual({
+      emailHint: "owner@example.com",
+      continueHref: "/admin?filter=open#requests",
+    });
+    expect(readAccountSwitch("?login_hint=owner%40example.com", "/.//example.com")).toEqual({
+      emailHint: "owner@example.com",
+      continueHref: null,
+    });
+    expect(shouldSwitchAccount({ email: "OWNER@example.com", emailVerified: true }, "owner@example.com")).toBe(false);
+    expect(shouldSwitchAccount({ email: "owner@example.com", emailVerified: false }, "owner@example.com")).toBe(true);
+    expect(shouldSwitchAccount({ email: "other@example.com", emailVerified: true }, "owner@example.com")).toBe(true);
+  });
+  it("prefers login_hint, reads legacy links, and writes only login_hint", () => {
+    const legacy = "?email=old%40example.com";
+    const both = `${legacy}&login_hint=new%40example.com`;
+    expect(readLoginHint(new URLSearchParams(legacy))).toBe("old@example.com");
+    expect(readLoginHint(new URLSearchParams(both))).toBe("new@example.com");
+    expect(authMethodSearch(legacy, "password")).toEqual({
+      method: "password",
+      login_hint: "old@example.com",
+    });
+    expect(authMethodSearch(both, "emailOtp", "")).toEqual({ method: "emailOtp" });
+  });
+});
 
 describe("signed OAuth sign-in continuation", () => {
   const canonicalQuery = (query: string) => {

@@ -14,8 +14,13 @@ export {
 export { OrganizationSwitcher } from "./organization-switcher.js";
 export { OAuthConsent } from "./oauth-consent.js";
 export { getOAuthAuthorizationQuery } from "../oauth/authorization.js";
+export { resolveSignIn } from "./login-hint.js";
 export type { OAuthConsentMessages } from "./oauth-consent.js";
-export { MemberRequired } from "./member-required.js";
+export {
+  MemberRequired,
+  OrganizationAccessRequired,
+  type OrganizationAccessRequiredProps,
+} from "./member-required.js";
 export { HasPermission, useHasPermission } from "./has-permission.js";
 export { ProjectAccessMatrix } from "./project-access-matrix.js";
 export {
