@@ -486,16 +486,35 @@ const discoverSso = (
 
 type SigninProps = AuthFormProps & { sso?: boolean | { label?: string } };
 
+export const getSigninSearch = (
+  signinPathname: string,
+  location: { pathname: string; searchStr: string },
+) =>
+  signinPathname.replace(/\/+$/, "") === location.pathname.replace(/\/+$/, "")
+    ? location.searchStr
+    : undefined;
+
 export function Signin(props: SigninProps) {
-  const search = useRouterState({ select: (state) => state.location.searchStr });
+  const router = useRouter();
+  const [signinPathname] = useState(() => router.state.location.pathname);
+  // The router updates its location before the previous page unmounts. Only
+  // use search params from this sign-in page, not the destination being loaded.
+  const search = useRouterState({
+    select: (state) => getSigninSearch(signinPathname, state.location),
+  });
+  if (search === undefined) return null;
   if (getOAuthAuthorizationQuery(search)) return <SigninForm {...props} />;
-  return <SessionAwareSignin {...props} search={search} />;
+  return (
+    <SessionAwareSignin {...props} search={search} signinPathname={signinPathname} />
+  );
 }
 
 const SessionAwareSignin = ({
   search,
+  signinPathname,
   ...props
-}: SigninProps & { search: string }) => {
+}: SigninProps & { search: string; signinPathname: string }) => {
+  const router = useRouter();
   const { baseUrl, labels: m } = useAuthFormOptions(props);
   const session = useAtomSuspense(authSessionAtom(baseUrl)).value;
   const pathname = useRouterState({ select: (state) => state.location.pathname });
@@ -513,8 +532,10 @@ const SessionAwareSignin = ({
   const redirectTo = !needsSignIn ? continueHref : undefined;
   useEffect(() => {
     // Return paths can already contain the app's public locale prefix.
-    if (redirectTo) window.location.replace(redirectTo);
-  }, [redirectTo]);
+    if (redirectTo && getSigninSearch(signinPathname, router.state.location) === search) {
+      window.location.replace(redirectTo);
+    }
+  }, [redirectTo, router, search, signinPathname]);
 
   const [signOutAction] = useState(() =>
     authClientApi(baseUrl).runtime.fn((url: string | undefined) =>

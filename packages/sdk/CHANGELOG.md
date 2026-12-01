@@ -1,5 +1,11 @@
 # @krak-stack/auth
 
+## 0.5.1
+
+### Patch Changes
+
+- Keep the chosen return URL after signing in. The sign-in form no longer applies its fallback redirect while the destination page is loading.
+
 ## 0.5.0
 
 ### Minor Changes

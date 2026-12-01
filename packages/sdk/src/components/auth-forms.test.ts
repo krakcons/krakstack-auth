@@ -15,6 +15,7 @@ import {
 import {
   authMethodSearch,
   getRedirectTarget,
+  getSigninSearch,
   getSocialRedirectTarget,
   getSocialSignInDestinations,
   navigateTarget,
@@ -23,6 +24,25 @@ import {
 import { resetPasswordAndSignOut } from "./password-reset.js";
 import { getOAuthAuthorizationQuery } from "../oauth/authorization.js";
 import { readAccountSwitch, readLoginHint, shouldSwitchAccount } from "./login-hint.js";
+
+describe("sign-in navigation", () => {
+  it("keeps updated search on the sign-in page but ignores the destination while it loads", () => {
+    const signinPathname = "/fr/connexion";
+    const searchStr = "?redirect=%2Ffr%2Fcourses%2Fintro&method=emailOtp";
+    expect(getSigninSearch(signinPathname, {
+      pathname: "/fr/connexion/",
+      searchStr,
+    })).toBe(searchStr);
+    expect(getSigninSearch(signinPathname, {
+      pathname: "/fr/courses/intro",
+      searchStr: "",
+    })).toBeUndefined();
+    expect(getSigninSearch(signinPathname, {
+      pathname: signinPathname,
+      searchStr: "",
+    })).toBe("");
+  });
+});
 
 describe("login hints", () => {
   it("prefers the direct sign-in hint to a hint in the return path", () => {
