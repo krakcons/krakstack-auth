@@ -28,9 +28,12 @@ import type {
 } from "../../admin/schema.js";
 import { AdminListQuery } from "../../admin/schema.js";
 
-import { reloadAfterImpersonation } from "../auth-provider/client.js";
+import { reloadAfterImpersonation } from "../auth-provider/events.js";
 import { authClientApi, authHttpClient } from "../auth-client-api.js";
-import { type KrakstackAuthLocale, useKrakstackAuth } from "../auth-provider/react.js";
+import {
+  type KrakstackAuthLocale,
+  useAuth,
+} from "../auth-provider/react.js";
 import { assetUrl } from "../utils.js";
 import { emailDescription } from "../email-description.js";
 
@@ -195,7 +198,7 @@ export function AdminUsersTable({
   reloadKey?: number;
   search?: QueryType;
 }) {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const m = labels(auth?.locale ?? "en");
   const baseUrl = auth?.baseUrl;
   const projectId = auth?.projectId;
@@ -367,7 +370,7 @@ export function AdminUsersTable({
 }
 
 export function useAdminUsersTotal(search: QueryType) {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const result = useAtomValue(
     usersAtom(auth?.baseUrl)(adminUsersFamilyKey(search, auth?.projectId, 0)),
   );

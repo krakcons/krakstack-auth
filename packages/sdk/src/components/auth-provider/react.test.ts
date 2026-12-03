@@ -1,11 +1,14 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
+import { createElement } from "react";
+import { renderToString } from "react-dom/server";
 
 import {
   KrakstackAuthUnavailableError,
   resolveKrakstackAuthLocale,
   resolveProjectConfigState,
+  useAuth,
 } from "./view.js";
 
 const projectConfig = {
@@ -21,6 +24,14 @@ const projectConfig = {
     google: false,
   },
 };
+
+it("returns null when read outside an auth provider", () => {
+  const Consumer = () => {
+    expect(useAuth()).toBeNull();
+    return null;
+  };
+  renderToString(createElement(Consumer));
+});
 
 describe("auth provider project configuration", () => {
   it("does not fail rendering while the configuration is loading", () => {

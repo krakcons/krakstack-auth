@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
-import { Effect, Redacted, Schema } from "effect";
+import { Cause, Effect, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, Query, UiSchema, View } from "effect/ui";
+import { Component, View } from "effect/ui";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider";
 import {
   createContext,
@@ -14,11 +14,8 @@ import {
 } from "react";
 
 import { authHttpClient } from "../auth-client-api.js";
-import { notifyAuthChange } from "./events.js";
-import {
-  FullAuthOrganization,
-  type GetSessionResponse,
-} from "../../auth/schema.js";
+import { notifyAuthChange, notifyAuthSessionChange } from "./events.js";
+import { type GetSessionResponse } from "../../auth/schema.js";
 import type { ExtraProjectPublicConfig } from "../../extra/schema.js";
 import type {
   ProjectAccessCatalog,
@@ -31,8 +28,9 @@ import {
   type AuthProviderModel,
   AuthProviderMessage,
   authProviderBehaviours,
-  authProviderLayers,
   authProviderOptions,
+  authProviderLayers,
+  fetchAuthSession,
   resolveKrakstackAuthLocale,
   resolveProjectConfigState,
   KrakstackAuthUnavailableError,
@@ -68,19 +66,78 @@ export type KrakstackAuthContextValue = {
   model: AuthProviderModel;
   send: (message: AuthProviderMessage) => void;
   refreshSession: () => void;
+  refreshSessionAndWait: () => Effect.Effect<GetSessionResponse, unknown>;
 };
 
 type AuthSessionResult = AsyncResult.AsyncResult<GetSessionResponse, unknown>;
+
+export const provideAuth = Component.provide(authProviderLayers);
+
+export const runRefreshAuthSession = (baseUrl?: string) =>
+  fetchAuthSession(baseUrl).pipe(
+    Effect.ensuring(Effect.sync(notifyAuthChange)),
+  );
 
 const AuthModel = Component.define(authProviderOptions)
   .make({
     ...authProviderBehaviours,
     view: () => View.text(""),
   })
-  .pipe(Component.provide(authProviderLayers));
+  .pipe(provideAuth);
+
+const useAuthModel = (props: typeof AuthProviderProps.Type) => {
+  const { model, send: sendLocal } = useModel(AuthModel, props);
+  const send = useCallback(
+    (message: AuthProviderMessage) =>
+      message._tag === "RefreshSession" && globalThis.window
+        ? notifyAuthSessionChange()
+        : sendLocal(message),
+    [sendLocal],
+  );
+  return { model, send };
+};
 
 const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
-  const { model, send } = useModel(AuthModel, props);
+  const { model, send } = useAuthModel(props);
+  const nextRequest = useRef(0);
+  const pending = useRef<
+    | {
+        id: number;
+        listeners: Set<
+          (result: Effect.Effect<GetSessionResponse, unknown>) => void
+        >;
+      }
+    | undefined
+  >(undefined);
+  const { baseUrl, enabled, loadSession } = props;
+  const refreshSessionAndWait = useCallback(
+    () =>
+      enabled === false || loadSession === false || !globalThis.window
+        ? runRefreshAuthSession(baseUrl)
+        : Effect.callback<GetSessionResponse, unknown>((resume) => {
+            const current = pending.current;
+            const request = current ?? {
+              id: ++nextRequest.current,
+              listeners: new Set<typeof resume>(),
+            };
+            pending.current = request;
+            request.listeners.add(resume);
+            if (!current) {
+              send(
+                AuthProviderMessage.RefreshSessionAndWait({
+                  requestId: request.id,
+                }),
+              );
+            }
+            return Effect.sync(() => {
+              request.listeners.delete(resume);
+              if (request.listeners.size === 0 && pending.current === request) {
+                pending.current = undefined;
+              }
+            });
+          }).pipe(Effect.timeout("30 seconds")),
+    [baseUrl, enabled, loadSession, send],
+  );
   const refreshSession = useCallback(
     () => send(AuthProviderMessage.RefreshSession()),
     [send],
@@ -89,11 +146,45 @@ const useAuthQueries = (props: typeof AuthProviderProps.Type) => {
     () => AsyncResult.map(model.session, Redacted.value),
     [model.session],
   );
+  // Resolve after React has committed the provider snapshot, not when the
+  // command finishes its HTTP request.
+  useEffect(() => {
+    const request = pending.current;
+    if (!request || model.refreshedSession !== request.id) return;
+    const result = AsyncResult.isSuccess(sessionResult)
+      ? Effect.succeed(sessionResult.value)
+      : AsyncResult.isFailure(sessionResult)
+        ? Effect.fail(Cause.squash(sessionResult.cause))
+        : undefined;
+    if (!result || sessionResult.waiting) return;
+    pending.current = undefined;
+    for (const resume of request.listeners) resume(result);
+    notifyAuthChange();
+  }, [model.refreshedSession, sessionResult]);
+  useEffect(
+    () => () => {
+      const request = pending.current;
+      pending.current = undefined;
+      for (const resume of request?.listeners ?? []) {
+        resume(
+          Effect.fail(new Error("Auth session owner changed during refresh")),
+        );
+      }
+    },
+    [baseUrl, enabled, loadSession],
+  );
   const config = useMemo(
     () => resolveProjectConfigState(model.config),
     [model.config],
   );
-  return { model, send, sessionResult, refreshSession, ...config };
+  return {
+    model,
+    send,
+    sessionResult,
+    refreshSession,
+    refreshSessionAndWait,
+    ...config,
+  };
 };
 
 const KrakstackAuthContext = createContext<KrakstackAuthContextValue | null>(
@@ -157,7 +248,12 @@ export function AuthProviderView({
   host,
   rootHost,
   enabled,
+  loadSession,
   loadConfig,
+  loadOrganizations,
+  loadActiveOrganization,
+  loadInvitations,
+  organizationId,
   access,
   accessLabels,
   onLocaleSyncError,
@@ -177,6 +273,7 @@ export function AuthProviderView({
     send,
     sessionResult,
     refreshSession,
+    refreshSessionAndWait,
     status,
     error,
     projectConfig,
@@ -189,7 +286,12 @@ export function AuthProviderView({
     host: host ?? getBrowserAuthHost() ?? undefined,
     rootHost: rootHost ?? getRedirectHost(searchString) ?? undefined,
     enabled,
+    loadSession,
     loadConfig,
+    loadOrganizations,
+    loadActiveOrganization,
+    loadInvitations,
+    organizationId,
   });
   const lastLocaleSyncKey = useRef<string | null>(null);
   const wasAuthenticated = useRef(false);
@@ -252,6 +354,7 @@ export function AuthProviderView({
       model,
       send,
       refreshSession,
+      refreshSessionAndWait,
     }),
     [
       baseUrl,
@@ -266,6 +369,7 @@ export function AuthProviderView({
       model,
       send,
       refreshSession,
+      refreshSessionAndWait,
     ],
   );
 
@@ -276,9 +380,36 @@ export function AuthProviderView({
   );
 }
 
-export const useKrakstackAuth = () => useContext(KrakstackAuthContext);
+export const useAuth = () => useContext(KrakstackAuthContext);
 
-export const useStandaloneAuth = (
+export const useRefreshAuthSession = (baseUrl?: string) => {
+  const auth = useAuth();
+  const url = baseUrl ?? auth?.baseUrl;
+  const refresh =
+    auth?.baseUrl === url ? auth?.refreshSessionAndWait : undefined;
+  return useCallback(
+    () => refresh?.() ?? runRefreshAuthSession(url),
+    [refresh, url],
+  );
+};
+
+export const useStandaloneAuthQueries = (
+  props: typeof AuthProviderProps.Type,
+) => useAuthQueries({ loadConfig: false, ...props });
+
+// For components that also work without a provider or against a different URL.
+export const useSession = (baseUrl?: string) => {
+  const auth = useAuth();
+  const url = baseUrl ?? auth?.baseUrl;
+  const provider = auth?.baseUrl === url ? auth : null;
+  const { sessionResult } = useStandaloneAuthQueries({
+    baseUrl: url,
+    enabled: !provider && Boolean(globalThis.window),
+  });
+  return provider?.sessionResult ?? sessionResult;
+};
+
+export const useStandaloneSigninAuth = (
   baseUrl: string | undefined,
   search: string,
 ) =>
@@ -291,7 +422,7 @@ export const useStandaloneAuth = (
   });
 
 export const useKrakstackAuthProjectConfig = () =>
-  useKrakstackAuth()?.projectConfig ?? null;
+  useAuth()?.projectConfig ?? null;
 
 export type KrakstackAuthRequiredProps = {
   children: ReactNode;
@@ -302,7 +433,7 @@ export const KrakstackAuthRequired = ({
   children,
   fallback = null,
 }: KrakstackAuthRequiredProps) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   if (!auth) {
     throw new Error(
       "KrakstackAuthProvider is required to use KrakstackAuthRequired.",
@@ -313,71 +444,23 @@ export const KrakstackAuthRequired = ({
   return children;
 };
 
-const OrganizationArgs = Schema.Struct({
-  baseUrl: Schema.optional(Schema.String),
-  organizationId: Schema.optional(Schema.String),
-}).annotate({ identifier: "AuthPermissionOrganizationArgs" });
-const PermissionOrganization = Schema.NullOr(FullAuthOrganization);
-class GetPermissionOrganization extends Query.Service<GetPermissionOrganization>()(
-  "auth/GetPermissionOrganization",
-  {
-    args: OrganizationArgs.fields,
-    success: PermissionOrganization,
-    error: Schema.Defect(),
-    staleTime: "1 minute",
-  },
-) {
-  static live = this.toLayer(({ baseUrl, organizationId }) =>
-    authHttpClient(baseUrl).pipe(
-      Effect.flatMap((client) =>
-        client.auth.organizationGetFull({ query: { organizationId } }),
-      ),
-    ),
-  );
-}
-const PermissionOrganizationResult = AsyncResult.Schema({
-  success: PermissionOrganization,
-  error: Schema.Defect(),
-});
-const PermissionMessage = UiSchema.TaggedEnum({
-  OrganizationChanged: { result: PermissionOrganizationResult },
-});
-const PermissionModel = Component.define({
-  name: "AuthPermissionOrganization",
-  props: OrganizationArgs,
-  model: PermissionOrganizationResult,
-  message: PermissionMessage,
-  restore: false,
-  queries: {
-    organization: {
-      query: GetPermissionOrganization,
-      args: ({ props }) =>
-        props.organizationId === undefined ? undefined : props,
-      onChange: (result) => PermissionMessage.OrganizationChanged({ result }),
-      dropPrevious: true,
-    },
-  },
-})
-  .make({
-    init: () => AsyncResult.initial(),
-    update: (_, { result }) => result,
-    view: () => View.text(""),
-  })
-  .pipe(Component.provide(GetPermissionOrganization.live));
-
 export const usePermissions = () => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
+  const session = auth
+    ? AsyncResult.getOrElse(auth.sessionResult, () => null)
+    : null;
+  const organizationId = session?.session.activeOrganizationId ?? undefined;
+  const { model } = useStandaloneAuthQueries({
+    baseUrl: auth?.baseUrl,
+    organizationId,
+    loadSession: false,
+    loadActiveOrganization: organizationId !== undefined,
+  });
   if (!auth) {
     throw new Error("KrakstackAuthProvider is required to use permissions.");
   }
-
   const { sessionResult } = auth;
-  const session = AsyncResult.getOrElse(sessionResult, () => null);
-  const organizationId = session?.session.activeOrganizationId ?? undefined;
-  const { model: activeOrganizationResult } = useModel(PermissionModel, {
-    baseUrl: auth.baseUrl,
-    organizationId,
-  });
+  const activeOrganizationResult = model.activeOrganization;
   const activeOrganization = AsyncResult.getOrElse(
     activeOrganizationResult,
     () => null,

@@ -136,4 +136,4 @@ Le paquet exporte `Signin`, `VerifyEmail`, `ResetPassword` et `TwoFactor`. `Rese
 
 ## Hooks, atomes et contrat
 
-Importez `useKrakstackAuth`, `useKrakstackAuthProjectConfig` et `usePermissions` depuis `@krak-stack/auth/auth-provider/react` dans le fournisseur. Lisez la session courante avec `useKrakstackAuth()?.sessionResult`. Utilisez le contrat HttpApi `@krak-stack/auth/auth` lorsqu'un client Effect personnalisé est nécessaire.
+Importez `useAuth`, `useSession`, `useKrakstackAuthProjectConfig` et `usePermissions` depuis `@krak-stack/auth/auth-provider/react`. Utilisez `useAuth()` pour lire l’état du fournisseur et `useSession()` pour lire le résultat de la session courante. Utilisez le contrat HttpApi `@krak-stack/auth/auth` lorsqu'un client Effect personnalisé est nécessaire.

@@ -72,12 +72,13 @@ import {
   PasswordResetFeedback,
   usePasswordResetRequest,
 } from "../password-reset-flow.js";
+import { notifyAuthChange } from "../auth-provider/events.js";
 import {
-  authSessionAtom,
-  notifyAuthChange,
-  refreshAuthSession,
-} from "../auth-provider/client.js";
-import { useKrakstackAuth, type KrakstackAuthLocale } from "../auth-provider/react.js";
+  runRefreshAuthSession,
+  useAuth,
+  useSession,
+  type KrakstackAuthLocale,
+} from "../auth-provider/react.js";
 import { parseApiKeyReferrers } from "../api-key.js";
 import { ApiKeyEditForm } from "../api-key-edit-form.js";
 import { ApiKeyPermissions } from "../api-key-permissions.js";
@@ -902,7 +903,7 @@ const UserButtonContent = ({
   dialog: controlledDialog,
   onDialogChange,
 }: UserButtonProps) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const resolvedBaseUrl = baseUrl ?? auth?.baseUrl;
 
   const labels = userButtonMessages(messages);
@@ -912,9 +913,7 @@ const UserButtonContent = ({
   const currentSiteHref = useRouterState({
     select: (state) => `${import.meta.env.VITE_SITE_URL}${state.location.href}`,
   });
-  const sessionAtom = authSessionAtom(resolvedBaseUrl);
-  const sessionResult = useAtomValue(sessionAtom);
-  const refreshSession = useAtomRefresh(sessionAtom);
+  const sessionResult = useSession(resolvedBaseUrl);
   const session = AsyncResult.match(sessionResult, {
     onInitial: () => null,
     onFailure: () => null,
@@ -970,22 +969,16 @@ const UserButtonContent = ({
   const signOutResult = useAtomValue(signOutAction);
   const [stopImpersonatingAction] = useState(() =>
     authClientApi(resolvedBaseUrl).runtime.fn(
-      (input: {
-        baseUrl: string | undefined;
-        currentSiteHref: string;
-        refreshSession: () => void;
-      }) =>
+      (input: { baseUrl: string | undefined; currentSiteHref: string }) =>
         Effect.gen(function* () {
           setIsStoppingImpersonation(true);
           yield* authHttpClient(input.baseUrl).pipe(
             Effect.flatMap((client) =>
               client.auth.adminStopImpersonating({ payload: {} }),
             ),
-            Effect.tap(() => Effect.sync(notifyAuthChange)),
-            Effect.tap(() => Effect.sync(input.refreshSession)),
             Effect.flatMap(() =>
               Effect.tryPromise(() =>
-                navigate({ href: input.currentSiteHref }),
+                navigate({ href: input.currentSiteHref, reloadDocument: true }),
               ),
             ),
             Effect.ensuring(
@@ -1227,7 +1220,6 @@ const UserButtonContent = ({
                         stopImpersonating({
                           baseUrl: resolvedBaseUrl,
                           currentSiteHref,
-                          refreshSession,
                         })
                       }
                     >
@@ -1340,7 +1332,6 @@ const UserButtonContent = ({
                 },
               });
               notifyAuthChange();
-              yield* Effect.sync(refreshSession);
               setSettingsDialog(null);
             }).pipe(
               Effect.tapError((error) =>
@@ -1495,7 +1486,7 @@ const UserButtonContent = ({
                 setup={totpSetup}
                 onVerified={async () => {
                   await Effect.runPromise(
-                    refreshAuthSession(registry, resolvedBaseUrl),
+                    runRefreshAuthSession(resolvedBaseUrl),
                   );
                   setTotpSetup(null);
                   setManagingTwoFactor(false);
@@ -1503,6 +1494,7 @@ const UserButtonContent = ({
               />
             ) : managingTwoFactor ? (
               <AccountSecuritySettings
+                twoFactorEnabled={hasTwoFactorEnabled(session?.user)}
                 onResetPassword={startPasswordReset}
                 baseUrl={resolvedBaseUrl}
                 accountCache={accountCache}
@@ -1545,6 +1537,7 @@ const UserButtonContent = ({
                   </div>
                   {hasTwoFactorEnabled(session?.user) ? (
                     <AccountSecuritySettings
+                      twoFactorEnabled
                       onResetPassword={startPasswordReset}
                       baseUrl={resolvedBaseUrl}
                       accountCache={accountCache}
@@ -2206,7 +2199,7 @@ const UserForm = <E,>({
   error?: string | null;
   onSubmit: (values: UserFormType) => Effect.Effect<void, E>;
 }) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const m = useUserButtonMessages();
   const [editingLocale, setEditingLocale] =
     useState<ContactLocale>(getLocale());
@@ -2370,27 +2363,20 @@ const UserContactGroup = ({
 );
 
 function AccountSecuritySettings({
+  twoFactorEnabled,
   baseUrl,
   onResetPassword,
   accountCache,
   onSetup,
 }: {
+  twoFactorEnabled: boolean;
   baseUrl?: string | undefined;
   onResetPassword: () => void;
   accountCache: AccountCache;
   onSetup: (setup: TotpSetup) => void;
 }) {
   const m = useUserButtonMessages();
-  const sessionAtom = authSessionAtom(baseUrl);
-  const sessionResult = useAtomValue(sessionAtom);
-  const registry = useContext(RegistryContext);
-  const session = AsyncResult.match(sessionResult, {
-    onInitial: () => null,
-    onFailure: () => null,
-    onSuccess: ({ value }) => value,
-  });
   const [message, setMessage] = useState<string | null>(null);
-  const twoFactorEnabled = hasTwoFactorEnabled(session?.user);
   const requirePassword = accountCache.accounts
     ? accountCache.accounts.some(
         (account) => account.providerId === "credential",
@@ -2416,7 +2402,7 @@ function AccountSecuritySettings({
           requirePassword={requirePassword}
           onDisabled={async () => {
             setMessage(m.user_two_factor_disabled_message());
-            await Effect.runPromise(refreshAuthSession(registry, baseUrl));
+            await Effect.runPromise(runRefreshAuthSession(baseUrl));
           }}
         />
       ) : (

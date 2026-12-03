@@ -1,10 +1,9 @@
-import { RegistryContext } from "@effect/atom-react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Effect, Redacted, Schema } from "effect";
 import { Component, View } from "effect/ui";
 import { Loader2 } from "lucide-react";
-import { useContext, useId, useMemo } from "react";
+import { useId, useMemo } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -20,8 +19,8 @@ import { getOAuthAuthorizationQuery } from "../../oauth/authorization.js";
 import { AuthCodeInput } from "../auth-code-input/react.js";
 import { BackButton } from "../back-button/react.js";
 import { backToSignIn } from "../back-button/index.js";
-import { refreshAuthSession } from "../auth-provider/client.js";
-import { useKrakstackAuth } from "../auth-provider/react.js";
+import { useAuth } from "../auth-provider/react.js";
+import { useRefreshAuthSession } from "../auth-provider/view.js";
 import { getRedirectTarget, navigateTarget } from "../auth-form-shared.js";
 import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
 import { twoFactorClasses as classes } from "./classes.js";
@@ -44,9 +43,22 @@ const TwoFactorModel = Component.define(twoFactorOptions).make({
 type TwoFactorProps = Omit<TwoFactorPageProps, "oauthQuery">;
 
 export const TwoFactor = (props: TwoFactorProps) => {
-  const registry = useContext(RegistryContext);
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const baseUrl = props.baseUrl ?? auth?.baseUrl;
+  const refreshSession = useRefreshAuthSession(baseUrl);
+  const component = useMemo(
+    () =>
+      TwoFactorModel.pipe(
+        Component.provide(
+          RunTwoFactor.layer(() =>
+            refreshSession().pipe(
+              Effect.match({ onSuccess: () => true, onFailure: () => false }),
+            ),
+          ),
+        ),
+      ),
+    [refreshSession],
+  );
   const currentLocale = resolveTwoFactorLocale(
     useKrakstackLocale(props.locale ?? auth?.locale),
   );
@@ -54,19 +66,6 @@ export const TwoFactor = (props: TwoFactorProps) => {
   const search = useRouterState({
     select: (state) => state.location.searchStr,
   });
-  const component = useMemo(
-    () =>
-      TwoFactorModel.pipe(
-        Component.provide(
-          RunTwoFactor.layer((baseUrl) =>
-            refreshAuthSession(registry, baseUrl).pipe(
-              Effect.match({ onSuccess: () => true, onFailure: () => false }),
-            ),
-          ),
-        ),
-      ),
-    [registry],
-  );
   const oauthQuery = getOAuthAuthorizationQuery(search);
   const { model, send } = useModel(
     component,

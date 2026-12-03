@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 import { getOAuthAuthorizationQuery } from "../oauth/authorization.js";
+import { switchAccountMessages } from "./signin/messages.js";
 import { AsyncResult } from "effect/reactivity";
 import { HttpClientError } from "effect/http";
 import { useEffect, useRef } from "react";
@@ -9,7 +10,7 @@ import { cn } from "@/lib/utils";
 import { ErrorMessage } from "@krak-stack/registry/effect-form";
 import {
   type KrakstackAuthLocale,
-  useKrakstackAuth,
+  useAuth,
 } from "./auth-provider/react.js";
 import {
   AuthBadRequest,
@@ -66,11 +67,7 @@ const defaultMessages = {
     sign_in_change_email: "Back",
     sign_in_continue: "Continue",
     sign_in_description: "Enter your email to continue.",
-    switch_account: "Switch account",
-    switch_account_description:
-      "You’re signed in as {email}. Switch accounts to sign in with the email from this link.",
-    switch_account_continue: "Continue with current account",
-    switch_account_error: "Couldn’t sign out. Please try again.",
+    ...switchAccountMessages.en,
     sign_in_email_as: "Signing in as {email}",
     sign_in_email_otp_code: "Email code",
     sign_in_email_otp_error: "Unable to verify the sign-in code.",
@@ -147,11 +144,7 @@ const defaultMessages = {
     sign_in_change_email: "Retour",
     sign_in_continue: "Continuer",
     sign_in_description: "Saisissez votre courriel pour continuer.",
-    switch_account: "Changer de compte",
-    switch_account_description:
-      "Vous êtes connecté avec l’adresse {email}. Changez de compte pour vous connecter avec l’adresse indiquée dans ce lien.",
-    switch_account_continue: "Continuer avec le compte actuel",
-    switch_account_error: "Impossible de vous déconnecter. Veuillez réessayer.",
+    ...switchAccountMessages.fr,
     sign_in_email_as: "Connexion avec {email}",
     sign_in_email_otp_code: "Code courriel",
     sign_in_email_otp_error: "Impossible de vérifier le code de connexion.",
@@ -254,7 +247,7 @@ export type AuthFormProps = {
 };
 
 export const useAuthFormOptions = ({ baseUrl, locale }: AuthFormProps) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const resolvedLocale = locale ?? auth?.locale ?? "en";
   const localeRef = useRef(resolvedLocale);
   useEffect(() => {

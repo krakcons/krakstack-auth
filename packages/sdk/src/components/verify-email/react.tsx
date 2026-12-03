@@ -1,8 +1,7 @@
-import { RegistryContext } from "@effect/atom-react";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Effect, Redacted } from "effect";
 import { Component, View } from "effect/ui";
-import { useContext, useId } from "react";
+import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { AuthCodeInput } from "../auth-code-input/react.js";
 import { BackButton } from "../back-button/react.js";
-import { refreshAuthSession } from "../auth-provider/client.js";
+import { useRefreshAuthSession } from "../auth-provider/view.js";
 import {
   getRedirectTarget,
   navigateTarget,
@@ -41,8 +40,8 @@ const VerifyEmailModel = Component.define(verifyEmailOptions)
   .pipe(Component.provide(RunEmailVerification.live));
 
 export const VerifyEmail = (props: VerifyEmailProps) => {
-  const registry = useContext(RegistryContext);
   const { baseUrl, currentLocale } = useAuthFormOptions(props);
+  const refreshSession = useRefreshAuthSession(baseUrl);
   const navigate = useNavigate();
   const search = useRouterState({
     select: (state) => state.location.searchStr,
@@ -54,7 +53,7 @@ export const VerifyEmail = (props: VerifyEmailProps) => {
     { ...props, baseUrl, locale: currentLocale },
     {
       onEmit: () => {
-        void Effect.runPromise(refreshAuthSession(registry, baseUrl))
+        void Effect.runPromise(refreshSession())
           .then(() =>
             navigateTarget(
               getRedirectTarget(search, props.defaultRedirectTo),

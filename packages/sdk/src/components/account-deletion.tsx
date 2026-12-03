@@ -1,4 +1,4 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 import { Schema } from "effect";
 import { useId, useState } from "react";
@@ -17,16 +17,14 @@ import {
 } from "./appearance.js";
 import { authClientApi } from "./auth-client-api.js";
 import { requestAccountDeletion } from "./account-deletion-request.js";
-import { refreshOnAuthChange } from "./auth-provider/client.js";
+import { useRefreshOnAuthChange } from "./use-refresh-on-auth-change.js";
 
 const planQueries = Atom.family((baseUrl: string | undefined) =>
   Atom.family((userId: string) =>
-    authClientApi(baseUrl)
-      .query("authExtra", "getAccountDeletionPlan", {
-        timeToLive: "0 seconds",
-        serializationKey: `account-deletion:${userId}`,
-      })
-      .pipe(refreshOnAuthChange),
+    authClientApi(baseUrl).query("authExtra", "getAccountDeletionPlan", {
+      timeToLive: "0 seconds",
+      serializationKey: `account-deletion:${userId}`,
+    }),
   ),
 );
 const plans = Atom.family((baseUrl: string | undefined) =>
@@ -69,6 +67,9 @@ export const AccountDeletionDialog = (props: {
   const organizationsId = useId();
   const [password, setPassword] = useState("");
   const planResult = useAtomValue(plans(props.baseUrl)(props.userId));
+  useRefreshOnAuthChange(
+    useAtomRefresh(planQueries(props.baseUrl)(props.userId)),
+  );
   const [mutation] = useState(() =>
     authClientApi(props.baseUrl).runtime.fn((password: string) =>
       requestAccountDeletion(password, props.baseUrl),

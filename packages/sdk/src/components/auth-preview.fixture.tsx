@@ -16,6 +16,7 @@ import { AuthProviderView } from "./auth-provider/view.js";
 import { m } from "@/paraglide/messages";
 import {
   previewEmail,
+  previewOrganizationId,
   previewProjectConfig,
 } from "./auth-preview-data.fixture.js";
 
@@ -23,7 +24,7 @@ export { previewEmail };
 
 type Locale = "en" | "fr";
 export type AuthPreviewProps = { locale: Locale };
-export const previewOrganizationId = "demo-studio";
+export { previewOrganizationId };
 const date = "2026-01-01T00:00:00.000Z";
 const skipCookie = () => {};
 

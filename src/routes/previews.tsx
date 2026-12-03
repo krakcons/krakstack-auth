@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { useAuth } from "@krak-stack/auth/auth-provider/react";
 import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/react";
 import { UserButton } from "@krak-stack/auth/user-button/react";
 import { AsyncResult } from "effect/reactivity";
@@ -72,7 +72,7 @@ function AuthPreviews() {
 }
 
 function FiveOrganizationSwitcherPreview() {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const session = auth && AsyncResult.getOrElse(auth.sessionResult, () => null);
   const organizations = AsyncResult.getOrElse(
     useAtomValue(

@@ -13,6 +13,14 @@ export {
   AuthProviderMessage,
   AuthProviderState,
   authProviderLayers,
+  GetActiveAuthOrganization,
+  GetAuthInvitations,
+  GetAuthOrganizations,
+  GetAuthProjectConfig,
+  GetAuthSession,
+  refreshAuthSession,
+  RefreshSession,
+  SignOut,
 } from "./index.js";
 export { AuthProviderProps } from "./schema.js";
 

@@ -1,4 +1,3 @@
-import { RegistryContext } from "@effect/atom-react";
 import {
   defaultParseSearch,
   useNavigate,
@@ -9,7 +8,7 @@ import { Cause, Effect, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, View } from "effect/ui";
 import { Building2, KeyRound, Mail } from "lucide-react";
-import { useContext, useEffect, useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -24,14 +23,11 @@ import { AuthRedirectURLFromString } from "../../auth/schema.js";
 import { getOAuthAuthorizationQuery } from "../../oauth/authorization.js";
 import { AuthCodeInput } from "../auth-code-input/react.js";
 import { BackButton } from "../back-button/react.js";
-import { refreshAuthSession } from "../auth-provider/client.js";
-import { notifyAuthChange } from "../auth-provider/events.js";
 import {
-  useKrakstackAuth,
+  useAuth,
   type KrakstackAuthContextValue,
 } from "../auth-provider/react.js";
-import { useStandaloneAuth } from "../auth-provider/view.js";
-import { authHttpClient } from "../auth-client-api.js";
+import { useStandaloneSigninAuth } from "../auth-provider/view.js";
 import {
   getRedirectTarget,
   getSearchParam,
@@ -57,6 +53,8 @@ import {
   signinOptions,
   signinSubmission,
   type SigninAction,
+  SwitchAccountMessage,
+  SwitchAccountModel,
 } from "./index.js";
 import { signinClasses as classes } from "./classes.js";
 import type { SigninPageProps } from "./schema.js";
@@ -174,7 +172,7 @@ export const getSocialSignInDestinations = (
 
 export const Signin = (props: SigninProps) => {
   const router = useRouter();
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const [signinPathname] = useState(() => router.state.location.pathname);
   const search = useRouterState({
     select: (state) => getSigninSearch(signinPathname, state.location),
@@ -199,7 +197,11 @@ export const Signin = (props: SigninProps) => {
 
 type AuthQueries = Pick<
   KrakstackAuthContextValue,
-  "sessionResult" | "projectConfig" | "status" | "error"
+  | "sessionResult"
+  | "projectConfig"
+  | "status"
+  | "error"
+  | "refreshSessionAndWait"
 >;
 type RoutedSigninProps = SigninProps & {
   search: string;
@@ -207,7 +209,7 @@ type RoutedSigninProps = SigninProps & {
 };
 const StandaloneSignin = (props: RoutedSigninProps) => {
   const { baseUrl } = useAuthFormOptions(props);
-  const auth = useStandaloneAuth(baseUrl, props.search);
+  const auth = useStandaloneSigninAuth(baseUrl, props.search);
   return <SessionAwareSignin {...props} auth={auth} />;
 };
 const SessionAwareSignin = ({
@@ -244,23 +246,13 @@ const SessionAwareSignin = ({
     )
       window.location.replace(redirectTo);
   }, [redirectTo, router, search, signinPathname]);
-  const [signOutStatus, setSignOutStatus] = useState<
-    "idle" | "pending" | "failed"
-  >("idle");
-  const signOut = () => {
-    setSignOutStatus("pending");
-    void Effect.runPromise(
-      authHttpClient(baseUrl).pipe(
-        Effect.flatMap((client) => client.auth.signOut({ payload: {} })),
-        Effect.tap(() =>
-          Effect.sync(() => {
-            notifyAuthChange();
-            window.location.reload();
-          }),
-        ),
-      ),
-    ).catch(() => setSignOutStatus("failed"));
-  };
+  const { model: signOutStatus, send: sendSwitchAccount } = useModel(
+    SwitchAccountModel,
+    { baseUrl },
+    {
+      onEmit: () => window.location.reload(),
+    },
+  );
   if (auth.status === "loading") return null;
   if (auth.status === "error") throw auth.error;
   if (oauth) return <SigninForm {...props} search={search} auth={auth} />;
@@ -300,7 +292,10 @@ const SessionAwareSignin = ({
             {labels.switch_account_error}
           </p>
         )}
-        <Button disabled={signOutStatus === "pending"} onClick={signOut}>
+        <Button
+          disabled={signOutStatus === "pending"}
+          onClick={() => sendSwitchAccount(SwitchAccountMessage.Requested())}
+        >
           {labels.switch_account}
         </Button>
         {continueHref && (
@@ -326,7 +321,6 @@ const SigninForm = (
   },
 ) => {
   const { search } = props;
-  const registry = useContext(RegistryContext);
   const { baseUrl, currentLocale: locale } = useAuthFormOptions(props);
   const { projectConfig } = props.auth;
   const router = useRouter();
@@ -373,7 +367,7 @@ const SigninForm = (
         });
       } else if (event.authenticated) {
         // Refresh session state for SDK consumers before navigating.
-        void Effect.runPromise(refreshAuthSession(registry, baseUrl))
+        void Effect.runPromise(props.auth.refreshSessionAndWait())
           .then(() => navigateTarget(event.href, navigate))
           .catch(console.error);
       } else {

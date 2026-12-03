@@ -1,16 +1,17 @@
-import { useAtomSet, useAtomSuspense } from "@effect/atom-react";
-import { Effect, Schema } from "effect";
-import { Atom } from "effect/reactivity";
+import {
+  useAtomRefresh,
+  useAtomSet,
+  useAtomSuspense,
+} from "@effect/atom-react";
+import { Cause, Effect, Schema } from "effect";
+import { AsyncResult, Atom } from "effect/reactivity";
 import { Check, Loader2 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-import {
-  authSessionAtom,
-  notifyAuthChange,
-  refreshOnAuthChange,
-} from "../auth-provider/client.js";
+import { notifyAuthSessionChange } from "../auth-provider/events.js";
+import { useRefreshOnAuthChange } from "../use-refresh-on-auth-change.js";
 import { authClientApi, authHttpClient } from "../auth-client-api.js";
 import { OrganizationAccessRequired } from "../organization-access-required/react.js";
 import {
@@ -19,8 +20,10 @@ import {
   type MemberRequiredMessages,
 } from "./messages.js";
 import {
+  runRefreshAuthSession,
   type KrakstackAuthLocale,
-  useKrakstackAuth,
+  useAuth,
+  useSession,
 } from "../auth-provider/react.js";
 import { AuthForbidden } from "../../auth/schema.js";
 import type { OrganizationEmail } from "../../schema.js";
@@ -92,20 +95,17 @@ type AccessResult =
 
 const acceptInvitationAtom = Atom.family((baseUrl?: string) =>
   authClientApi(baseUrl).runtime.fn(
-    (
-      {
-        invitationId,
-        organizationId,
-        onFailure,
-        onSuccess,
-      }: {
-        invitationId: string;
-        organizationId: string;
-        onFailure: (cause: unknown) => void;
-        onSuccess: () => void;
-      },
-      get,
-    ) =>
+    ({
+      invitationId,
+      organizationId,
+      onFailure,
+      onSuccess,
+    }: {
+      invitationId: string;
+      organizationId: string;
+      onFailure: (cause: unknown) => void;
+      onSuccess: () => void;
+    }) =>
       Effect.gen(function* () {
         const client = yield* authHttpClient(baseUrl);
         yield* client.auth.organizationAcceptInvitation({
@@ -114,11 +114,7 @@ const acceptInvitationAtom = Atom.family((baseUrl?: string) =>
         yield* client.auth
           .organizationSetActive({ payload: { organizationId } })
           .pipe(Effect.catchCause(() => Effect.void));
-        get.refresh(authSessionAtom(baseUrl));
-        yield* get.result(authSessionAtom(baseUrl), {
-          suspendOnWaiting: true,
-        });
-        yield* Effect.sync(notifyAuthChange);
+        yield* runRefreshAuthSession(baseUrl);
       }).pipe(
         Effect.match({
           onFailure,
@@ -153,12 +149,10 @@ const organizationProfileAtom = Atom.family((baseUrl?: string) =>
 
 const invitationsAtom = Atom.family((baseUrl?: string) =>
   Atom.family((accessKey: string) =>
-    authClientApi(baseUrl)
-      .query("auth", "organizationListUserInvitations", {
-        query: {},
-        serializationKey: `member-invitations:${accessKey}`,
-      })
-      .pipe(refreshOnAuthChange),
+    authClientApi(baseUrl).query("auth", "organizationListUserInvitations", {
+      query: {},
+      serializationKey: `member-invitations:${accessKey}`,
+    }),
   ),
 );
 
@@ -190,7 +184,7 @@ const accessAtom = Atom.family((baseUrl?: string) =>
               );
 
             if (allowed) {
-              get.refresh(authSessionAtom(baseUrl));
+              yield* Effect.sync(notifyAuthSessionChange);
               return { allowed: true } satisfies AccessResult;
             }
 
@@ -225,7 +219,7 @@ const accessAtom = Atom.family((baseUrl?: string) =>
           }),
         ),
       ),
-    ).pipe(refreshOnAuthChange);
+    );
   }),
 );
 
@@ -254,12 +248,16 @@ export function MemberRequired({
   messages,
   signInHref,
 }: MemberRequiredProps) {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const baseUrl = auth?.baseUrl;
   const locale = auth?.locale;
-  const session = useAtomSuspense(authSessionAtom(baseUrl), {
-    suspendOnWaiting: false,
-  }).value;
+  const sessionResult = useSession();
+  if (AsyncResult.isInitial(sessionResult)) {
+    return <Loader2 className="size-5 animate-spin" aria-hidden="true" />;
+  }
+  if (AsyncResult.isFailure(sessionResult))
+    throw Cause.squash(sessionResult.cause);
+  const session = sessionResult.value;
   const userId = session?.user.id;
   const currentAccessKey = accessAtomKey({
     baseUrl,
@@ -303,6 +301,14 @@ function MemberRequiredGate({
 }) {
   const m = labels(locale, messages);
   const queryAtom = accessAtom(baseUrl)(accessKey);
+  const refreshInvitations = useAtomRefresh(
+    invitationsAtom(baseUrl)(accessKey),
+  );
+  const refreshAccess = useAtomRefresh(queryAtom);
+  useRefreshOnAuthChange(() => {
+    refreshInvitations();
+    refreshAccess();
+  });
   const accessResult = useAtomSuspense(queryAtom, {
     suspendOnWaiting: false,
   });

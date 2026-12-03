@@ -4,7 +4,70 @@ import { Component } from "effect/ui";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 import { vi } from "vitest";
-import { GetSigninMethods, RunSignin, Signin, SigninMessage } from "./html.js";
+import { GetAuthSession, SignOut } from "../auth-provider/index.js";
+import {
+  previewSession,
+  previewSwitchEmail,
+} from "../auth-preview-data.fixture.js";
+import {
+  GetSigninMethods,
+  ReloadAfterSwitchAccount,
+  RunSignin,
+  Signin,
+  SigninMessage,
+} from "./html.js";
+
+const switchAccountLayers = [
+  GetAuthSession.live,
+  SignOut.live,
+  ReloadAfterSwitchAccount.live,
+] as const;
+
+it.effect(
+  "prompts for a different account and reloads only after sign-out succeeds",
+  () =>
+    Effect.gen(function* () {
+      let attempts = 0;
+      let reloads = 0;
+      const page = Signin.pipe(
+        Component.provide([
+          GetSigninMethods.live,
+          RunSignin.live,
+          GetAuthSession.toLayer(() =>
+            Effect.succeed(Redacted.make(previewSession("en"))),
+          ),
+          SignOut.toLayer(() =>
+            Effect.suspend(() =>
+              ++attempts === 1 ? Effect.fail("try again") : Effect.void,
+            ),
+          ),
+          ReloadAfterSwitchAccount.toLayer(() =>
+            Effect.sync(() => {
+              reloads++;
+            }),
+          ),
+        ]),
+      );
+      vi.stubGlobal("window", new EventTarget());
+      try {
+        const play = yield* HtmlPlay.make(page, {
+          locale: "en",
+          search: `?login_hint=${previewSwitchEmail}`,
+          methods: { emailPassword: true, emailOtp: true, google: false },
+        });
+        const button = HtmlLocator.role("button", { name: "Switch account" });
+        yield* play.click(button);
+        yield* play
+          .expect(HtmlLocator.role("alert"))
+          .toHaveText("Couldn’t sign out. Please try again.");
+        expect(reloads).toBe(0);
+        yield* play.click(button);
+        expect(reloads).toBe(1);
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+);
 
 it.effect(
   "chooses a sign-in method before sending or verifying an email code",
@@ -13,6 +76,7 @@ it.effect(
       const calls = yield* Ref.make<string[]>([]);
       const page = Signin.pipe(
         Component.provide([
+          ...switchAccountLayers,
           GetSigninMethods.toLayer(() =>
             Effect.succeed({
               emailPassword: true,
@@ -69,6 +133,7 @@ it.effect(
       const requests = yield* Ref.make<string[]>([]);
       const page = Signin.pipe(
         Component.provide([
+          ...switchAccountLayers,
           GetSigninMethods.toLayer(() =>
             Effect.succeed({
               emailPassword: true,

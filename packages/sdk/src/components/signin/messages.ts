@@ -1,3 +1,20 @@
+export const switchAccountMessages = {
+  en: {
+    switch_account: "Switch account",
+    switch_account_description:
+      "You’re signed in as {email}. Switch accounts to sign in with the email from this link.",
+    switch_account_continue: "Continue with current account",
+    switch_account_error: "Couldn’t sign out. Please try again.",
+  },
+  fr: {
+    switch_account: "Changer de compte",
+    switch_account_description:
+      "Vous êtes connecté avec l’adresse {email}. Changez de compte pour vous connecter avec l’adresse indiquée dans ce lien.",
+    switch_account_continue: "Continuer avec le compte actuel",
+    switch_account_error: "Impossible de vous déconnecter. Veuillez réessayer.",
+  },
+};
+
 export const defaultMessages = {
   en: {
     title: "Sign in",

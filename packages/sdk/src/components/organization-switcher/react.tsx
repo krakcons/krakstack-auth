@@ -95,14 +95,12 @@ import {
   canDeleteOrganization,
   requestOrganizationDeletion,
 } from "../organization-deletion-request.js";
+import { notifyAuthChange } from "../auth-provider/events.js";
+import { useStandaloneAuthQueries } from "../auth-provider/view.js";
 import {
-  activeAuthOrganizationAtom,
-  authOrganizationsAtom,
-  authSessionAtom,
-  notifyAuthChange,
-  refreshOnAuthChange,
-} from "../auth-provider/client.js";
-import { useKrakstackAuth, type KrakstackAuthLocale } from "../auth-provider/react.js";
+  useAuth,
+  type KrakstackAuthLocale,
+} from "../auth-provider/react.js";
 import { parseApiKeyReferrers } from "../api-key.js";
 import { ApiKeyPermissions } from "../api-key-permissions.js";
 import { ApiKeyRateLimit, apiKeyUsagePercent } from "../api-key-rate-limit.js";
@@ -644,16 +642,6 @@ const normalizeInvitationRole = (role: string) => {
   const normalized = normalizeOrganizationRole(role);
   return normalized === "support" ? "member" : normalized;
 };
-
-const userInvitationsAtom = Atom.family((baseUrl?: string) =>
-  authClientApi(baseUrl)
-    .query("auth", "organizationListUserInvitations", {
-      query: {},
-      timeToLive: "1 minute",
-      reactivityKeys: ["auth-user-invitations"],
-    })
-    .pipe(refreshOnAuthChange),
-);
 
 const invitationOrganizationProfileAtom = Atom.family((baseUrl?: string) =>
   Atom.family((organizationId: string) =>
@@ -1220,24 +1208,33 @@ const OrganizationSwitcherContent = ({
   onDialogChange,
   apiKeyPermissions,
 }: OrganizationSwitcherProps) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const baseUrl = providedBaseUrl ?? auth?.baseUrl;
+  const providerSession =
+    auth?.baseUrl === baseUrl ? auth?.sessionResult : undefined;
+  const { model, sessionResult: standaloneSession } = useStandaloneAuthQueries({
+    baseUrl,
+    loadSession: providerSession === undefined,
+    loadOrganizations: true,
+    loadActiveOrganization: true,
+    loadInvitations: true,
+  });
   const locale = auth?.locale ?? getLocale();
   const security = organizationSsoMessages[locale];
 
   const labels = organizationSwitcherMessages(messages);
   const m = organizationMessageFns(labels);
-  const sessionAtom = authSessionAtom(baseUrl);
-  const organizationsAtom = authOrganizationsAtom(baseUrl);
-  const sessionResult = useAtomValue(sessionAtom);
-  const organizationsResult = useAtomValue(organizationsAtom);
+  const sessionResult = providerSession ?? standaloneSession;
+  const {
+    organizations: organizationsResult,
+    activeOrganization: activeOrganizationResult,
+    invitations: invitationsResult,
+  } = model;
   const session = AsyncResult.match(sessionResult, {
     onInitial: () => null,
     onFailure: () => null,
     onSuccess: ({ value }) => value,
   });
-  const activeOrganizationAtom = activeAuthOrganizationAtom(baseUrl)(null);
-  const activeOrganizationResult = useAtomValue(activeOrganizationAtom);
   const activeOrganization = AsyncResult.match(activeOrganizationResult, {
     onInitial: () => null,
     onFailure: () => null,
@@ -1272,8 +1269,6 @@ const OrganizationSwitcherContent = ({
     useState<OrganizationLocale>(currentOrganizationLocale);
   const dialog =
     controlledDialog !== undefined ? controlledDialog : uncontrolledDialog;
-  const invitationsAtom = userInvitationsAtom(baseUrl);
-  const invitationsResult = useAtomValue(invitationsAtom);
   const userInvitations = AsyncResult.match(invitationsResult, {
     onInitial: () => [],
     onFailure: () => [],
@@ -1849,7 +1844,7 @@ const OrganizationDeletionDialog = ({
   onClose: () => void;
   onDeleted: () => void;
 }) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const labels = adminOrganizationsMessages(auth?.locale ?? "en");
   const m = useOrganizationMessages();
   // Cross-project deletion cannot be predicted or rolled back on the client.
@@ -2087,7 +2082,7 @@ function InvitationOrganizationBrand({
   baseUrl?: string | undefined;
   invitation: UserInvitationSummary;
 }) {
-  const locale = useKrakstackAuth()?.locale ?? currentOrganizationLocale();
+  const locale = useAuth()?.locale ?? currentOrganizationLocale();
   const profileResult = useAtomValue(
     invitationOrganizationProfileAtom(baseUrl)(invitation.organizationId)(
       locale,

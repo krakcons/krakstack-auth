@@ -29,13 +29,16 @@ import { AdminOrganizationForm } from "../admin-organization-form/react.js";
 import { ProjectCardList } from "../project-card-list.js";
 import { deletionControlsEnabled } from "../deletion-visibility.js";
 import { authClientApi, authHttpClient } from "../auth-client-api.js";
-import { type KrakstackAuthLocale, useKrakstackAuth } from "../auth-provider/react.js";
+import {
+  type KrakstackAuthLocale,
+  useAuth,
+  useSession,
+} from "../auth-provider/react.js";
 import { assetUrl, organizationBranding } from "../utils.js";
 import {
-  authSessionAtom,
   notifyAuthChange,
   reloadAfterImpersonation,
-} from "../auth-provider/client.js";
+} from "../auth-provider/events.js";
 
 const defaultMessages = {
   en: {
@@ -224,12 +227,12 @@ export function AdminOrganizationsTable({
   reloadKey?: number;
   search?: QueryType;
 }) {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const locale = auth?.locale ?? "en";
   const m = adminOrganizationsMessages(locale, messageOverrides);
   const baseUrl = auth?.baseUrl;
   const projectId = auth?.projectId;
-  const sessionResult = useAtomValue(authSessionAtom(baseUrl));
+  const sessionResult = useSession();
   const actorUserId = AsyncResult.match(sessionResult, {
     onInitial: () => null,
     onFailure: () => null,

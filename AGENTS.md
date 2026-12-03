@@ -29,7 +29,7 @@ The application is divided into two areas: frontend and backend.
 
 ### Client State And Mutations
 
-- Define server queries with Effect Atom and keep authoritative query atoms wrapped in `Atom.optimistic(...)` when previous successful data should remain visible during refresh.
+- Use the auth provider's Effect UI queries and commands for shared SDK session and organization state. Elsewhere, define server queries with Effect Atom and keep authoritative query atoms wrapped in `Atom.optimistic(...)` when previous successful data should remain visible during refresh.
 - Default to `Atom.optimisticFn(...)` for create, update, and delete operations when the expected client-side result can be calculated safely.
 - Do not expose a plain `ApiClient.mutation(...)` directly to a form when an existing query atom can be updated optimistically and rolled back on failure.
 - Reconcile optimistic state with authoritative server data after a successful mutation by invalidating the relevant queries.

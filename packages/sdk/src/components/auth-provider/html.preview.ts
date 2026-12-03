@@ -8,9 +8,9 @@ import { m } from "@/paraglide/messages";
 import { previewProjectConfig } from "../auth-preview-data.fixture.js";
 import { AuthProviderState, KrakstackAuthProvider } from "./html.js";
 import {
+  authProviderLayers,
   GetAuthProjectConfig,
   GetAuthSession,
-  authProviderLayers,
 } from "./index.js";
 
 const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate(
@@ -65,7 +65,10 @@ const demoFor = (locale: typeof Props.Type.locale) =>
           previewProjectConfig(m.component_docs_demo_project({}, { locale })),
         ),
       ),
-      authProviderLayers[2],
+      ...authProviderLayers.filter(
+        (layer) =>
+          layer !== GetAuthSession.live && layer !== GetAuthProjectConfig.live,
+      ),
     ]),
   );
 

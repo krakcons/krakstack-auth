@@ -1,5 +1,12 @@
 import { Clock, Effect, Redacted, Schema, Stream } from "effect";
-import { Command, Component, Query, Subscription, UiSchema } from "effect/ui";
+import {
+  Command,
+  Component,
+  Query,
+  Subscription,
+  UiSchema,
+  View,
+} from "effect/ui";
 import { HttpClientError } from "effect/http";
 import {
   AuthBadRequest,
@@ -11,6 +18,7 @@ import { ExtraProjectAuthOptions } from "../../extra/schema.js";
 import { EmailAddress } from "../../schema.js";
 import { authHttpClient } from "../auth-client-api.js";
 import { VerificationCode } from "../auth-code-input/schema.js";
+import { SignOut } from "../auth-provider/index.js";
 import { getLastUsedLoginMethod } from "../login-hint.js";
 import {
   EMAIL_OTP_RESEND_COOLDOWN_SECONDS,
@@ -29,6 +37,72 @@ import {
   type SigninPageProps,
 } from "./schema.js";
 import { defaultMessages } from "./messages.js";
+
+export const SwitchAccountMessage = UiSchema.TaggedEnum({
+  Requested: {},
+  SignedOut: {},
+  Failed: {},
+}).annotate({ identifier: "SigninSwitchAccountMessage" });
+const SwitchAccountEvent = UiSchema.TaggedEnum({ SignedOut: {} }).annotate({
+  identifier: "SigninSwitchAccountEvent",
+});
+const SwitchAccountStatus = Schema.Literals([
+  "idle",
+  "pending",
+  "failed",
+]).annotate({
+  identifier: "SigninSwitchAccountStatus",
+});
+export const switchAccountOptions = {
+  name: "SigninSwitchAccount",
+  props: Schema.Struct({
+    baseUrl: SigninPagePropsSchema.fields.baseUrl,
+    locale: SigninPagePropsSchema.fields.locale,
+    email: Schema.optional(Schema.String),
+    continueHref: Schema.optional(Schema.String),
+  }).annotate({
+    identifier: "SigninSwitchAccountProps",
+  }),
+  model: SwitchAccountStatus,
+  message: SwitchAccountMessage,
+  events: SwitchAccountEvent,
+  restore: false,
+} as const;
+type SwitchStatus = typeof SwitchAccountStatus.Type;
+type SwitchMessage = typeof SwitchAccountMessage.Type;
+type SwitchEvent = typeof SwitchAccountEvent.Type;
+type SwitchProps = typeof switchAccountOptions.props.Type;
+const updateSwitchAccount: (
+  $: Component.Update<SwitchStatus, SwitchMessage, SwitchEvent, SwitchProps>,
+  message: SwitchMessage,
+) =>
+  | SwitchStatus
+  | Component.Step<SwitchStatus, SwitchMessage, SwitchEvent, SignOut> =
+  Component.define(switchAccountOptions).update({
+    Requested: ($) =>
+      $.model === "pending"
+        ? $.model
+        : $.set("pending").run(
+            SignOut.make({ baseUrl: $.props.baseUrl }).pipe(
+              Command.match({
+                onSuccess: () => SwitchAccountMessage.SignedOut(),
+                onFailure: () => SwitchAccountMessage.Failed(),
+              }),
+            ),
+          ),
+    SignedOut: ($) => $.emit(SwitchAccountEvent.SignedOut()),
+    Failed: ($) => $.set("failed"),
+  });
+export const switchAccountBehaviours = {
+  init: (): SwitchStatus => "idle",
+  update: updateSwitchAccount,
+};
+export const SwitchAccountModel = Component.define(switchAccountOptions)
+  .make({
+    ...switchAccountBehaviours,
+    view: () => View.text(""),
+  })
+  .pipe(Component.provide(SignOut.live));
 
 export class GetSigninMethods extends Query.Service<GetSigninMethods>()(
   "auth/GetSigninMethods",
@@ -98,6 +172,7 @@ export const SigninMessage = UiSchema.TaggedEnum({
   CodeSent: { sentAt: Schema.Number },
   Ticked: { now: Schema.Number },
   Navigated: { href: Schema.String, authenticated: Schema.Boolean },
+  AccountSignedOut: {},
 }).annotate({ identifier: "SigninPageMessage" });
 const Events = UiSchema.TaggedEnum({
   Navigate: { href: Schema.String, authenticated: Schema.Boolean },
@@ -410,6 +485,7 @@ const update: (
     }).emit(Events.StepChanged({ method: "emailOtp", email: $.model.email })),
   Navigated: ($, { href, authenticated }) =>
     $.evolve({ pending: false }).emit(Events.Navigate({ href, authenticated })),
+  AccountSignedOut: ($) => $.model,
 });
 const tick = Subscription.make(
   "auth/SigninResendClock",

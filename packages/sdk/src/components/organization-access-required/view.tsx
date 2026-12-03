@@ -15,9 +15,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { authSessionAtom, notifyAuthChange } from "../auth-provider/client.js";
+import { notifyAuthChange } from "../auth-provider/events.js";
 import { authClientApi, authHttpClient } from "../auth-client-api.js";
-import { useKrakstackAuth } from "../auth-provider/react.js";
+import { useAuth, useSession } from "../auth-provider/react.js";
 import { emailDescription } from "../email-description.js";
 import type { MemberRequiredMessages } from "../member-required/messages.js";
 import { organizationAccessClasses as classes } from "./classes.js";
@@ -78,11 +78,11 @@ export const OrganizationAccessRequiredView = ({
 }: OrganizationAccessRequiredProps & {
   onSignedOut: (href: string) => void;
 }) => {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const locale = useKrakstackLocale(auth?.locale);
   const titleId = useId();
   const m = organizationAccessCopy({ organizationName, messages }, locale);
-  const session = useAtomValue(authSessionAtom(auth?.baseUrl));
+  const session = useSession();
   const accountEmail = AsyncResult.getOrElse(session, () => null)?.user.email;
   const mutation = switchAccountAtom(auth?.baseUrl);
   const switchAccount = useAtomSet(mutation);

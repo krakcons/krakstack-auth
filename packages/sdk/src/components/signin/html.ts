@@ -5,17 +5,27 @@ import {
   inputVariants,
 } from "@krak-stack/registry/effectcn/form";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Command, Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Building2, KeyRound, Mail } from "@krak-stack/registry/lucide-effect";
 import { Field } from "effect/ui/kit";
 import { AuthCodeInput } from "../auth-code-input/html.js";
+import { getOAuthAuthorizationQuery } from "../../oauth/authorization.js";
+import { AuthRedirectURLFromString } from "../../auth/schema.js";
 import { BackButton } from "../back-button/html.js";
 import {
   AuthProviderState,
+  GetAuthSession,
+  SignOut,
   type AuthProviderSharedState,
 } from "../auth-provider/index.js";
+import {
+  getAuthReturnDestination,
+  readAccountSwitch,
+  shouldSwitchAccount,
+} from "../login-hint.js";
 import { PasswordField } from "../password-field/html.js";
 import { googleLogoPaths } from "../google-logo.js";
 import { signinClasses as classes } from "./classes.js";
@@ -28,8 +38,12 @@ import {
   signinBehaviours,
   signinOptions,
   signinSubmission,
+  switchAccountBehaviours,
+  SwitchAccountMessage,
+  switchAccountOptions,
   type SigninAction,
 } from "./index.js";
+import { switchAccountMessages } from "./messages.js";
 import type { SigninPageProps } from "./schema.js";
 
 export type { SigninPageProps } from "./schema.js";
@@ -54,6 +68,98 @@ const methodIcons = {
   sso: Building2,
 };
 
+export class ReloadAfterSwitchAccount extends Command.Service<ReloadAfterSwitchAccount>()(
+  "auth/ReloadAfterSwitchAccount",
+  { args: {}, success: Component.Noop },
+) {
+  static live = this.toLayer(() =>
+    Effect.sync(() => globalThis.window?.location.reload()),
+  );
+}
+
+const SwitchAccount = Html.component(switchAccountOptions).make({
+  ...switchAccountBehaviours,
+  view: (h, status) => {
+    const copy = switchAccountMessages[h.props.locale ?? "en"];
+    const [before, after] = copy.switch_account_description.split("{email}");
+    const continueTo = h.props.continueHref
+      ? new URL(h.props.continueHref, "https://auth-return.invalid")
+      : undefined;
+    return h.section
+      .class(classes.root)
+      .attr("aria-labelledby", h.id("title"))
+      .children(
+        h.header
+          .class(classes.header)
+          .children(
+            h.h2
+              .attr("id", h.id("title"))
+              .class(classes.title)
+              .children(copy.switch_account),
+            h.p
+              .class(classes.description)
+              .children(
+                before,
+                h.strong.class("font-semibold").children(h.props.email),
+                after,
+              ),
+          ),
+        status === "failed" &&
+          h.p
+            .attr("role", "alert")
+            .class(classes.error)
+            .children(copy.switch_account_error),
+        Button(h, { props: { type: "button", disabled: status === "pending" } })
+          .on("click", SwitchAccountMessage.Requested())
+          .children(copy.switch_account),
+        continueTo &&
+          h.form
+            .attrs({
+              method: "get",
+              action: `${continueTo.pathname}${continueTo.hash}`,
+            })
+            .children(
+              Array.from(continueTo.searchParams, ([name, value]) =>
+                h.input.attrs({ type: "hidden", name, value }),
+              ),
+              Button(h, {
+                variant: "outline",
+                class: "w-full",
+                props: { type: "submit" },
+              }).children(copy.switch_account_continue),
+            ),
+      );
+  },
+});
+
+const matchingSessionProvider = (
+  props: SigninPageProps,
+  auth: AuthProviderSharedState | undefined,
+) =>
+  auth &&
+  auth.enabled !== false &&
+  auth.loadSession !== false &&
+  (props.baseUrl === undefined || props.baseUrl === auth.baseUrl)
+    ? auth
+    : undefined;
+
+const accountSwitch = (props: SigninPageProps) => {
+  if (props.oauthQuery || getOAuthAuthorizationQuery(props.search ?? ""))
+    return null;
+  const search = new URLSearchParams(props.search);
+  const target =
+    search.get("callbackURL") ??
+    search.get("redirect") ??
+    search.get("redirectTo") ??
+    search.get("returnTo");
+  const decode = Schema.decodeUnknownOption(AuthRedirectURLFromString());
+  const fallback = props.defaultRedirectTo ?? "/";
+  return readAccountSwitch(
+    props.search ?? "",
+    target && Option.isSome(decode(target)) ? target : fallback,
+  );
+};
+
 export const Signin = Html.component({
   ...signinOptions,
   reads: {
@@ -61,6 +167,18 @@ export const Signin = Html.component({
     auth: { owner: AuthProviderState, optional: true },
   },
   queries: {
+    session: {
+      query: GetAuthSession,
+      args: ({ props, reads }) =>
+        globalThis.window &&
+        accountSwitch(props) &&
+        !matchingSessionProvider(props, reads.auth)
+          ? { baseUrl: props.baseUrl ?? reads.auth?.baseUrl }
+          : undefined,
+      onChange: () => SigninMessage.MethodsChanged(),
+      restore: false,
+      dropPrevious: true,
+    },
     methods: {
       query: GetSigninMethods,
       args: ({ props, reads }) =>
@@ -76,6 +194,17 @@ export const Signin = Html.component({
   },
 }).make({
   ...signinBehaviours,
+  init: ({ props }) =>
+    signinBehaviours.init({
+      props: {
+        ...props,
+        initialEmail: props.initialEmail ?? accountSwitch(props)?.emailHint,
+      },
+    }),
+  update: ($, message) =>
+    message._tag === "AccountSignedOut"
+      ? $.run(ReloadAfterSwitchAccount.make({}))
+      : signinBehaviours.update($, message),
   view: (h, model) => {
     const auth = h.reads.auth;
     const locale =
@@ -83,6 +212,44 @@ export const Signin = Html.component({
       auth?.locale ??
       (h.reads.localeConfig?.locale.startsWith("fr") ? "fr" : "en");
     const copy = resolveSigninCopy(locale);
+    const switching = accountSwitch(h.props);
+    const sessionResult =
+      matchingSessionProvider(h.props, auth)?.session ?? h.queries.session;
+    const session = AsyncResult.getOrElse(
+      AsyncResult.map(sessionResult, Redacted.value),
+      () => null,
+    );
+    if (
+      switching &&
+      session &&
+      shouldSwitchAccount(session.user, switching.emailHint)
+    ) {
+      const href = [
+        switching.continueHref,
+        getAuthReturnDestination(h.props.defaultRedirectTo ?? "/")
+          ?.withoutEmail,
+      ].find(
+        (href) =>
+          href &&
+          !href.split(/[?#]/, 1)[0]?.replace(/\/+$/, "").endsWith("/sign-in"),
+      );
+      return SwitchAccount(h, {
+        props: {
+          baseUrl: h.props.baseUrl ?? auth?.baseUrl,
+          locale,
+          email: session.user.email,
+          continueHref: href ?? undefined,
+        },
+        onEmit: { SignedOut: () => SigninMessage.AccountSignedOut() },
+      });
+    }
+    if (
+      switching &&
+      globalThis.window &&
+      AsyncResult.isInitial(sessionResult)
+    ) {
+      return h.p.attr("role", "status").children(copy.waiting);
+    }
     const provider = matchingProvider(h.props, auth);
     const result = provider
       ? AsyncResult.map(provider.config, (config) => config.authOptions)
@@ -238,5 +405,11 @@ export const Signin = Html.component({
 });
 
 export const SigninLive = Signin.pipe(
-  Component.provide([GetSigninMethods.live, RunSignin.live]),
+  Component.provide([
+    GetSigninMethods.live,
+    GetAuthSession.live,
+    RunSignin.live,
+    SignOut.live,
+    ReloadAfterSwitchAccount.live,
+  ]),
 );

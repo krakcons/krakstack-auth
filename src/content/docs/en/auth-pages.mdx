@@ -45,7 +45,7 @@ Create a pathless `_auth` layout for shared page chrome and to redirect users wh
 
 ```tsx
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { useAuth } from "@krak-stack/auth/auth-provider/react";
 import { AsyncResult } from "effect/reactivity";
 import { Schema } from "effect";
 
@@ -70,7 +70,7 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   const search = Route.useSearch();
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   if (!auth || AsyncResult.isInitial(auth.sessionResult)) return null;
   const session = AsyncResult.getOrElse(auth.sessionResult, () => null);
 
@@ -122,7 +122,7 @@ Use a parent route guard to redirect unauthenticated visitors for navigation and
 
 ```tsx
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { useAuth } from "@krak-stack/auth/auth-provider/react";
 import { AsyncResult } from "effect/reactivity";
 
 export const Route = createFileRoute("/_protected")({
@@ -131,7 +131,7 @@ export const Route = createFileRoute("/_protected")({
 
 function ProtectedLayout() {
   const location = Route.useLocation();
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   if (!auth || !AsyncResult.isSuccess(auth.sessionResult)) return null;
   const session = auth.sessionResult.value;
 

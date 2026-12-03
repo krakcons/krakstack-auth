@@ -24,7 +24,7 @@ import {
 } from "../../admin/schema.js";
 
 import { authClientApi, authHttpClient } from "../auth-client-api.js";
-import { type KrakstackAuthLocale, useKrakstackAuth } from "../auth-provider/react.js";
+import { type KrakstackAuthLocale, useAuth } from "../auth-provider/react.js";
 import { assetPath, assetUrl } from "../utils.js";
 
 const defaultMessages = {
@@ -176,7 +176,7 @@ export function AdminOrganizationForm({
   onClose: () => void;
   onSaved: (organization: AdminOrganization) => void;
 }) {
-  const auth = useKrakstackAuth();
+  const auth = useAuth();
   const m = labels(auth?.locale ?? "en");
   const baseUrl = auth?.baseUrl;
   const organizationsResult = useAtomValue(organizationOptionsAtom(baseUrl));
