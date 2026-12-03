@@ -1,4 +1,4 @@
-import { OAuthConsent } from "@krak-stack/auth/components";
+import { OAuthConsent } from "@krak-stack/auth/oauth-consent/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 import { m } from "@/paraglide/messages";

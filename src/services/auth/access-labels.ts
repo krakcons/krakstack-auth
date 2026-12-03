@@ -1,4 +1,4 @@
-import type { ProjectAccessLabelCatalog } from "@krak-stack/auth/components";
+import type { ProjectAccessLabelCatalog } from "@krak-stack/auth/access";
 
 import { m } from "@/paraglide/messages";
 

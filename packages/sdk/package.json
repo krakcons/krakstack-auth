@@ -39,13 +39,17 @@
       "types": "./dist/access.d.ts",
       "default": "./dist/access.js"
     },
-    "./access/matrix": {
-      "types": "./dist/components/project-access-matrix.d.ts",
-      "default": "./dist/components/project-access-matrix.js"
+    "./*/react": {
+      "types": "./dist/components/*/react.d.ts",
+      "default": "./dist/components/*/react.js"
     },
-    "./components": {
-      "types": "./dist/components/index.d.ts",
-      "default": "./dist/components/index.js"
+    "./*/html": {
+      "types": "./dist/components/*/html.d.ts",
+      "default": "./dist/components/*/html.js"
+    },
+    "./oauth/authorization": {
+      "types": "./dist/oauth/authorization.d.ts",
+      "default": "./dist/oauth/authorization.js"
     },
     "./tailwind.css": "./tailwind.css",
     "./auth": {
@@ -69,30 +73,42 @@
     "access": "public"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json",
-    "build:watch": "rm -rf dist && tsc -p tsconfig.build.json --watch --preserveWatchOutput",
+    "build": "bun run build.ts",
+    "build:watch": "bun run build.ts --watch",
     "dev": "bun run build:watch",
     "prepack": "bun run build"
   },
   "dependencies": {
     "@better-auth/core": "1.7.6",
-    "@effect/atom-react": "^4.1.0",
+    "@effect/atom-react": "^4.2.0",
     "@lucas-barake/effect-form-react": "1.1.0",
     "react-qr-code": "^2.2.0"
   },
   "devDependencies": {
-    "@krak-stack/registry": "0.10.19"
+    "@krak-stack/registry": "0.11.3"
   },
   "peerDependencies": {
-    "@krak-stack/registry": "^0.10.19",
+    "@base-ui/react": "^1.8.0",
+    "@krak-stack/registry": "^0.11.3",
     "@tanstack/react-router": "^1.170.15",
-    "effect": "^4.1.0",
+    "class-variance-authority": "^0.7.1",
+    "cn": "^0.3.3",
+    "effect": "^4.2.0",
     "input-otp": "^1.5.0",
     "lucide-react": "^1.18.0",
     "react": "^19.2.0"
   },
   "peerDependenciesMeta": {
+    "@base-ui/react": {
+      "optional": true
+    },
     "@tanstack/react-router": {
+      "optional": true
+    },
+    "class-variance-authority": {
+      "optional": true
+    },
+    "cn": {
       "optional": true
     },
     "input-otp": {

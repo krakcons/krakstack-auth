@@ -2,7 +2,7 @@ import { Outlet, createFileRoute } from "@tanstack/react-router";
 import {
   KrakstackAuthRequired,
   useKrakstackAuthProjectConfig,
-} from "@krak-stack/auth/components";
+} from "@krak-stack/auth/auth-provider/react";
 import { Users } from "lucide-react";
 
 import { AppBrand } from "@krak-stack/registry/app-brand";
@@ -37,27 +37,17 @@ function AuthLayout() {
           <style dangerouslySetInnerHTML={{ __html: projectConfig.themeCss }} />
         ) : null}
         <div className="absolute top-6 left-6 md:top-10 md:left-10">
-          {brandHref ? (
-            <AppBrand
+          {(() => {
+            const brand = <AppBrand
               label={projectConfig?.name ?? m.sidebar_brand()}
               subtitle={m.sidebar_brand_subtitle()}
               icon={Users}
-              href={brandHref}
               {...(projectConfig?.logoUrl
                 ? { imageSrc: projectConfig.logoUrl }
                 : {})}
-            />
-          ) : (
-            <AppBrand
-              label={projectConfig?.name ?? m.sidebar_brand()}
-              subtitle={m.sidebar_brand_subtitle()}
-              icon={Users}
-              to={null}
-              {...(projectConfig?.logoUrl
-                ? { imageSrc: projectConfig.logoUrl }
-                : {})}
-            />
-          )}
+            />;
+            return brandHref ? <a href={brandHref}>{brand}</a> : brand;
+          })()}
         </div>
         <div className="absolute top-6 right-6 flex items-center gap-2 md:top-10 md:right-10">
           <ThemeToggle />

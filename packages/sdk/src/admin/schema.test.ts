@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { DEFAULT_PAGE_SIZE } from "@krak-stack/registry/query";
 import { Schema } from "effect";
 
 import {
@@ -73,7 +74,7 @@ describe("AdminListQuery", () => {
     ).toEqual({ page: 0, pageSize: 10 });
     expect(Schema.decodeSync(AdminListQuery)({})).toEqual({
       page: 0,
-      pageSize: 20,
+      pageSize: DEFAULT_PAGE_SIZE,
     });
     expect(() => Schema.decodeSync(AdminListQuery)({ page: "-1" })).toThrow();
     expect(() =>

@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomHttpApi } from "effect/reactivity";
 import { HttpApi, HttpApiClient } from "effect/http-api";
@@ -23,6 +23,23 @@ const withCredentials = (client: HttpClient.HttpClient) =>
     client.preprocess,
   );
 
+const fixtureTransports = new Map<string, typeof globalThis.fetch>();
+
+/** Internal transport injection for isolated component examples. */
+export const registerAuthFixtureTransport = (
+  baseUrl: string,
+  transport: typeof globalThis.fetch,
+) => fixtureTransports.set(baseUrl, transport);
+
+const authHttpLayer = (baseUrl: string) => {
+  const transport = fixtureTransports.get(baseUrl);
+  return transport
+    ? FetchHttpClient.layer.pipe(
+        Layer.provide(Layer.succeed(FetchHttpClient.Fetch, transport)),
+      )
+    : FetchHttpClient.layer;
+};
+
 export const authHttpClient = (
   baseUrl?: string,
   getLocale?: () => "en" | "fr",
@@ -42,7 +59,7 @@ export const authHttpClient = (
             : request;
         }),
       ),
-  }).pipe(Effect.provide(FetchHttpClient.layer));
+  }).pipe(Effect.provide(authHttpLayer(authClientApiUrl(baseUrl))));
 
 type AuthClientApiGroups =
   typeof AuthClientApi extends HttpApi.HttpApi<string, infer Groups>
@@ -60,7 +77,7 @@ const createAuthClientApiClient = (key: string): AuthClientApiClient => {
     {
       api: AuthClientApi,
       baseUrl: key,
-      httpClient: FetchHttpClient.layer,
+      httpClient: authHttpLayer(key),
       transformClient: withCredentials,
     },
   ) {}

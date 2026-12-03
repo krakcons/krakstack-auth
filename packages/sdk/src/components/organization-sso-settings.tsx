@@ -25,7 +25,7 @@ import type { OrganizationSsoConnection } from "../auth/schema.js";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import type { KrakstackAuthLocale } from "./auth-provider.js";
+import type { KrakstackAuthLocale } from "./auth-provider/react.js";
 import { organizationSsoAtoms } from "./organization-sso-atom.js";
 import { organizationSsoMessages } from "./organization-sso-messages.js";
 

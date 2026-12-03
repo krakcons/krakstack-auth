@@ -21,11 +21,9 @@ import {
   useSidebarLayout,
 } from "@krak-stack/registry/sidebar-layout";
 import { authBaseUrl, getAuthSession } from "@/services/auth/client";
-import {
-  MemberRequired,
-  OrganizationSwitcher,
-  UserButton,
-} from "@krak-stack/auth/components";
+import { MemberRequired } from "@krak-stack/auth/member-required/react";
+import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/react";
+import { UserButton } from "@krak-stack/auth/user-button/react";
 
 const krakOrganizationId = import.meta.env.VITE_KRAKSTACK_AUTH_ORGANIZATION_ID;
 const testApiKeyPermissions = {
@@ -39,8 +37,8 @@ export const Route = createFileRoute("/admin")({
   head: () => ({
     meta: [{ name: "robots", content: "noindex,nofollow" }],
   }),
-  beforeLoad: async ({ context, location }) => {
-    const session = await Effect.runPromise(getAuthSession(context.registry));
+  beforeLoad: async ({ location }) => {
+    const session = await Effect.runPromise(getAuthSession);
 
     if (!session?.user) {
       throw redirect({

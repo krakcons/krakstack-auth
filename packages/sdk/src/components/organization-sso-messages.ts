@@ -1,4 +1,4 @@
-import type { KrakstackAuthLocale } from "./auth-provider.js";
+import type { KrakstackAuthLocale } from "./auth-provider/react.js";
 
 const en = {
   organization_security: () => "Security",

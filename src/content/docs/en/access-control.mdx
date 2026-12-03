@@ -177,7 +177,7 @@ export const AccessLabels = defineProjectAccessLabels(Access, {
 Then render the component where the reference should appear:
 
 ```tsx
-import { ProjectAccessMatrix } from "@krak-stack/auth/access/matrix";
+import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/react";
 
 export const PermissionsReference = () => (
   <ProjectAccessMatrix access={Access} labels={AccessLabels} locale="en" />

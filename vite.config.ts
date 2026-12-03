@@ -8,6 +8,11 @@ import viteReact from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
 const config = defineConfig({
+  // Better Auth is bundled by Start; keep its transitive imports inside the
+  // bundle so Bun's isolated install doesn't have to resolve them from /dist.
+  ssr: {
+    noExternal: ["better-call", "zod"],
+  },
   optimizeDeps: {
     exclude: [
       "@aws-sdk/credential-provider-web-identity",
@@ -22,12 +27,6 @@ const config = defineConfig({
         find: /^@krak-stack\/auth$/,
         replacement: fileURLToPath(
           new URL("./packages/sdk/src/index.ts", import.meta.url),
-        ),
-      },
-      {
-        find: /^@krak-stack\/auth\/components$/,
-        replacement: fileURLToPath(
-          new URL("./packages/sdk/src/components/index.ts", import.meta.url),
         ),
       },
       {

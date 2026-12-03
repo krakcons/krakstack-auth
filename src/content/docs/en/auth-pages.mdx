@@ -6,7 +6,7 @@ description: Add application-owned sign-in, verification, password reset, and tw
 icon: lucide:boxes
 order: 20
 locale: en
-section: frontend
+section: auth-pages
 type: how-to
 ---
 
@@ -20,7 +20,7 @@ Mount `KrakstackAuthProvider` above every auth page. For the recommended proxy s
 
 ```tsx
 import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { KrakstackAuthProvider } from "@krak-stack/auth/components";
+import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
 import { getLocale, locales } from "@/paraglide/runtime";
 
@@ -37,16 +37,16 @@ export const Route = createRootRoute({
 });
 ```
 
-The provider loads project branding and enabled authentication methods. Supply the active Paraglide locale through the enclosing `KrakstackProvider`, not a prop on `KrakstackAuthProvider`, and keep the project ID public in `VITE_KRAKSTACK_AUTH_PROJECT_ID`. The auth provider also syncs that context locale to the signed-in user's account; see [locale syncing](/docs/components#locale-syncing) for public-page boundaries and failure handling.
+The provider loads project branding and enabled authentication methods. Set the active Paraglide locale on the enclosing `KrakstackProvider`, and keep the project ID public in `VITE_KRAKSTACK_AUTH_PROJECT_ID`. The React auth provider also syncs the resolved locale to the signed-in user's account; see [locale syncing](/docs/components#locale-syncing) for public-page boundaries and failure handling.
 
 ## Auth layout
 
 Create a pathless `_auth` layout for shared page chrome and to redirect users who are already signed in. Preserve a validated `redirect` query parameter so users return to their original destination.
 
 ```tsx
-import { useAtomSuspense } from "@effect/atom-react";
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { authSessionAtom } from "@krak-stack/auth/components";
+import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { AsyncResult } from "effect/reactivity";
 import { Schema } from "effect";
 
 const AuthSearch = Schema.toStandardSchemaV1(
@@ -70,9 +70,9 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   const search = Route.useSearch();
-  const session = useAtomSuspense(authSessionAtom(), {
-    suspendOnWaiting: true,
-  }).value;
+  const auth = useKrakstackAuth();
+  if (!auth || AsyncResult.isInitial(auth.sessionResult)) return null;
+  const session = AsyncResult.getOrElse(auth.sessionResult, () => null);
 
   if (session) {
     return <Navigate href={safeReturnPath(search.redirect)} reloadDocument />;
@@ -102,7 +102,7 @@ Create these public paths. The components link and redirect to one another using
 A minimal TanStack Router page follows the same pattern for each component:
 
 ```tsx
-import { Signin } from "@krak-stack/auth/components";
+import { Signin } from "@krak-stack/auth/signin/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth/sign-in")({
@@ -121,9 +121,9 @@ Repeat this route with `VerifyEmail`, `ResetPassword`, and `TwoFactor`. There is
 Use a parent route guard to redirect unauthenticated visitors for navigation and user experience:
 
 ```tsx
-import { useAtomSuspense } from "@effect/atom-react";
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { authSessionAtom } from "@krak-stack/auth/components";
+import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { AsyncResult } from "effect/reactivity";
 
 export const Route = createFileRoute("/_protected")({
   component: ProtectedLayout,
@@ -131,9 +131,9 @@ export const Route = createFileRoute("/_protected")({
 
 function ProtectedLayout() {
   const location = Route.useLocation();
-  const session = useAtomSuspense(authSessionAtom(), {
-    suspendOnWaiting: true,
-  }).value;
+  const auth = useKrakstackAuth();
+  if (!auth || !AsyncResult.isSuccess(auth.sessionResult)) return null;
+  const session = auth.sessionResult.value;
 
   if (!session?.user) {
     return <Navigate to="/sign-in" search={{ redirect: location.href }} />;
@@ -150,7 +150,7 @@ Route guards are not authorization. A user can call backend endpoints without vi
 Use `MemberRequired` when a page should explain missing organization access and allow a pending invitation to be accepted:
 
 ```tsx
-import { MemberRequired } from "@krak-stack/auth/components";
+import { MemberRequired } from "@krak-stack/auth/member-required/react";
 
 <MemberRequired
   organizationId={organizationId}

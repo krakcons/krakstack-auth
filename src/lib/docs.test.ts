@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 
 import { createDocsSource, makeAuthDocs, slugifyDocsHeading } from "./docs";
-import { loadMdxDocsDirectory } from "@krak-stack/registry/docs/server";
+import { loadAuthDocsPages } from "./docs.server";
 
 const loadDocsSource = async () =>
   createDocsSource({
-    pages: await loadMdxDocsDirectory("src/content/docs"),
+    pages: await loadAuthDocsPages(),
     locales: ["en", "fr"],
   });
 

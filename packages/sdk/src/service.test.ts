@@ -5,6 +5,7 @@ import {
   HttpClientRequest,
   HttpClientResponse,
   HttpRouter,
+  HttpServer,
 } from "effect/http";
 import { HttpApi, HttpApiBuilder, HttpApiError } from "effect/http-api";
 
@@ -40,6 +41,7 @@ const requestIdentity = (auth: typeof AuthService.Service) =>
                 authLayer: Layer.succeed(AuthService, auth),
               }),
             ),
+            Layer.provide(HttpServer.layerServices),
           ),
           { disableLogger: true },
         ),

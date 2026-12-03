@@ -17,6 +17,7 @@ import {
 import { createServerFn } from "@tanstack/react-start";
 import {
   createDocsSource,
+  getDocsMessages,
   makeDocs,
   type DocsPage,
 } from "@krak-stack/registry/docs";
@@ -58,6 +59,16 @@ export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
     defaultSlug: "introduction",
     origin: "https://auth.krakstack.net",
     siteName: "Krakstack Auth",
+    messages: (locale) => ({
+      sectionLabel: (section) => {
+        const language = locale === "fr" ? "fr" : "en";
+        const options: { locale: (typeof locales)[number] } = { locale: language };
+        if (section === "auth-pages")
+          return m.docs_section_auth_pages({}, options);
+        if (section === "components") return m.docs_section_components({}, options);
+        return getDocsMessages(locale).sectionLabel(section);
+      },
+    }),
     icons,
     brand: {
       label: "Krakstack",
@@ -83,6 +94,8 @@ export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
       "start",
       "integration",
       "frontend",
+      "auth-pages",
+      "components",
       "backend",
       "administration",
       "operations",
@@ -98,8 +111,7 @@ export type DocsCatalog = ReturnType<typeof makeAuthDocs>;
 
 export const getDocsPages = createServerFn({ method: "GET" }).handler(
   async () => {
-    const { loadMdxDocsDirectory } =
-      await import("@krak-stack/registry/docs/server");
-    return loadMdxDocsDirectory("src/content/docs");
+    const { loadAuthDocsPages } = await import("./docs.server");
+    return loadAuthDocsPages();
   },
 );

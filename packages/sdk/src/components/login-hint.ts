@@ -34,12 +34,16 @@ export const getAuthReturnDestination = (path?: string) => {
   };
 };
 
-export const readAccountSwitch = (searchString: string, redirectTarget?: string) => {
+export const readAccountSwitch = (
+  searchString: string,
+  redirectTarget?: string,
+) => {
   const search = new URLSearchParams(searchString);
   const destination = getAuthReturnDestination(redirectTarget);
-  const emailHint = search.has("login_hint") || search.has("email")
-    ? readEmailHint(search)
-    : destination?.emailHint;
+  const emailHint =
+    search.has("login_hint") || search.has("email")
+      ? readEmailHint(search)
+      : destination?.emailHint;
   return emailHint
     ? { emailHint, continueHref: destination?.withoutEmail ?? null }
     : null;
@@ -71,4 +75,22 @@ export const resolveSignIn = ({
     needsSignIn: shouldSignIn(user, emailHint),
     returnTo: getAuthReturnDestination(returnTo)?.withoutEmail,
   };
+};
+const LAST_LOGIN_METHOD_COOKIE = "krakstack-auth.last_used_login_method";
+
+export const getLastUsedLoginMethod = () => {
+  const cookies = globalThis.document?.cookie;
+  if (!cookies) return undefined;
+
+  for (const cookie of cookies.split(";")) {
+    const [name, ...parts] = cookie.trim().split("=");
+    if (name !== LAST_LOGIN_METHOD_COOKIE) continue;
+    const value = parts.join("=");
+    try {
+      return decodeURIComponent(value) || undefined;
+    } catch {
+      return value || undefined;
+    }
+  }
+  return undefined;
 };

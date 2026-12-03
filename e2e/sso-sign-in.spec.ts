@@ -15,6 +15,8 @@ const mockSignIn = async (page: Page, emailMethods = true, google = false) => {
     const request = route.request();
     const url = new URL(request.url());
     switch (url.pathname) {
+      case "/api/auth/get-session":
+        return route.fulfill({ json: null });
       case "/api/auth/project-config":
         return route.fulfill({
           json: {

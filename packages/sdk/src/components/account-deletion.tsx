@@ -17,7 +17,7 @@ import {
 } from "./appearance.js";
 import { authClientApi } from "./auth-client-api.js";
 import { requestAccountDeletion } from "./account-deletion-request.js";
-import { refreshOnAuthChange } from "./auth-atoms.js";
+import { refreshOnAuthChange } from "./auth-provider/client.js";
 
 const planQueries = Atom.family((baseUrl: string | undefined) =>
   Atom.family((userId: string) =>

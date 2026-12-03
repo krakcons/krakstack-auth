@@ -18,10 +18,11 @@ type: reference
 
 | Point d'entrée                   | Usage                                                                                         |
 | -------------------------------- | --------------------------------------------------------------------------------------------- |
-| `@krak-stack/auth/components`    | Fournisseur, formulaires auth, contrôles de compte et organisation et aides d'autorisation UI |
+| `@krak-stack/auth/<feature>/react` | Fournisseur, formulaires d'authentification, contrôles de compte et d'organisation, et aides d'autorisation |
+| `@krak-stack/auth/oauth/authorization` | Fonction de lecture de la requête d'autorisation OAuth |
 | `@krak-stack/auth/server`        | Proxy, `AuthMiddleware`, `AuthService`, `ActorRequired`, acteurs et politiques                |
 | `@krak-stack/auth/access`        | Catalogues d'accès typés et construction des politiques                                       |
-| `@krak-stack/auth/access/matrix` | Tableau de référence des autorisations généré                                                 |
+| `@krak-stack/auth/project-access-matrix/react` | Tableau de référence des autorisations généré                                                 |
 | `@krak-stack/auth/api`           | Contrats Effect HttpApi combinés                                                              |
 | `@krak-stack/auth/auth`          | Contrat HttpApi d'authentification navigateur et schémas associés                             |
 | `@krak-stack/auth/schema`        | Schémas partagés des utilisateurs, organisations, sessions, projets et clés API               |
@@ -30,7 +31,7 @@ type: reference
 | `@krak-stack/auth/extra`         | Contrat de l'API navigateur supplémentaire                                                    |
 | `@krak-stack/auth/tailwind.css`  | Détection Tailwind des classes des composants                                                 |
 
-Utilisez `@krak-stack/auth/auth` pour construire un client Effect `HttpApiClient` ou `AtomHttpApi` destiné aux endpoints d'authentification du navigateur. Pour l'interface, importez directement les composants et atomes fournis depuis `@krak-stack/auth/components`.
+Utilisez `@krak-stack/auth/auth` pour construire un client Effect `HttpApiClient` ou `AtomHttpApi` destiné aux points d'accès d'authentification du navigateur. Consultez [Composants React et CSS](/docs/components) pour les imports et la configuration des composants.
 
 ## Configuration serveur
 

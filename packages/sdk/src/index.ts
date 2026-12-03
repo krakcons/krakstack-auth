@@ -3,6 +3,8 @@ export * as Roles from "./roles.js";
 export { AuthClientApi, AuthServiceApi } from "./api.js";
 export { AuthService, type AuthServiceLayerOptions } from "./service.js";
 export { AuthClientConfig } from "./config.js";
+export { resolveSignIn } from "./components/login-hint.js";
+export { assetUrl } from "./components/utils.js";
 export {
   proxyAuthHttpEffect,
   proxyAuthRequest,

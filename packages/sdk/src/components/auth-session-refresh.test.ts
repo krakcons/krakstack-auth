@@ -4,7 +4,7 @@ import { Effect, Fiber } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { vi } from "vitest";
 
-import { authSessionAtom, refreshAuthSession } from "./auth-atoms.js";
+import { authSessionAtom, refreshAuthSession } from "./auth-provider/client.js";
 
 it.effect("waits for the signed-in session before continuing navigation", () =>
   Effect.gen(function* () {

@@ -1,8 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  AdminOrganizationForm,
-  AdminOrganizationsTable,
-} from "@krak-stack/auth/components";
+import { AdminOrganizationForm } from "@krak-stack/auth/admin-organization-form/react";
+import { AdminOrganizationsTable } from "@krak-stack/auth/admin-organizations/react";
 import { Plus } from "lucide-react";
 import { Schema } from "effect";
 import { useState } from "react";

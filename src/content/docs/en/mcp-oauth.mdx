@@ -82,11 +82,11 @@ The helper returns `undefined` for unrelated paths. This rewrite assumes the con
 
 ## 4. Add the consent page
 
-Render `OAuthConsent` from `@krak-stack/auth/components` in a thin `/consent` route, inside the shared auth-page layout. The component reads the signed authorization query, identifies the client, submits the decision, and navigates to the provider-validated callback.
+Render `OAuthConsent` from `@krak-stack/auth/oauth-consent/react` in a thin `/consent` route, inside the shared auth-page layout. The component reads the signed authorization query, identifies the client, submits the decision, and navigates to the provider-validated callback.
 
 The component includes English and French defaults and uses the locale from `KrakstackAuthProvider`. For application-specific copy, pass translated `messages`: `title`, `description({ clientName })`, `requestedScopes`, `allow`, `deny`, `error`, and `invalidRequest`. The optional `messages.permissions` map supplies translated scope titles and descriptions; unknown scopes remain visible.
 
-Do not place consent under a guest-only layout. Sign-in guards must preserve authorization requests recognized by `getOAuthAuthorizationQuery(location.searchStr)` from `@krak-stack/auth/components`. Keep branding and locale switching in the shared layout.
+Do not place consent under a guest-only layout. Sign-in guards must preserve authorization requests recognized by `getOAuthAuthorizationQuery(location.searchStr)` from `@krak-stack/auth/oauth/authorization`. Keep branding and locale switching in the shared layout.
 
 ## 5. Connect an MCP client
 

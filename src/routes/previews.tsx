@@ -1,12 +1,8 @@
 import { useAtomValue } from "@effect/atom-react";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import {
-  activeAuthOrganizationAtom,
-  authOrganizationsAtom,
-  authSessionAtom,
-  OrganizationSwitcher,
-  UserButton,
-} from "@krak-stack/auth/components";
+import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/react";
+import { UserButton } from "@krak-stack/auth/user-button/react";
 import { AsyncResult } from "effect/reactivity";
 
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -21,7 +17,7 @@ import {
 import { LocaleSwitcher } from "@krak-stack/registry/locale-switcher";
 import { setLocale } from "@/paraglide/runtime";
 import { m } from "@/paraglide/messages";
-import { authBaseUrl } from "@/services/auth/client";
+import { AuthApiClient, authBaseUrl } from "@/services/auth/client";
 
 const previewApiKeyPermissions = {
   projects: ["read", "create", "update", "delete"],
@@ -76,19 +72,26 @@ function AuthPreviews() {
 }
 
 function FiveOrganizationSwitcherPreview() {
-  const session = AsyncResult.getOrElse(
-    useAtomValue(authSessionAtom(authBaseUrl)),
-    () => null,
-  );
+  const auth = useKrakstackAuth();
+  const session = auth && AsyncResult.getOrElse(auth.sessionResult, () => null);
   const organizations = AsyncResult.getOrElse(
-    useAtomValue(authOrganizationsAtom(authBaseUrl)),
+    useAtomValue(
+      AuthApiClient.query("auth", "organizationList", {
+        timeToLive: "1 minute",
+        reactivityKeys: ["auth-organizations"],
+      }),
+    ),
     () => null,
   );
   const activeOrganization = AsyncResult.getOrElse(
     useAtomValue(
-      activeAuthOrganizationAtom(authBaseUrl)(
-        session?.session.activeOrganizationId ?? null,
-      ),
+      AuthApiClient.query("auth", "organizationGetFull", {
+        query: {
+          organizationId: session?.session.activeOrganizationId ?? undefined,
+        },
+        timeToLive: "1 minute",
+        reactivityKeys: ["auth-session"],
+      }),
     ),
     () => null,
   );

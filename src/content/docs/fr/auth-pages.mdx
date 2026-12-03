@@ -6,7 +6,7 @@ description: Ajoutez les routes de connexion, vérification, réinitialisation e
 icon: lucide:boxes
 order: 20
 locale: fr
-section: frontend
+section: auth-pages
 type: how-to
 ---
 
@@ -20,7 +20,7 @@ Placez `KrakstackAuthProvider` au-dessus de toutes les pages auth. Avec le proxy
 
 ```tsx
 import { Outlet, createRootRoute } from "@tanstack/react-router";
-import { KrakstackAuthProvider } from "@krak-stack/auth/components";
+import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
 import { getLocale, locales } from "@/paraglide/runtime";
 
@@ -37,16 +37,16 @@ export const Route = createRootRoute({
 });
 ```
 
-Le fournisseur charge la marque et les méthodes activées pour le projet. Transmettez la langue Paraglide active via le `KrakstackProvider` englobant, pas par une prop sur `KrakstackAuthProvider`. Le fournisseur auth synchronise aussi cette langue avec le compte de l'utilisateur connecté; consultez la [synchronisation de la langue](/docs/components#synchronisation-de-la-langue) pour les limites des pages publiques et la gestion des échecs.
+Le fournisseur charge la marque et les méthodes activées pour le projet. Définissez la langue Paraglide active sur le `KrakstackProvider` englobant. Le fournisseur auth React synchronise aussi la langue retenue avec le compte de l'utilisateur connecté; consultez la [synchronisation de la langue](/docs/components#synchronisation-de-la-langue) pour les limites des pages publiques et la gestion des échecs.
 
 ## Mise en page auth
 
 Créez une disposition sans chemin `_auth` pour le cadre commun et la redirection des utilisateurs déjà connectés. Validez et conservez le paramètre `redirect`.
 
 ```tsx
-import { useAtomSuspense } from "@effect/atom-react";
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { authSessionAtom } from "@krak-stack/auth/components";
+import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { AsyncResult } from "effect/reactivity";
 import { Schema } from "effect";
 
 const AuthSearch = Schema.toStandardSchemaV1(
@@ -70,9 +70,9 @@ export const Route = createFileRoute("/_auth")({
 
 function AuthLayout() {
   const search = Route.useSearch();
-  const session = useAtomSuspense(authSessionAtom(), {
-    suspendOnWaiting: true,
-  }).value;
+  const auth = useKrakstackAuth();
+  if (!auth || AsyncResult.isInitial(auth.sessionResult)) return null;
+  const session = AsyncResult.getOrElse(auth.sessionResult, () => null);
 
   if (session) {
     return <Navigate href={safeReturnPath(search.redirect)} reloadDocument />;
@@ -102,7 +102,7 @@ Créez les chemins publics suivants. Les composants utilisent ces noms pour leur
 Chaque route TanStack suit le même modèle :
 
 ```tsx
-import { Signin } from "@krak-stack/auth/components";
+import { Signin } from "@krak-stack/auth/signin/react";
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_auth/sign-in")({
@@ -121,9 +121,9 @@ Répétez avec `VerifyEmail`, `ResetPassword` et `TwoFactor`. Il n'existe ni rou
 Utilisez une route parente pour l'expérience de navigation :
 
 ```tsx
-import { useAtomSuspense } from "@effect/atom-react";
 import { Navigate, Outlet, createFileRoute } from "@tanstack/react-router";
-import { authSessionAtom } from "@krak-stack/auth/components";
+import { useKrakstackAuth } from "@krak-stack/auth/auth-provider/react";
+import { AsyncResult } from "effect/reactivity";
 
 export const Route = createFileRoute("/_protected")({
   component: ProtectedLayout,
@@ -131,9 +131,9 @@ export const Route = createFileRoute("/_protected")({
 
 function ProtectedLayout() {
   const location = Route.useLocation();
-  const session = useAtomSuspense(authSessionAtom(), {
-    suspendOnWaiting: true,
-  }).value;
+  const auth = useKrakstackAuth();
+  if (!auth || !AsyncResult.isSuccess(auth.sessionResult)) return null;
+  const session = auth.sessionResult.value;
 
   if (!session?.user) {
     return <Navigate to="/sign-in" search={{ redirect: location.href }} />;
@@ -150,7 +150,7 @@ Cette garde ne remplace pas l'autorisation backend. Chaque opération protégée
 `MemberRequired` peut expliquer l'absence d'accès et permettre l'acceptation d'une invitation :
 
 ```tsx
-import { MemberRequired } from "@krak-stack/auth/components";
+import { MemberRequired } from "@krak-stack/auth/member-required/react";
 
 <MemberRequired
   organizationId={organizationId}

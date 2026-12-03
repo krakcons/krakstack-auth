@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   AdminUsersTable,
   useAdminUsersTotal,
-} from "@krak-stack/auth/components";
+} from "@krak-stack/auth/admin-users/react";
 import { Schema } from "effect";
 
 import { Query, QueryStandard } from "@krak-stack/registry/query";

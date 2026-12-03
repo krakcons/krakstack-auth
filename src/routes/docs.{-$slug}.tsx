@@ -1,6 +1,10 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import {
+  AuthComponentDocsPage,
+  getAuthComponentExample,
+} from "@/components/auth-component-example";
 import { LocaleSwitcher } from "@krak-stack/registry/locale-switcher";
 import {
   DocsNotFound,
@@ -44,6 +48,8 @@ export const Route = createFileRoute("/docs/{-$slug}")({
 function DocsRoutePage() {
   const { pages, resolution } = Route.useLoaderData();
   const docs = makeAuthDocs(pages);
+  const { page } = resolution;
+  const example = getAuthComponentExample(page.sourceFile);
 
   return (
     <DocsLayout
@@ -60,7 +66,17 @@ function DocsRoutePage() {
         </>
       }
     >
-      <DocsPage docs={docs} resolution={resolution} />
+      {example ? (
+        <AuthComponentDocsPage
+          docs={docs}
+          resolution={resolution}
+          key={page.slug}
+          locale={page.locale === "fr" ? "fr" : "en"}
+          example={example}
+        />
+      ) : (
+        <DocsPage docs={docs} resolution={resolution} />
+      )}
     </DocsLayout>
   );
 }

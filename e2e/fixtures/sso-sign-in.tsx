@@ -1,5 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
-import { Signin } from "@krak-stack/auth/components";
+import { Signin } from "@krak-stack/auth/signin/react";
 import {
   createMemoryHistory,
   createRootRoute,

@@ -82,11 +82,11 @@ L'utilitaire retourne `undefined` pour les autres chemins. Cette réécriture su
 
 ## 4. Ajouter la page de consentement
 
-Affichez `OAuthConsent` depuis `@krak-stack/auth/components` dans une route `/consent` minimale, à l'intérieur de la mise en page partagée des pages d'authentification. Le composant lit la requête d'autorisation signée, identifie le client, soumet la décision et navigue vers le rappel validé par le fournisseur.
+Affichez `OAuthConsent` depuis `@krak-stack/auth/oauth-consent/react` dans une route `/consent` minimale, à l'intérieur de la mise en page partagée des pages d'authentification. Le composant lit la requête d'autorisation signée, identifie le client, soumet la décision et navigue vers le rappel validé par le fournisseur.
 
 Le composant inclut des textes anglais et français et utilise la langue de `KrakstackAuthProvider`. Pour adapter les textes, passez des `messages` traduits : `title`, `description({ clientName })`, `requestedScopes`, `allow`, `deny`, `error` et `invalidRequest`. La table facultative `messages.permissions` fournit les titres et descriptions traduits des portées; les portées inconnues restent visibles.
 
-Ne placez pas le consentement sous une mise en page réservée aux visiteurs non connectés. Les gardes de connexion doivent préserver les requêtes reconnues par `getOAuthAuthorizationQuery(location.searchStr)` depuis `@krak-stack/auth/components`. Conservez la marque et le changement de langue dans la mise en page partagée.
+Ne placez pas le consentement sous une mise en page réservée aux visiteurs non connectés. Les gardes de connexion doivent préserver les requêtes reconnues par `getOAuthAuthorizationQuery(location.searchStr)` depuis `@krak-stack/auth/oauth/authorization`. Conservez la marque et le changement de langue dans la mise en page partagée.
 
 ## 5. Connecter un client MCP
 

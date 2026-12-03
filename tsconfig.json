@@ -12,7 +12,10 @@
     "paths": {
       "@/*": ["./src/*"],
       "@krak-stack/auth": ["./packages/sdk/src/index.ts"],
-      "@krak-stack/auth/components": ["./packages/sdk/src/components/index.ts"],
+      "@krak-stack/auth/*/react": ["./packages/sdk/src/components/*/react"],
+      "@krak-stack/auth/*/html": ["./packages/sdk/src/components/*/html"],
+      "@krak-stack/auth/access": ["./packages/sdk/src/access.ts"],
+      "@krak-stack/auth/oauth/authorization": ["./packages/sdk/src/oauth/authorization.ts"],
       "@krak-stack/auth/admin": ["./packages/sdk/src/admin/api.group.ts"],
       "@krak-stack/auth/api": ["./packages/sdk/src/api.ts"],
       "@krak-stack/auth/extra": ["./packages/sdk/src/extra/api.group.ts"],

@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 
 import { authHttpClient } from "./auth-client-api.js";
-import type { KrakstackAuthLocale } from "./auth-provider.js";
+import type { KrakstackAuthLocale } from "./auth-provider/react.js";
 import { EmailAddress } from "../schema.js";
 import { readLoginHint, writeLoginHint } from "./login-hint.js";
 

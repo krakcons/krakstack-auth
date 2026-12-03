@@ -1,9 +1,8 @@
 import { AuthClientApi } from "@krak-stack/auth/api";
-import { authSessionAtom } from "@krak-stack/auth/components";
 import { Effect } from "effect";
-import { FetchHttpClient, HttpClient } from "effect/http";
+import { FetchHttpClient, HttpClient, HttpClientError } from "effect/http";
 import { HttpApiClient } from "effect/http-api";
-import { AtomHttpApi, AtomRegistry } from "effect/reactivity";
+import { AtomHttpApi } from "effect/reactivity";
 
 import { apiRuntime } from "@/lib/api-runtime";
 
@@ -45,10 +44,16 @@ const makeAuthClient = HttpApiClient.make(AuthClientApi, {
   transformClient: withCredentials,
 }).pipe(Effect.provide(FetchHttpClient.layer));
 
-export const sessionAtom = authSessionAtom(authOrigin);
-
-export const getAuthSession = (registry: AtomRegistry.AtomRegistry) =>
-  AtomRegistry.getResult(registry, sessionAtom);
+export const getAuthSession = makeAuthClient.pipe(
+  Effect.flatMap((client) => client.auth.getSession({ query: {} })),
+  Effect.catch((error) =>
+    HttpClientError.isHttpClientError(error) &&
+    error.reason._tag === "StatusCodeError" &&
+    error.reason.response.status === 401
+      ? Effect.succeed(null)
+      : Effect.fail(error),
+  ),
+);
 
 export const ensureKrakOrganizationSelected = makeAuthClient.pipe(
   Effect.flatMap((client) =>

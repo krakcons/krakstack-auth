@@ -10,7 +10,7 @@ import {
 import type { AtomRegistry } from "effect/reactivity";
 import { Suspense, useState } from "react";
 import { ErrorMessage } from "@krak-stack/registry/effect-form";
-import { KrakstackAuthProvider } from "@krak-stack/auth/components";
+import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
 import { useAtomValue } from "@effect/atom-react";
 import {
   ErrorComponent,

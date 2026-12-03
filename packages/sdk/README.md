@@ -20,17 +20,25 @@ Server-only imports do not load the form libraries.
 
 Choose a narrow package subpath for the runtime boundary:
 
-| Entry point                      | Purpose                                                               |
-| -------------------------------- | --------------------------------------------------------------------- |
-| `@krak-stack/auth/server`        | Proxy, `AuthMiddleware`, `AuthService`, `ActorRequired`, and policies |
-| `@krak-stack/auth/components`    | React provider, forms, account controls, and UI permission helpers    |
-| `@krak-stack/auth/access`        | Typed project access definitions                                      |
-| `@krak-stack/auth/access/matrix` | Generated permission matrix                                           |
-| `@krak-stack/auth/api`           | Combined Effect HttpApi contracts                                     |
-| `@krak-stack/auth/auth`          | Browser authentication HttpApi group and schemas                      |
-| `@krak-stack/auth/schema`        | Shared schemas                                                        |
-| `@krak-stack/auth/admin`         | Administrative API contract                                           |
-| `@krak-stack/auth/extra`         | Browser-facing extra API contract                                     |
+| Entry point | Purpose |
+| --- | --- |
+| `@krak-stack/auth` | Shared SDK exports, including `resolveSignIn` and `assetUrl` |
+| `@krak-stack/auth/server` | Proxy, `AuthMiddleware`, `AuthService`, `ActorRequired`, and policies |
+| `@krak-stack/auth/<feature>/react` | React provider, forms, account controls, and UI permission helpers |
+| `@krak-stack/auth/oauth/authorization` | OAuth authorization query helper |
+| `@krak-stack/auth/access` | Typed project access definitions |
+| `@krak-stack/auth/project-access-matrix/react` | Generated permission matrix |
+| `@krak-stack/auth/api` | Combined Effect HttpApi contracts |
+| `@krak-stack/auth/auth` | Browser authentication HttpApi group and schemas |
+| `@krak-stack/auth/schema` | Shared schemas |
+| `@krak-stack/auth/admin` | Administrative API contract |
+| `@krak-stack/auth/extra` | Browser-facing extra API contract |
+
+`auth-provider`, `project-access-matrix`, `has-permission`, `password-field`,
+`organization-access-required`, `signin`, `verify-email`,
+`reset-password`, and `two-factor` also ship `/html` entry points for Effect UI 4.2.
+Import each auth form directly, for example `@krak-stack/auth/signin/react`.
+The `/components` and `/access/matrix` entry points were removed.
 
 The complete export map is defined in `package.json` and documented at [auth.krakstack.net/en/docs/sdk](https://auth.krakstack.net/en/docs/sdk).
 
@@ -236,7 +244,7 @@ returns `undefined` for unrelated paths. This helper assumes the consumer hosts
 the issuer through its authenticated auth proxy; an independently hosted issuer
 serves its own authorization metadata.
 
-Use `OAuthConsent` from `@krak-stack/auth/components` in a thin `/consent` route.
+Use `OAuthConsent` from `@krak-stack/auth/oauth-consent/react` in a thin `/consent` route.
 Pass translated `messages` (`title`, `description({ clientName })`,
 `requestedScopes`, `allow`, `deny`, `error`, `invalidRequest`). It reads the
 provider's signed query, identifies the requesting client, submits the decision,
@@ -312,7 +320,7 @@ The React components use the exported Effect query atoms and the owned authentic
 `UserButton` accepts `menuActions` for app-owned menu items such as dashboard or workspace links:
 
 ```tsx
-import { UserButton } from "@krak-stack/auth/components";
+import { UserButton } from "@krak-stack/auth/user-button/react";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 
 <UserButton

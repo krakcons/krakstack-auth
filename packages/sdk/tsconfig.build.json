@@ -1,10 +1,22 @@
 {
   "extends": "./tsconfig.json",
-  "exclude": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+  "exclude": [
+    "src/**/*.test.ts",
+    "src/**/*.test.tsx",
+    "src/**/*.preview.ts",
+    "src/**/*.preview.tsx",
+    "src/**/*.fixture.tsx",
+    "src/**/*.fixture.ts",
+    "src/**/*.usage.ts",
+    "src/**/*.usage.tsx"
+  ],
   "compilerOptions": {
-    "rootDir": "src",
+    "rootDir": "../..",
+    "outDir": "dist/.emit",
     "declaration": true,
-    "paths": {},
+    "paths": {
+      "@/*": ["../../src/*"]
+    },
     "noCheck": true
   }
 }

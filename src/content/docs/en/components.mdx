@@ -12,7 +12,7 @@ type: reference
 
 # React components and CSS
 
-The package exports pre-wired Better Auth components while leaving layout and application navigation under your control.
+The package exports pre-wired Better Auth components while leaving layout and application navigation under your control. Import React views from `@krak-stack/auth/<feature>/react`. Effect UI HTML views are available for [email verification](/docs/verify-email), the [organization access screen](/docs/organization-access-required), the [project access matrix](/docs/project-access-matrix), the [password field](/docs/password-field), and the [permission guard](/docs/has-permission).
 
 ## Tailwind CSS setup
 
@@ -30,7 +30,7 @@ The components use shadcn design tokens such as `--background`, `--foreground`, 
 Wrap component consumers once near the application root:
 
 ```tsx
-import { KrakstackAuthProvider } from "@krak-stack/auth/components";
+import { KrakstackAuthProvider } from "@krak-stack/auth/auth-provider/react";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
 import { getLocale, locales } from "@/paraglide/runtime";
 
@@ -47,7 +47,7 @@ Pass `baseUrl` when the default same-origin endpoint is not appropriate. The pro
 
 ## Locale syncing
 
-`KrakstackAuthProvider` reads the interface language from its enclosing `KrakstackProvider`. It does not accept a `locale` prop. The context language is authoritative: the provider saves it to the signed-in user's `locale` for emails and other asynchronous communications. It does **not** restore the interface language from the saved account preference on sign-in.
+`KrakstackAuthProvider` reads the interface language from its enclosing `KrakstackProvider` unless you supply an explicit `locale` override. In React, the provider saves the resolved language to the signed-in user's `locale` for emails and other asynchronous communications. It does **not** restore the interface language from the saved account preference on sign-in.
 
 Use the language selector directly from the registry. It only changes the interface language; account persistence belongs to the auth provider, not a custom selector wrapper:
 
@@ -88,10 +88,8 @@ Krakstack Auth's email senders prefer the recipient's saved locale. If no valid 
 ## Account controls
 
 ```tsx
-import {
-  OrganizationSwitcher,
-  UserButton,
-} from "@krak-stack/auth/components";
+import { OrganizationSwitcher } from "@krak-stack/auth/organization-switcher/react";
+import { UserButton } from "@krak-stack/auth/user-button/react";
 
 <OrganizationSwitcher side="bottom" />
 <UserButton signOutRedirect="/" side="bottom" />
@@ -132,7 +130,7 @@ Popup classes are applied inside portals, including nested dialogs and table men
 
 ## Forms
 
-The package exports `Signin`, `VerifyEmail`, `ForgotPassword`, `ResetPassword`, and `TwoFactor`. `ResetPassword` renders the email request step without a token and the new-password step with one; `ForgotPassword` remains available when only the email step is needed. Render forms in application-owned routes so URLs, page chrome, and error boundaries remain under your control.
+The package exports `Signin`, `VerifyEmail`, `ResetPassword`, and `TwoFactor`. `ResetPassword` renders the email request step without a token and the new-password step with one. Render forms in application-owned routes so URLs, page chrome, and error boundaries remain under your control.
 
 ## Authorization guard
 
@@ -140,4 +138,4 @@ The package exports `Signin`, `VerifyEmail`, `ForgotPassword`, `ResetPassword`, 
 
 ## Hooks, atoms, and contract
 
-Import `useKrakstackAuth`, `useKrakstackAuthProjectConfig`, and `usePermissions` from `@krak-stack/auth/components` inside the provider. For direct Effect state access, use `authSessionAtom`, `authOrganizationsAtom`, and `activeAuthOrganizationAtom` from the same subpath with `@effect/atom-react`. Use the `@krak-stack/auth/auth` HttpApi contract when a custom Effect client is required.
+Import `useKrakstackAuth`, `useKrakstackAuthProjectConfig`, and `usePermissions` from `@krak-stack/auth/auth-provider/react` inside the provider. Read the current session from `useKrakstackAuth()?.sessionResult`. Use the `@krak-stack/auth/auth` HttpApi contract when a custom Effect client is required.
