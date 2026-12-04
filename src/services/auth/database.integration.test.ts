@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Schema } from "effect";
+import { Effect, Redacted, Schema } from "effect";
 import { SqlClient, SqlSchema } from "effect/sql";
 import { UserMetadata } from "@krak-stack/auth/schema";
+import { proxyOriginHeaders } from "@krak-stack/auth/server";
 
+import { apiHandler } from "@/api-handler.server";
 import { ApiKeyRow, UserRow } from "@/db/schema";
 import { sqlTestLayer } from "@/services/database";
 import { createAuth } from "./config";
@@ -129,14 +131,16 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
             personalOrganization.id,
           );
 
+          const hostname = `${userId}.example.com`;
           const createdKey = yield* Effect.promise(() =>
             auth.api.createApiKey({
               body: {
                 configId: "service",
                 userId,
                 name: "SQL service key",
-                metadata: { allowedOrigins: ["https://example.com"] },
+                metadata: { allowedOrigins: [`https://${hostname}`] },
                 permissions: { [userId]: ["auth:proxy"] },
+                rateLimitMax: 2,
               },
             }),
           );
@@ -147,7 +151,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           );
           expect(verification.valid).toBe(true);
           expect(verification.key?.metadata).toEqual({
-            allowedOrigins: ["https://example.com"],
+            allowedOrigins: [`https://${hostname}`],
           });
           expect(verification.key?.permissions).toEqual({
             [userId]: ["auth:proxy"],
@@ -159,10 +163,39 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
           })(createdKey.id);
           expect(storedKey.referenceId).toBe(userId);
           expect(storedKey.configId).toBe("service");
+
+          yield* sql`INSERT INTO project (id, name) VALUES (${userId}, 'Proxy test')`;
+          yield* sql`INSERT INTO domains ${sql.insert({
+            id: userId,
+            hostname,
+            rootHostname: hostname,
+            hostnameId: userId,
+            projectId: userId,
+            active: true,
+            managed: false,
+          })}`;
+          const sessionPath = "/api/auth/get-session";
+          const headers = yield* proxyOriginHeaders(
+            new Request(`https://${hostname}${sessionPath}`),
+            Redacted.make(createdKey.key),
+          );
+          const getProxiedSession = () =>
+            Effect.promise(() =>
+              apiHandler(
+                new Request(`https://localhost:3001${sessionPath}`, { headers }),
+              ),
+            );
+          const anonymousSession = yield* getProxiedSession();
+          expect(anonymousSession.status).toBe(200);
+          expect(yield* Effect.promise(() => anonymousSession.json())).toBeNull();
+          const exhaustedKey = yield* getProxiedSession();
+          expect(exhaustedKey.status).toBe(401);
         }).pipe(
           Effect.ensuring(
             Effect.gen(function* () {
-              const sql = yield* SqlClient.SqlClient;
+               const sql = yield* SqlClient.SqlClient;
+              yield* sql`DELETE FROM domains WHERE project_id = ${userId}`;
+              yield* sql`DELETE FROM project WHERE id = ${userId}`;
               yield* sql`DELETE FROM apikey WHERE reference_id = ${userId}`;
               yield* sql`DELETE FROM "user" WHERE id = ${userId}`;
             }).pipe(Effect.orDie),

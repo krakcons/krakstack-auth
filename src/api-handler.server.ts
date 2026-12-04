@@ -96,6 +96,35 @@ const organizationImpersonationAllowedAuthPaths = [
   { method: "GET", path: "/api/auth/ok" },
   { method: "POST", path: "/api/auth/sign-out" },
 ] as const;
+const getLocalAuthSession = Effect.gen(function* () {
+  const betterAuth = yield* BetterAuthRequest;
+  return yield* Effect.tryPromise({
+    try: () => betterAuth.api.getSession({ headers: betterAuth.headers }),
+    catch: () => new HttpApiError.Unauthorized({}),
+  }).pipe(
+    Effect.flatMap(
+      Schema.decodeUnknownEffect(
+        Schema.NullOr(
+          Schema.Struct({
+            session: InternalSession,
+            user: InternalUser,
+          }),
+        ),
+      ),
+    ),
+    Effect.mapError(() => new HttpApiError.Unauthorized({})),
+    Effect.map((session): AuthSession | null =>
+      session
+        ? {
+            ...session,
+            isSuperAdminImpersonation: false,
+            authMethod: { type: "cookie" },
+          }
+        : null,
+    ),
+  );
+});
+
 const localAuthServiceLayer = Layer.effect(
   AuthService,
   Effect.gen(function* () {
@@ -108,30 +137,8 @@ const localAuthServiceLayer = Layer.effect(
     return {
       ...authService,
       getSession: () =>
-        Effect.tryPromise({
-          try: () => betterAuth.api.getSession({ headers: betterAuth.headers }),
-          catch: () => new HttpApiError.Unauthorized({}),
-        }).pipe(
-          Effect.flatMap(
-            Schema.decodeUnknownEffect(
-              Schema.NullOr(
-                Schema.Struct({
-                  session: InternalSession,
-                  user: InternalUser,
-                }),
-              ),
-            ),
-          ),
-          Effect.mapError(() => new HttpApiError.Unauthorized({})),
-          Effect.map((session): AuthSession | null =>
-            session
-              ? {
-                  ...session,
-                  isSuperAdminImpersonation: false,
-                  authMethod: { type: "cookie" },
-                }
-              : null,
-          ),
+        getLocalAuthSession.pipe(
+          Effect.provideService(BetterAuthRequest, betterAuth),
         ),
     };
   }),
@@ -140,31 +147,44 @@ const localAuthServiceLayer = Layer.effect(
     AuthService.layer({ apiKey: Redacted.make("local-session-lookup") }),
   ),
 );
-const runAuthHandler = (
-  request: HttpServerRequest.HttpServerRequest | Request,
-) =>
-  Effect.gen(function* () {
-    const authRequest = yield* BetterAuthRequest.pipe(
-      Effect.provide(BetterAuthRequest.make(request)),
-    );
-    const parentContext = propagation.extract(
-      openTelemetryContext.active(),
-      Object.fromEntries(authRequest.headers),
-    );
-    return yield* Effect.tryPromise({
-      try: () =>
-        openTelemetryContext.with(parentContext, async () =>
-          (await handleProjectOAuth(authRequest.request, authRequest.auth)) ??
-          authRequest.handler(authRequest.request),
-        ),
-      catch: () => new HttpApiError.InternalServerError({}),
-    });
+const runAuthHandler = Effect.gen(function* () {
+  const authRequest = yield* BetterAuthRequest;
+  const parentContext = propagation.extract(
+    openTelemetryContext.active(),
+    Object.fromEntries(authRequest.headers),
+  );
+  return yield* Effect.tryPromise({
+    try: () =>
+      openTelemetryContext.with(parentContext, async () =>
+        (await handleProjectOAuth(authRequest.request, authRequest.auth)) ??
+        authRequest.handler(authRequest.request),
+      ),
+    catch: () => new HttpApiError.InternalServerError({}),
   });
+});
 
 const authHandlerEffect = Effect.gen(function* () {
   const request = yield* HttpServerRequest.HttpServerRequest;
-  const response = yield* runAuthHandler(request);
-  return HttpServerResponse.fromWeb(response);
+  const pathname = new URL(request.url, "http://localhost").pathname;
+  const allowsOrganizationImpersonation =
+    organizationImpersonationAllowedAuthPaths.some(
+      (route) => route.method === request.method && route.path === pathname,
+    );
+
+  // Authenticate the proxy once. The guard and the handler use the same
+  // restored request, so they don't both consume quota and lock the key row.
+  return yield* Effect.gen(function* () {
+    if (!allowsOrganizationImpersonation) {
+      const session = yield* getLocalAuthSession.pipe(
+        Effect.catchTag("Unauthorized", () => Effect.succeed(null)),
+      );
+      if (session?.session.impersonatedByOrganizationId) {
+        return HttpServerResponse.empty({ status: 403 });
+      }
+    }
+
+    return HttpServerResponse.fromWeb(yield* runAuthHandler);
+  }).pipe(Effect.provide(BetterAuthRequest.make(request)));
 }).pipe(
   Effect.catchTag("Unauthorized", () =>
     Effect.succeed(
@@ -181,29 +201,6 @@ const authHandlerEffect = Effect.gen(function* () {
     }),
   ),
 );
-const guardedAuthHandlerEffect = Effect.gen(function* () {
-  const request = yield* HttpServerRequest.HttpServerRequest;
-  const auth = yield* AuthService;
-  const session = yield* auth
-    .getSession()
-    .pipe(Effect.catchTag("Unauthorized", () => Effect.succeed(null)));
-  const pathname = new URL(request.url, "http://localhost").pathname;
-  const allowsOrganizationImpersonation =
-    organizationImpersonationAllowedAuthPaths.some(
-      (route) => route.method === request.method && route.path === pathname,
-    );
-
-  if (
-    session?.session.impersonatedByOrganizationId &&
-    !allowsOrganizationImpersonation
-  ) {
-    return yield* new HttpApiError.Forbidden({});
-  }
-
-  return yield* authHandlerEffect.pipe(
-    Effect.provideService(HttpServerRequest.HttpServerRequest, request),
-  );
-}).pipe(Effect.provide(localAuthServiceLayer));
 
 const logoContentType = (path: string) => {
   if (path.endsWith(".svg")) return "image/svg+xml";
@@ -243,7 +240,7 @@ const logoAssetHandlerEffect = HttpEffect.fromWebHandler(async (request) => {
 const authRoutesLayer = HttpRouter.add(
   "*",
   "/api/auth/*",
-  guardedAuthHandlerEffect,
+  authHandlerEffect,
 );
 const logoAssetRoutesLayer = HttpRouter.add(
   "GET",
