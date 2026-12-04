@@ -1,5 +1,11 @@
 # @krak-stack/auth
 
+## 0.6.2
+
+### Patch Changes
+
+- Keep the “Last used” sign-in button bordered in dark mode. Align the Back and Forgot password link styles across React and Effect HTML, and retain horizontal padding for Effect HTML buttons.
+
 ## 0.6.1
 
 ### Patch Changes
