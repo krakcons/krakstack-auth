@@ -1,5 +1,13 @@
 # @krak-stack/auth
 
+## 0.6.1
+
+### Patch Changes
+
+- Deduplicate organization switcher options and polish the organization and account menus in Effect UI.
+
+  Use Auth's EffectCN primitives directly so HTML components no longer require Registry's removed `effectcn/form` export.
+
 ## 0.6.0
 
 ### Minor Changes

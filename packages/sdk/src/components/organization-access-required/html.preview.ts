@@ -1,4 +1,4 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";

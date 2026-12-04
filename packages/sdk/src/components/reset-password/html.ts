@@ -1,10 +1,6 @@
-import {
-  Button,
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -33,14 +29,18 @@ export const ResetPassword = Html.component({
   ...passwordResetBehaviours,
   view: (h, model) => {
     const { props } = h;
-    const locale = props.locale ?? resolvePasswordResetLocale(h.reads.localeConfig?.locale);
+    const locale =
+      props.locale ?? resolvePasswordResetLocale(h.reads.localeConfig?.locale);
     const form = getPasswordResetForm(model, props, locale);
     const classes = { ...passwordResetClasses, ...props.classes };
     const reset = model.step === "reset";
     const status =
-      form.status && h.p.class(classes.hint).attr("role", "status").children(form.status);
+      form.status &&
+      h.p.class(classes.hint).attr("role", "status").children(form.status);
     return h.section
-      .class(`${classes.root} bg-card text-card-foreground grid gap-4 rounded-xl border p-6`)
+      .class(
+        `${classes.root} bg-card text-card-foreground grid gap-4 rounded-xl border p-6`,
+      )
       .attr("aria-labelledby", h.id("title"))
       .children(
         h.header.class("grid gap-1.5").children(
@@ -57,7 +57,9 @@ export const ResetPassword = Html.component({
             .children(
               form.description,
               form.emailDescription &&
-                h.strong.class(classes.address).children(form.emailDescription.email),
+                h.strong
+                  .class(classes.address)
+                  .children(form.emailDescription.email),
               form.emailDescription?.after,
             ),
         ),
@@ -70,7 +72,9 @@ export const ResetPassword = Html.component({
                   novalidate: "",
                   "aria-busy": model.pending ? "true" : "false",
                 })
-                .on("submit", ({ fields }) => passwordResetSubmission(fields, locale))
+                .on("submit", ({ fields }) =>
+                  passwordResetSubmission(fields, locale),
+                )
                 .children(
                   reset
                     ? PasswordField(h, {
@@ -99,16 +103,22 @@ export const ResetPassword = Html.component({
                                   required: "",
                                 }),
                               ),
-                              form.emailError && FieldError(h, field)?.children(form.emailError),
+                              form.emailError &&
+                                FieldError(h, field)?.children(form.emailError),
                             ),
                         }),
                   status,
-                  form.error && h.p.attr("role", "alert").class(classes.error).children(form.error),
+                  form.error &&
+                    h.p
+                      .attr("role", "alert")
+                      .class(classes.error)
+                      .children(form.error),
                   Button(h, {
                     props: { type: "submit", disabled: form.disabled },
                     class: reset ? "w-full" : classes.action,
                   }).children(
-                    model.pending && LoaderCircle(h, { size: 16, className: classes.spinner }),
+                    model.pending &&
+                      LoaderCircle(h, { size: 16, className: classes.spinner }),
                     form.button,
                   ),
                 ),
@@ -117,4 +127,6 @@ export const ResetPassword = Html.component({
   },
 });
 
-export const ResetPasswordLive = ResetPassword.pipe(Component.provide(RunPasswordReset.live));
+export const ResetPasswordLive = ResetPassword.pipe(
+  Component.provide(RunPasswordReset.live),
+);

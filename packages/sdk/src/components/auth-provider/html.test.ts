@@ -7,7 +7,10 @@ import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { TestHost } from "effect/ui/testing";
 import { registerAuthFixtureTransport } from "../auth-client-api.js";
-import { previewSession } from "../auth-preview-data.fixture.js";
+import {
+  previewProjectConfig,
+  previewSession,
+} from "../auth-preview-data.fixture.js";
 import {
   GetActiveAuthOrganization,
   GetAuthInvitations,
@@ -69,7 +72,8 @@ const RequiredPage = Html.component({
 
 it.effect("waits for project config without requiring sign-in", () =>
   Effect.gen(function* () {
-    const pendingConfig = yield* Deferred.make<null>();
+    const config = previewProjectConfig("Demo");
+    const pendingConfig = yield* Deferred.make<typeof config>();
     const page = RequiredPage.pipe(
       Component.provide([
         ...authProviderLayers.filter(
@@ -81,11 +85,11 @@ it.effect("waits for project config without requiring sign-in", () =>
         GetAuthProjectConfig.toLayer(() => Deferred.await(pendingConfig)),
       ]),
     );
-    const play = yield* HtmlPlay.make(page);
+    const play = yield* HtmlPlay.make(page, {});
     yield* play
       .expect(HtmlLocator.role("status"))
       .toHaveText("Loading project");
-    yield* Deferred.succeed(pendingConfig, null);
+    yield* Deferred.succeed(pendingConfig, config);
     yield* play.expect(HtmlLocator.role("status")).toHaveText("Route content");
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );

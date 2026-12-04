@@ -1,9 +1,6 @@
-import {
-  Button,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Effect, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -267,7 +264,7 @@ export const Signin = Html.component({
       Button(h, {
         variant,
         props: { type: "submit", disabled },
-        class: lastUsed ? "border-primary relative" : undefined,
+        class: lastUsed ? classes.lastUsedButton : undefined,
       })
         .attrs({ name: "intent", value: intent })
         .children(

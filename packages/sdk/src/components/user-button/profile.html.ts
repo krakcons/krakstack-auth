@@ -1,9 +1,6 @@
-import {
-  Button,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/html";
 import { FileInput } from "@krak-stack/registry/file-input/html";
 import { Effect, Redacted, Schema } from "effect";

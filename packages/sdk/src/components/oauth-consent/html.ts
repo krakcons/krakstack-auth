@@ -1,9 +1,6 @@
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
-import {
-  Button,
-  FieldLabel,
-  FieldRoot,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldLabel, FieldRoot } from "@/components/effectcn/field";
 import {
   Bot,
   BookOpen,

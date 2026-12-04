@@ -1,7 +1,7 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button, buttonVariants } from "@/components/effectcn/button";
 import type { Html } from "effect/ui/html";
 import { ArrowLeft } from "@krak-stack/registry/lucide-effect";
-import { backButtonLayout } from "./classes.js";
+import { backButtonClass } from "./classes.js";
 import type { BackButtonActionProps, BackButtonProps } from "./schema.js";
 
 export const BackButton = <Msg>(
@@ -14,13 +14,11 @@ export const BackButton = <Msg>(
   return "href" in props
     ? h.a
         .attr("href", props.href)
-        .class(
-          `${backButtonLayout} text-foreground inline-flex items-center rounded-sm text-[13px] font-medium underline decoration-transparent underline-offset-4 hover:decoration-current`,
-        )
+        .class(buttonVariants({ variant: "link", class: backButtonClass }))
         .children(icon, props.label)
     : Button(h, {
         variant: "link",
-        class: backButtonLayout,
+        class: backButtonClass,
         props: { type: "button", disabled: props.disabled },
         onPress: props.onPress,
       }).children(icon, props.label);

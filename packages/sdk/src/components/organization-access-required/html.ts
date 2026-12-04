@@ -1,5 +1,5 @@
 import { CopyValue } from "@krak-stack/registry/copy-value/html";
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Redacted } from "effect";
 import { Component } from "effect/ui";

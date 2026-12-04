@@ -4,13 +4,9 @@ import {
   type DataTableRow,
 } from "@krak-stack/registry/data-table/html";
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
-import {
-  Button,
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { ArrowLeft, Plus } from "@krak-stack/registry/lucide-effect";
 import { Redacted } from "effect";
 import { AsyncResult } from "effect/reactivity";

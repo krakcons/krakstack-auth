@@ -11,19 +11,22 @@ const config = defineConfig({
   // Better Auth is bundled by Start; keep its transitive imports inside the
   // bundle so Bun's isolated install doesn't have to resolve them from /dist.
   ssr: {
-    noExternal: ["better-call", "zod"],
+    noExternal: ["better-call", "zod", "@krak-stack/registry"],
   },
   optimizeDeps: {
+    // Prebundle CommonJS shims reached through the excluded registry's client graph.
+    include: [
+      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim",
+      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim/with-selector",
+    ],
     exclude: [
       "@aws-sdk/credential-provider-web-identity",
       "@aws-sdk/credential-providers",
       "@distilled.cloud/aws",
-      // Load the installed HTML view rather than a stale prebundled CopyValue.
-      "@krak-stack/registry/copy-value/html",
+      "@krak-stack/registry",
     ],
   },
   resolve: {
-    dedupe: ["@krak-stack/registry"],
     alias: [
       {
         find: /^@krak-stack\/auth$/,

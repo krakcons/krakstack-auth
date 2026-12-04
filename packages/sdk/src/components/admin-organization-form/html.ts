@@ -1,10 +1,6 @@
-import {
-  Button,
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { FileInput } from "@krak-stack/registry/file-input/html";
 import { Check, ChevronsUpDown, X } from "@krak-stack/registry/lucide-effect";

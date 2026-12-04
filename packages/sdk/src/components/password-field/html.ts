@@ -1,12 +1,9 @@
 import { Html } from "effect/ui/html";
 import { Field } from "effect/ui/kit";
-import {
-  Button,
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
+import { passwordRecoveryClass } from "./classes.js";
 import {
   PasswordFieldMessage,
   canRequestPasswordRecovery,
@@ -41,7 +38,7 @@ export const PasswordField = Html.component(passwordFieldOptions).make({
                 },
                 onPress: PasswordFieldMessage.RecoveryPressed(),
                 variant: "link",
-                class: "ms-auto h-auto p-0 text-xs",
+                class: passwordRecoveryClass,
               }).children(recovery.label),
           ),
           field

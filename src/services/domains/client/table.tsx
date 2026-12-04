@@ -35,7 +35,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -386,11 +385,15 @@ const domainColumns = (): DataTableColDef<ServerDomain>[] => [
   {
     field: "active",
     headerName: m.admin_column_status(),
-    cellRenderer: ({ data }) => (
-      <Badge variant={data.active ? "default" : "secondary"}>
-        {data.active ? m.admin_status_active() : m.domain_pending()}
-      </Badge>
-    ),
+    valueGetter: ({ data }) => String(data.active),
+    type: "text",
+    display: "badge",
+    typeOptions: {
+      options: [
+        { value: "true", label: m.admin_status_active(), variant: "default" },
+        { value: "false", label: m.domain_pending(), variant: "secondary" },
+      ],
+    },
   },
   {
     field: "organizationId",

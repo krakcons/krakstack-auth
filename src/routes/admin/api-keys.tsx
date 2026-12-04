@@ -534,18 +534,33 @@ const apiKeyColumns = (): DataTableColDef<ApiKeySummary>[] => [
   {
     field: "configId",
     headerName: m.admin_api_key_type(),
-    cellRenderer: ({ data }) => (
-      <Badge variant="secondary">{apiKeyTypeLabel(data.configId)}</Badge>
-    ),
+    type: "text",
+    display: "badge",
+    typeOptions: {
+      options: [
+        { value: "default", label: m.admin_api_key_type_default() },
+        { value: "service", label: m.admin_api_key_type_service() },
+        { value: "organization", label: m.admin_api_key_type_organization() },
+        { value: "user", label: m.admin_api_key_type_user() },
+      ],
+    },
   },
   {
     field: "enabled",
     headerName: m.admin_api_key_status(),
-    cellRenderer: ({ data }) => (
-      <Badge variant={data.enabled ? "default" : "secondary"}>
-        {data.enabled ? m.admin_api_key_enabled() : m.admin_api_key_disabled()}
-      </Badge>
-    ),
+    valueGetter: ({ data }) => String(data.enabled),
+    type: "text",
+    display: "badge",
+    typeOptions: {
+      options: [
+        { value: "true", label: m.admin_api_key_enabled(), variant: "default" },
+        {
+          value: "false",
+          label: m.admin_api_key_disabled(),
+          variant: "secondary",
+        },
+      ],
+    },
   },
   {
     colId: "referrers",
@@ -653,21 +668,6 @@ const usagePercent = (keyData: ApiKeySummary) => {
     100,
     Math.round((keyData.requestCount / keyData.rateLimitMax) * 100),
   );
-};
-
-const apiKeyTypeLabel = (configId: string) => {
-  switch (configId) {
-    case "default":
-      return m.admin_api_key_type_default();
-    case "service":
-      return m.admin_api_key_type_service();
-    case "organization":
-      return m.admin_api_key_type_organization();
-    case "user":
-      return m.admin_api_key_type_user();
-    default:
-      return configId;
-  }
 };
 
 const formatDateTime = (value: Date | null) =>

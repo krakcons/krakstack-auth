@@ -1,4 +1,4 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { KeyRound, Mail } from "@krak-stack/registry/lucide-effect";
 import { googleLogoPaths } from "../google-logo.js";
 import { cn } from "../utils.js";

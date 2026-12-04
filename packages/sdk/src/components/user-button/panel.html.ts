@@ -1,8 +1,5 @@
-import {
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { Html } from "effect/ui/html";
 import { Dialog, Field } from "effect/ui/kit";
 import { View } from "effect/ui";

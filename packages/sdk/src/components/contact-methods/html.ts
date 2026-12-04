@@ -1,4 +1,4 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { Plus, Trash2 } from "@krak-stack/registry/lucide-effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";

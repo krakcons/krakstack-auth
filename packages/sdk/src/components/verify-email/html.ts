@@ -1,10 +1,6 @@
-import {
-  Button,
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-  inputVariants,
-} from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
+import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Redacted } from "effect";
 import { Component } from "effect/ui";
@@ -42,14 +38,21 @@ export const VerifyEmail = Html.component({
       )
       .attr("aria-labelledby", h.id("title"))
       .children(
-        h.header.class("grid gap-1.5").children(
-          BackButton(h, { href: props.signInHref ?? "/sign-in", label: copy.back }),
-          h.h2
-            .attr("id", h.id("title"))
-            .class(`${classes.title} font-semibold`)
-            .children(copy.title),
-          h.p.class("text-muted-foreground text-sm").children(copy.description),
-        ),
+        h.header
+          .class("grid gap-1.5")
+          .children(
+            BackButton(h, {
+              href: props.signInHref ?? "/sign-in",
+              label: copy.back,
+            }),
+            h.h2
+              .attr("id", h.id("title"))
+              .class(`${classes.title} font-semibold`)
+              .children(copy.title),
+            h.p
+              .class("text-muted-foreground text-sm")
+              .children(copy.description),
+          ),
         h.form
           .class(classes.form)
           .attr("novalidate", "")

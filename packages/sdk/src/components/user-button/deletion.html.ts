@@ -1,4 +1,4 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { Effect, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Query, UiSchema } from "effect/ui";
@@ -62,7 +62,11 @@ const Model = Schema.Struct({
 const Message = UiSchema.TaggedEnum({
   Close: {},
   Confirm: { value: Schema.String },
-  Submit: { password: Password, confirmation: Schema.String, eligible: Schema.Boolean },
+  Submit: {
+    password: Password,
+    confirmation: Schema.String,
+    eligible: Schema.Boolean,
+  },
   Failed: {},
   Completed: {},
 });
@@ -121,10 +125,14 @@ export const UserDeletionPanel = Html.component({
     }
   },
   view: (h, model) => {
-    const m = userButtonMessageFns(userButtonMessages(h.props.messages, h.props.locale));
+    const m = userButtonMessageFns(
+      userButtonMessages(h.props.messages, h.props.locale),
+    );
     const plan = AsyncResult.getOrElse(h.queries.plan, () => null);
     const blocked = Boolean(plan?.organizations.length);
-    const eligible = Boolean(plan && !blocked && !plan.adminAccount && !h.queries.plan.waiting);
+    const eligible = Boolean(
+      plan && !blocked && !plan.adminAccount && !h.queries.plan.waiting,
+    );
     const busy = model.status === "pending";
     const complete = model.status === "complete";
     const list = (
@@ -135,26 +143,37 @@ export const UserDeletionPanel = Html.component({
       h.section
         .class("grid gap-2")
         .children(
-          h.h3.class("text-sm font-semibold").children(`${title} (${names.length})`),
+          h.h3
+            .class("text-sm font-semibold")
+            .children(`${title} (${names.length})`),
           h.ul
             .class("grid gap-2 sm:grid-cols-2")
             .children(
               names.map(({ id, name }) =>
-                h.li.key(id).class("rounded-lg border p-3 text-sm").children(name),
+                h.li
+                  .key(id)
+                  .class("rounded-lg border p-3 text-sm")
+                  .children(name),
               ),
             ),
           warning &&
-            h.p.attr("role", "status").class("text-muted-foreground text-xs").children(warning),
+            h.p
+              .attr("role", "status")
+              .class("text-muted-foreground text-xs")
+              .children(warning),
         );
     return userPanel(h, {
       title: m.user_delete_title(),
-      description: complete ? m.user_delete_complete() : m.user_delete_description(),
+      description: complete
+        ? m.user_delete_complete()
+        : m.user_delete_description(),
       close: busy ? undefined : Message.Close(),
       closeLabel: m.user_account_cancel(),
       children: complete
-        ? Button(h, { props: { type: "button" }, onPress: Message.Close() }).children(
-            m.user_delete_done(),
-          )
+        ? Button(h, {
+            props: { type: "button" },
+            onPress: Message.Close(),
+          }).children(m.user_delete_done())
         : h.form
             .class("grid gap-4")
             .attr("aria-busy", busy ? "true" : "false")
@@ -176,9 +195,13 @@ export const UserDeletionPanel = Html.component({
                 list(
                   m.user_delete_projects(),
                   plan.projects,
-                  plan.projects.some(({ ready }) => !ready) ? m.user_delete_missing() : undefined,
+                  plan.projects.some(({ ready }) => !ready)
+                    ? m.user_delete_missing()
+                    : undefined,
                 ),
-              plan && blocked && list(m.user_delete_organizations(), plan.organizations),
+              plan &&
+                blocked &&
+                list(m.user_delete_organizations(), plan.organizations),
               blocked &&
                 h.p
                   .attr("role", "alert")
@@ -193,14 +216,22 @@ export const UserDeletionPanel = Html.component({
                 userTextField(
                   h,
                   m.user_delete_password(),
-                  { name: "password", type: "password", autocomplete: "current-password" },
+                  {
+                    name: "password",
+                    type: "password",
+                    autocomplete: "current-password",
+                  },
                   { disabled: busy },
                 ),
               !blocked &&
                 userTextField(
                   h,
                   m.user_delete_confirm(),
-                  { name: "confirmation", value: model.confirmation, autocomplete: "off" },
+                  {
+                    name: "confirmation",
+                    value: model.confirmation,
+                    autocomplete: "off",
+                  },
                   {
                     disabled: busy,
                     onInput: (value) => Message.Confirm({ value }),
@@ -211,7 +242,9 @@ export const UserDeletionPanel = Html.component({
                   .attr("role", "alert")
                   .class("text-destructive text-sm")
                   .children(m.user_delete_error()),
-              h.p.class("text-muted-foreground text-xs").children(m.user_delete_retention()),
+              h.p
+                .class("text-muted-foreground text-xs")
+                .children(m.user_delete_retention()),
               h.div.class("flex justify-end gap-2").children(
                 Button(h, {
                   props: { type: "button", disabled: busy },
@@ -222,7 +255,8 @@ export const UserDeletionPanel = Html.component({
                   Button(h, {
                     props: {
                       type: "submit",
-                      disabled: !eligible || !isConfirmed(model.confirmation) || busy,
+                      disabled:
+                        !eligible || !isConfirmed(model.confirmation) || busy,
                     },
                     variant: "destructive",
                   }).children(m.user_delete_title()),

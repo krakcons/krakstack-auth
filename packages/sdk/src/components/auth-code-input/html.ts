@@ -1,8 +1,4 @@
-import {
-  FieldError,
-  FieldLabel,
-  FieldRoot,
-} from "@krak-stack/registry/effectcn/form";
+import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
 import { Html } from "effect/ui/html";
 import { Field, OTPField } from "effect/ui/kit";
 import {

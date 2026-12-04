@@ -1,4 +1,4 @@
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Check, LoaderCircle } from "@krak-stack/registry/lucide-effect";
 import { Effect, Layer, Redacted, Stream } from "effect";

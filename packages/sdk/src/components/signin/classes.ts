@@ -8,6 +8,8 @@ export const signinClasses = {
   divider:
     "text-muted-foreground flex items-center gap-3 text-xs before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border",
   error: "text-destructive text-sm",
+  lastUsedButton:
+    "relative border-primary dark:border-primary dark:focus-visible:border-ring",
   lastUsed:
     "border-primary bg-background text-primary pointer-events-none absolute end-2 top-0 -translate-y-1/2 rounded-full border px-2 text-xs",
 } as const;

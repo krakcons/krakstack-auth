@@ -1,6 +1,6 @@
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { associatedProjects } from "../associated-projects.html.js";
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
   Building2,

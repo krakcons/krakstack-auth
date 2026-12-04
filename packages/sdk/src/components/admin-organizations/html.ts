@@ -3,7 +3,7 @@ import {
   type DataTableColumn,
   type DataTableRow,
 } from "@krak-stack/registry/data-table/html";
-import { Button } from "@krak-stack/registry/effectcn/form";
+import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { Redacted, Schema } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";

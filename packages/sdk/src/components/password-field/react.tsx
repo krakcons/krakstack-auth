@@ -3,6 +3,7 @@ import { TextField } from "@krak-stack/registry/effect-form";
 import type { ComponentProps } from "react";
 
 import { Button } from "@/components/ui/button";
+import { passwordRecoveryClass } from "./classes.js";
 import { canRequestPasswordRecovery, passwordRecovery } from "./index.js";
 import type { PasswordFieldProps } from "./schema.js";
 
@@ -54,7 +55,7 @@ export const PasswordField: FormReact.FieldComponent<
               <Button
                 type="button"
                 variant="link"
-                className="ms-auto h-auto p-0 text-xs"
+                className={passwordRecoveryClass}
                 onClick={recovery.onClick}
                 disabled={
                   !canRequestPasswordRecovery(

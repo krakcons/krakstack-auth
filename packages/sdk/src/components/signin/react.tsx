@@ -44,6 +44,7 @@ import {
   resolveSignIn,
   writeLoginHint,
 } from "../login-hint.js";
+import { passwordRecoveryClass } from "../password-field/classes.js";
 import {
   RunSignin,
   SigninMessage,
@@ -401,7 +402,7 @@ const SigninForm = (
         value={intent}
         variant={variant}
         disabled={disabled}
-        className={lastUsed ? "border-primary relative" : className}
+        className={lastUsed ? classes.lastUsedButton : className}
       >
         {Icon && <Icon aria-hidden="true" />}
         {intent === "google" && (
@@ -480,7 +481,7 @@ const SigninForm = (
                 <FieldLabel htmlFor={`${id}-password`}>
                   {control.label}
                 </FieldLabel>
-                {button(control.action, "ms-auto h-auto p-0 text-xs")}
+                {button(control.action, passwordRecoveryClass)}
               </div>
               <Input
                 id={`${id}-password`}

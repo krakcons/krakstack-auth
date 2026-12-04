@@ -1,6 +1,8 @@
 @import "@krak-stack/registry/tailwind.css";
 
 @source "./dist";
+/* Effect UI buttons get their default horizontal padding from the registry. */
+@source inline("px-3.5");
 
 @layer base {
   /* Only the inner popup should paint, not the browser's top-layer wrapper. */
