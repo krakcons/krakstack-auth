@@ -1,4 +1,5 @@
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
+import { associatedProjects } from "../associated-projects.html.js";
 import { Button } from "@krak-stack/registry/effectcn/form";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
@@ -395,31 +396,12 @@ export const UserButton = Html.component({
                     },
                     slots: { icon: User(h, { size: 16 }) },
                   }),
-                  projects.length >= 2 &&
-                    h.details
-                      .class("text-muted-foreground px-2 py-1 text-sm")
-                      .children(
-                        h.summary.class("cursor-pointer").children(
-                          m.user_form_projects_summary({
-                            count: projects.length,
-                          }),
-                          " ",
-                          h.span
-                            .class("underline")
-                            .children(m.user_form_projects_view()),
-                        ),
-                        h.ul
-                          .class("mt-1 flex flex-wrap gap-1")
-                          .children(
-                            projects.map(({ name }) =>
-                              h.li
-                                .class(
-                                  "bg-secondary rounded px-1.5 py-0.5 text-xs",
-                                )
-                                .children(name),
-                            ),
-                          ),
-                      ),
+                  associatedProjects(
+                    h,
+                    projects,
+                    m.user_form_projects_summary({ count: projects.length }),
+                    m.user_form_projects_view(),
+                  ),
                   menuActions,
                   groups.flatMap((group, index) => [
                     (index === 0 || group[0] !== "deleteAccount") &&

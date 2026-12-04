@@ -7,6 +7,7 @@ import {
 } from "@krak-stack/registry/effectcn/form";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
+import { associatedProjects } from "../associated-projects.html.js";
 import {
   DataTable as RegistryDataTable,
   type DataTableColumn,
@@ -634,21 +635,12 @@ const Switcher = Html.component({
               MenuPositioner(h, menu, { class: "z-50" }).children(
                 MenuPopup(h, menu, { class: classes.menu }).children(
                   brand(active, "header"),
-                  projects.length > 1 &&
-                    h.details.class("px-2 py-1.5 text-sm").children(
-                      h.summary.class("cursor-pointer").children(
-                        m.organization_projects_summary({
-                          count: projects.length,
-                        }),
-                        " ",
-                        m.organization_projects_view(),
-                      ),
-                      h.ul
-                        .class("mt-2")
-                        .children(
-                          projects.map(({ name }) => h.li.children(name)),
-                        ),
-                    ),
+                  associatedProjects(
+                    h,
+                    projects,
+                    m.organization_projects_summary({ count: projects.length }),
+                    m.organization_projects_view(),
+                  ),
                   h.slots.menuActions,
                   capabilities.canSwitch && MenuSeparator(h, menu),
                   capabilities.canSwitch &&
@@ -663,6 +655,7 @@ const Switcher = Html.component({
                             organizations.map((organization) =>
                               MenuItem(h, menu, {
                                 value: `org:${organization.id}`,
+                                class: "py-1.5",
                               }).children(brand(organization, "item")),
                             ),
                           )

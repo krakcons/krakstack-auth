@@ -59,7 +59,7 @@ const mockAuth = (
   Object.assign(
     async (...[input, init]: Parameters<typeof globalThis.fetch>) => {
       const request = new Request(input, init);
-      const { origin, pathname } = new URL(request.url);
+      const { origin, pathname, searchParams } = new URL(request.url);
       if (origin !== fixtureBaseUrl(locale, signedIn, allowSignOut, google))
         return new Response(null, { status: 403 });
       const user = {
@@ -138,7 +138,27 @@ const mockAuth = (
             members: fullOrganization.members,
             total: fullOrganization.members.length,
           });
-        case "GET /api/auth/associated-projects":
+        case "GET /api/auth/associated-projects": {
+          const organizationId = searchParams.get("organizationId");
+          if (
+            !signedIn ||
+            (organizationId !== null && organizationId !== organization.id)
+          )
+            return Response.json([]);
+          const project = preferences(locale, google);
+          return Response.json([
+            { id: project.projectKey, name: project.name },
+            organizationId
+              ? {
+                  id: "demo-support",
+                  name: m.component_docs_demo_support_project({}, { locale }),
+                }
+              : {
+                  id: "demo-portfolio",
+                  name: m.component_docs_demo_portfolio_project({}, { locale }),
+                },
+          ]);
+        }
         case "GET /api/auth/organization/list-user-invitations":
         case "GET /api/auth/organization/list-invitations":
         case "GET /api/auth/list-accounts":

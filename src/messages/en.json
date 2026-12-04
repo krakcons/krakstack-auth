@@ -318,6 +318,8 @@
   "component_docs_loading": "Loading preview…",
   "component_docs_load_failed": "The preview could not be loaded.",
   "component_docs_demo_project": "Example Project",
+  "component_docs_demo_support_project": "Support Portal",
+  "component_docs_demo_portfolio_project": "Personal Portfolio",
   "component_docs_demo_organization": "Example Studio",
   "component_docs_demo_requested_organization": "Northstar Workspace",
   "component_docs_demo_access_denied": "Your account doesn’t have access to {organization}.",

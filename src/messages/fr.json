@@ -318,6 +318,8 @@
   "component_docs_loading": "Chargement de l’aperçu…",
   "component_docs_load_failed": "Impossible de charger l’aperçu.",
   "component_docs_demo_project": "Projet exemple",
+  "component_docs_demo_support_project": "Portail d’assistance",
+  "component_docs_demo_portfolio_project": "Portfolio personnel",
   "component_docs_demo_organization": "Studio exemple",
   "component_docs_demo_requested_organization": "Espace de travail Northstar",
   "component_docs_demo_access_denied": "Votre compte n’a pas accès à l’organisation suivante : {organization}.",

@@ -1,8 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { Badge } from "@/components/ui/badge";
-
+import { associatedProjectsClasses as classes } from "./associated-projects.classes.js";
 import { authClientApi } from "./auth-client-api.js";
 import { ProjectCardList } from "./project-card-list.js";
 
@@ -53,19 +52,17 @@ export const AssociatedProjectsNotice = ({
   }
 
   return (
-    <div className="px-1 py-2">
-      <details className="border-primary/60 text-muted-foreground border-l-2 pl-3 text-sm">
-        <summary className="cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+    <div className={classes.root}>
+      <details className={classes.details}>
+        <summary className={classes.summary}>
           {getSummary(projects.length)}{" "}
-          <span className="text-foreground underline underline-offset-4">
-            {viewLabel}
-          </span>
+          <span className={classes.viewLabel}>{viewLabel}</span>
         </summary>
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className={classes.list}>
           {projects.map((project) => (
-            <Badge key={project.id} variant="secondary">
+            <span key={project.id} className={classes.badge}>
               {project.name}
-            </Badge>
+            </span>
           ))}
         </div>
       </details>
