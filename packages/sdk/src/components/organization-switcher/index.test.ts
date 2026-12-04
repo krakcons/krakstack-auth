@@ -43,6 +43,14 @@ it("allows only explicitly listed organizations when an allowlist is provided", 
   expect(visibleOrganizations(organizations, ["b"])).toEqual([{ id: "b" }]);
 });
 
+it("keeps one switcher option per organization ID in list order", () => {
+  const first = { id: "a", name: "First" };
+  const other = { id: "b", name: "Other" };
+  const organizations = [first, other, { id: "a", name: "Duplicate" }];
+  expect(visibleOrganizations(organizations)).toEqual([first, other]);
+  expect(visibleOrganizations(organizations, ["a"])).toEqual([first]);
+});
+
 it("validates profile names and preserves existing metadata on edits", () => {
   expect(profileAction({ enName: "", frName: " ", slug: "" }, "fr")).toEqual({
     _tag: "InvalidProfile",

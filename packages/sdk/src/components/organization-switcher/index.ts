@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
 import { parseRoleList } from "../../roles.js";
 import type {
@@ -289,7 +289,11 @@ export const organizationCapabilities = (
 export const visibleOrganizations = <T extends { id: string }>(
   organizations: readonly T[],
   allowedIds?: readonly string[],
-) => organizations.filter(({ id }) => !allowedIds || allowedIds.includes(id));
+) =>
+  Array.dedupeWith(
+    organizations.filter(({ id }) => !allowedIds || allowedIds.includes(id)),
+    (left, right) => left.id === right.id,
+  );
 
 export const pendingInvitations = (invitations: readonly AuthInvitation[]) =>
   invitations.filter(({ status }) => status === "pending");
