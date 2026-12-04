@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { createElement } from "react";
 import { renderToString } from "react-dom/server";
 
+import { requireProjectConfig } from "./index.js";
 import {
   KrakstackAuthUnavailableError,
   resolveKrakstackAuthLocale,
@@ -84,6 +85,32 @@ describe("auth provider project configuration", () => {
 
     expect(state.status).toBe("degraded");
     expect(state.projectConfig).toBeNull();
+  });
+
+  it("blocks only pending configuration and throws uncached failures", () => {
+    const unavailable = new Error("auth unavailable");
+    expect(
+      requireProjectConfig(resolveProjectConfigState(AsyncResult.initial())),
+    ).toBe(false);
+    expect(
+      requireProjectConfig(
+        resolveProjectConfigState(AsyncResult.success(null)),
+      ),
+    ).toBe(true);
+    expect(
+      requireProjectConfig(
+        resolveProjectConfigState(
+          AsyncResult.fail(unavailable, {
+            previousSuccess: Option.some(AsyncResult.success(null)),
+          }),
+        ),
+      ),
+    ).toBe(true);
+    expect(() =>
+      requireProjectConfig(
+        resolveProjectConfigState(AsyncResult.fail(unavailable)),
+      ),
+    ).toThrow(KrakstackAuthUnavailableError);
   });
 });
 

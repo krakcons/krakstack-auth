@@ -6,7 +6,11 @@ import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { m } from "@/paraglide/messages";
 import { previewProjectConfig } from "../auth-preview-data.fixture.js";
-import { AuthProviderState, KrakstackAuthProvider } from "./html.js";
+import {
+  AuthProviderState,
+  KrakstackAuthProvider,
+  KrakstackAuthRequired,
+} from "./html.js";
 import {
   authProviderLayers,
   GetAuthProjectConfig,
@@ -39,7 +43,10 @@ const ProviderStatus = Html.component({
 
 const ProviderDemo = Html.component({
   name: "AuthProviderDemo",
-  props: Props,
+  props: Schema.Struct({
+    ...Props.fields,
+    requireConfig: Schema.Boolean,
+  }).annotate({ identifier: "AuthProviderDemoProps" }),
   model: Schema.Null,
   message: Schema.Never,
 }).make({
@@ -51,7 +58,17 @@ const ProviderDemo = Html.component({
       view: () =>
         KrakstackAuthProvider(h, {
           props: { projectId: "demo", enabled: true },
-          view: () => ProviderStatus(h, { props: h.props }),
+          view: () => {
+            const status = ProviderStatus(h, {
+              props: { locale: h.props.locale },
+            });
+            return h.props.requireConfig
+              ? KrakstackAuthRequired(h, {
+                  props: {},
+                  slots: { content: status },
+                })
+              : status;
+          },
         }),
     }),
 });
@@ -84,7 +101,9 @@ export const Preview = Html.component({
   update: () => null,
   view: (h) =>
     h.div.children(
-      demos[h.props.locale](h, { props: h.props }),
+      demos[h.props.locale](h, {
+        props: { ...h.props, requireConfig: false },
+      }),
       h.p
         .class("text-muted-foreground mt-3 text-xs")
         .children(m.component_docs_demo_note({}, { locale: h.props.locale })),
@@ -93,3 +112,17 @@ export const Preview = Html.component({
 
 export const mountPreview = (props: typeof Props.Type) =>
   makeHtmlPreviewMount(Preview, props);
+
+export const RequiredPreview = Html.component({
+  name: "AuthRequiredPreview",
+  props: Props,
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: () => null,
+  view: (h) =>
+    demos[h.props.locale](h, {
+      props: { ...h.props, requireConfig: true },
+    }),
+});

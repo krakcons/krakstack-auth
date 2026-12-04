@@ -6,6 +6,4 @@ export const Example = ({
 }: {
   closeForm: () => void;
   refreshOrganizations: () => void;
-}) => (
-  <AdminOrganizationForm onClose={closeForm} onSaved={refreshOrganizations} />
-);
+}) => <AdminOrganizationForm onClose={closeForm} onSaved={refreshOrganizations} />;

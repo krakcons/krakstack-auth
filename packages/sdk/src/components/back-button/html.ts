@@ -1,13 +1,14 @@
 import { Button } from "@krak-stack/registry/effectcn/form";
 import type { Html } from "effect/ui/html";
 import { ArrowLeft } from "@krak-stack/registry/lucide-effect";
-import { backButtonLayout } from "./index.js";
+import { backButtonLayout } from "./classes.js";
+import type { BackButtonActionProps, BackButtonProps } from "./schema.js";
 
 export const BackButton = <Msg>(
   h: Html.H<Msg>,
-  props: { label: string } & (
-    { href: string } | { onPress: Msg; disabled?: boolean }
-  ),
+  props:
+    | (BackButtonProps & { href: string })
+    | (BackButtonActionProps & { onPress: Msg }),
 ) => {
   const icon = ArrowLeft(h, { size: 16 });
   return "href" in props

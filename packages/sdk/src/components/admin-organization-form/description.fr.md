@@ -11,4 +11,4 @@ type: reference
 
 # AdminOrganizationForm
 
-Omettez `organization` pour créer une organisation, ou fournissez-en une pour la modifier. Passez `onSaved` et `onClose` pour permettre à l’application d’actualiser la liste et de fermer le formulaire.
+Omettez `organization` pour créer une organisation, ou fournissez-en une pour la modifier. En React, utilisez `onSaved` pour actualiser la liste et `onClose` pour fermer le formulaire. En HTML avec Effect UI, gérez `Saved` pour actualiser la liste et retirer le formulaire, et `Closed` pour le retirer sans enregistrer.

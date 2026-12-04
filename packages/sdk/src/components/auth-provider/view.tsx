@@ -31,6 +31,7 @@ import {
   authProviderOptions,
   authProviderLayers,
   fetchAuthSession,
+  requireProjectConfig,
   resolveKrakstackAuthLocale,
   resolveProjectConfigState,
   KrakstackAuthUnavailableError,
@@ -439,9 +440,7 @@ export const KrakstackAuthRequired = ({
       "KrakstackAuthProvider is required to use KrakstackAuthRequired.",
     );
   }
-  if (auth.status === "loading") return fallback;
-  if (auth.status === "error") throw auth.error;
-  return children;
+  return requireProjectConfig(auth) ? children : fallback;
 };
 
 export const usePermissions = () => {

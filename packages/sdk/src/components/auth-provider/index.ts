@@ -16,7 +16,7 @@ import {
   notifyAuthChange,
 } from "./events.js";
 import { authHttpClient } from "../auth-client-api.js";
-import { AuthProviderProps } from "./schema.js";
+import { AuthProviderHtmlProps, AuthProviderProps } from "./schema.js";
 
 export const resolveKrakstackAuthLocale = (locale?: string): "en" | "fr" =>
   locale?.toLowerCase().startsWith("fr") ? "fr" : "en";
@@ -273,7 +273,7 @@ export class SignOut extends Command.Service<SignOut>()("auth/SignOut", {
 
 const SharedState = Schema.Struct({
   ...Model.fields,
-  ...AuthProviderProps.fields,
+  ...AuthProviderHtmlProps.fields,
 }).annotate({ identifier: "AuthProviderSharedState" });
 export const AuthProviderState = Component.sharedKey({
   name: "KrakstackAuthProvider",
@@ -463,6 +463,13 @@ export const resolveProjectConfigState = (
     error: null,
     projectConfig,
   };
+};
+
+export const requireProjectConfig = (
+  state: Pick<ReturnType<typeof resolveProjectConfigState>, "status" | "error">,
+) => {
+  if (state.status === "error") throw state.error;
+  return state.status !== "loading";
 };
 
 export class KrakstackAuthUnavailableError extends Schema.TaggedError<

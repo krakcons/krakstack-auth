@@ -1,18 +1,19 @@
-import { AuthPreview, type AuthPreviewProps } from "../auth-preview.fixture.js";
+import type { AuthPreviewProps } from "../auth-preview.fixture.js";
+import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
 import { AdminOrganizationForm } from "./react.js";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { m } from "@/paraglide/messages";
+import { organizationFormPreview } from "./index.preview.js";
 
-const OrganizationFormDemo = () => {
+const OrganizationFormDemo = ({ locale }: AuthPreviewProps) => {
   const [open, setOpen] = useState(false);
+  const [demo] = useState(() => organizationFormPreview(locale));
   return (
     <>
-      <Button onClick={() => setOpen(true)}>
-        {m.component_docs_demo_open_form()}
-      </Button>
+      <Button onClick={() => setOpen(true)}>{demo.open}</Button>
       {open && (
         <AdminOrganizationForm
+          {...demo.props}
           onClose={() => setOpen(false)}
           onSaved={() => setOpen(false)}
         />
@@ -22,7 +23,7 @@ const OrganizationFormDemo = () => {
 };
 
 export const Preview = ({ locale }: AuthPreviewProps) => (
-  <AuthPreview locale={locale} signedIn>
-    <OrganizationFormDemo />
-  </AuthPreview>
+  <KrakstackProvider locale={locale} locales={["en", "fr"]}>
+    <OrganizationFormDemo key={locale} locale={locale} />
+  </KrakstackProvider>
 );

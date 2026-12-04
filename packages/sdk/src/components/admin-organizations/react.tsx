@@ -1,9 +1,10 @@
-import { useAtomSet, useAtomSubscribe, useAtomValue } from "@effect/atom-react";
-import { Cause, Effect, Schema } from "effect";
+import { useAtomSet, useAtomValue } from "@effect/atom-react";
+import { Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
+import { Component, View } from "effect/ui";
+import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
 import { Building2, Pencil, Trash2, UserCog } from "lucide-react";
 import { useEffect, useState } from "react";
-
 import { type DataTableColDef } from "@krak-stack/registry/data-table";
 import { Query, type QueryType } from "@krak-stack/registry/query";
 import { ErrorMessage } from "@krak-stack/registry/effect-form";
@@ -16,345 +17,120 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "../appearance.js";
-import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
 } from "@/components/ui/alert-dialog";
-
-import { AdminListQuery, type AdminOrganization } from "../../admin/schema.js";
-import { normalizeOrganizationRoles } from "../../roles.js";
+import type { AdminOrganization } from "../../admin/schema.js";
 import { AdminOrganizationForm } from "../admin-organization-form/react.js";
 import { ProjectCardList } from "../project-card-list.js";
-import { deletionControlsEnabled } from "../deletion-visibility.js";
-import { authClientApi, authHttpClient } from "../auth-client-api.js";
 import {
-  type KrakstackAuthLocale,
   useAuth,
   useSession,
+  type KrakstackAuthLocale,
 } from "../auth-provider/react.js";
-import { assetUrl, organizationBranding } from "../utils.js";
+import { assetUrl } from "../utils.js";
 import {
-  notifyAuthChange,
-  reloadAfterImpersonation,
-} from "../auth-provider/events.js";
+  adminOrganizationsBehaviours,
+  adminOrganizationsLayers,
+  adminOrganizationsMessages,
+  adminOrganizationsOptions,
+  canDeleteOrganization,
+  memberItems,
+  organizationDeleteDescription,
+  organizationDisplay,
+  organizationRequestKey,
+  organizationSearch,
+  organizationTableResult,
+  organizationType,
+  organizationTypeOptions,
+  organizationsAtom,
+  type AdminOrganizationsMessages,
+} from "./index.js";
+import {
+  AdminOrganizationsMessage as Message,
+  type AdminOrganizationsTableProps as SharedProps,
+} from "./schema.js";
 
-const defaultMessages = {
-  en: {
-    admin_column_created: "Created",
-    admin_column_id: "ID",
-    admin_column_members: "Members",
-    admin_column_organization: "Organization",
-    admin_column_projects: "Projects",
-    organization_action_delete: "Delete organization",
-    organization_action_edit: "Edit organization",
-    organization_delete_cancel: "Cancel",
-    organization_delete_confirm: "Delete",
-    organization_delete_description:
-      "Are you sure you want to delete {name}? This action cannot be undone.",
-    organization_delete_error: "Unable to delete organization.",
-    organization_delete_title: "Delete organization",
-    organization_fetch_error: "Unable to load organizations.",
-    organization_impersonate_member: "Impersonate",
-    organization_impersonate_member_as_organization:
-      "Impersonate (as organization)",
-    organization_impersonate_member_as_organization_error:
-      "Unable to impersonate the member as this organization.",
-    organization_impersonate_member_error:
-      "Unable to impersonate the member and activate this organization.",
-    organization_role_admin: "Admin",
-    organization_role_member: "Member",
-    organization_role_owner: "Owner",
-    organization_role_support: "Support",
-    organization_type: "Type",
-    organization_type_personal: "Personal",
-    organization_type_standard: "Organization",
-  },
-  fr: {
-    admin_column_created: "Créé",
-    admin_column_id: "ID",
-    admin_column_members: "Membres",
-    admin_column_organization: "Organisation",
-    admin_column_projects: "Projets",
-    organization_action_delete: "Supprimer l'organisation",
-    organization_action_edit: "Modifier l'organisation",
-    organization_delete_cancel: "Annuler",
-    organization_delete_confirm: "Supprimer",
-    organization_delete_description:
-      "Êtes-vous sûr de vouloir supprimer {name} ? Cette action est irréversible.",
-    organization_delete_error: "Impossible de supprimer l'organisation.",
-    organization_delete_title: "Supprimer l'organisation",
-    organization_fetch_error: "Impossible de charger les organisations.",
-    organization_impersonate_member: "Emprunter l’identité",
-    organization_impersonate_member_as_organization:
-      "Emprunter l’identité (en tant qu’organisation)",
-    organization_impersonate_member_as_organization_error:
-      "Impossible d’emprunter l’identité du membre en tant que cette organisation.",
-    organization_impersonate_member_error:
-      "Impossible d’emprunter l’identité du membre et d’activer cette organisation.",
-    organization_role_admin: "Admin",
-    organization_role_member: "Membre",
-    organization_role_owner: "Propriétaire",
-    organization_role_support: "Support",
-    organization_type: "Type",
-    organization_type_personal: "Personnelle",
-    organization_type_standard: "Organisation",
-  },
-} as const satisfies Record<KrakstackAuthLocale, Record<string, string>>;
+export {
+  adminOrganizationsMessages,
+  type AdminOrganizationsMessages,
+} from "./index.js";
 
-type AdminOrganizationsMessageOverrides = Partial<
-  Record<keyof (typeof defaultMessages)["en"], string>
->;
-
-export const adminOrganizationsMessages = (
-  locale: KrakstackAuthLocale,
-  overrides?: AdminOrganizationsMessageOverrides,
-) => ({
-  ...defaultMessages[locale],
-  ...overrides,
-});
-
-export type AdminOrganizationsMessages = ReturnType<
-  typeof adminOrganizationsMessages
->;
-
-const memberRoleLabel = (role: string, m: AdminOrganizationsMessages) =>
-  normalizeOrganizationRoles(role)
-    .map((item) => {
-      switch (item) {
-        case "owner":
-          return m.organization_role_owner;
-        case "admin":
-          return m.organization_role_admin;
-        case "support":
-          return m.organization_role_support;
-        case "member":
-          return m.organization_role_member;
-      }
-    })
-    .join(", ");
-
-const organizationDisplay = (
-  organization: AdminOrganization,
-  locale: KrakstackAuthLocale,
-  baseUrl?: string,
-) => {
-  const branding = organizationBranding(organization, locale);
-
-  return {
-    name: branding?.name ?? organization.name,
-    image: assetUrl(branding?.logo, baseUrl),
-  };
-};
-
-const AdminOrganizationsFamilyKey = Schema.fromJsonString(
-  Schema.Struct({
-    query: AdminListQuery,
-    reloadKey: Schema.Finite,
-  }),
-).annotate({ identifier: "AdminOrganizationsFamilyKey" });
-
-const organizationsQuery = (search: QueryType, projectId?: string | null) =>
-  projectId ? { ...search, projectId } : search;
-
-const adminOrganizationsFamilyKey = (
-  search: QueryType,
-  projectId: string | null | undefined,
-  reloadKey: number,
-) =>
-  JSON.stringify({
-    query: organizationsQuery(search, projectId),
-    reloadKey,
-  });
-
-const organizationsAtom = Atom.family((baseUrl?: string) =>
-  Atom.family((key: string) => {
-    const { query, reloadKey } = Schema.decodeSync(AdminOrganizationsFamilyKey)(
-      key,
-    );
-    return authClientApi(baseUrl).query("admin", "listOrganizations", {
-      query,
-      timeToLive: "1 minute",
-      reactivityKeys: [
-        "organizations",
-        ...(query.projectId ? [`project:${query.projectId}`] : []),
-      ],
-      serializationKey: `organizations:${reloadKey}:${JSON.stringify(query)}`,
-    });
-  }),
-);
-
-interface AdminOrganizationsTableRequest {
-  readonly baseUrl?: string | undefined;
-  readonly projectId?: string | null | undefined;
-  readonly reloadKey: number;
-  readonly refreshKey: number;
-  readonly search: QueryType;
-}
-
-const makeAdminOrganizationsTableAtoms = (
-  initial: AdminOrganizationsTableRequest,
-) => {
-  const requestAtom = Atom.make(initial);
-  const resultAtom = Atom.optimistic(
-    Atom.make((get) => {
-      const request = get(requestAtom);
-      return get.result(
-        organizationsAtom(request.baseUrl)(
-          adminOrganizationsFamilyKey(
-            request.search,
-            request.projectId,
-            request.reloadKey + request.refreshKey,
-          ),
-        ),
-        { suspendOnWaiting: true },
-      );
-    }),
-  );
-
-  return { requestAtom, resultAtom } as const;
-};
-
-export function AdminOrganizationsTable({
-  messages: messageOverrides,
-  onSearchChange,
-  reloadKey = 0,
-  search,
-}: {
-  messages?: Partial<AdminOrganizationsMessages> | undefined;
+export type AdminOrganizationsTableProps = SharedProps & {
   onSearchChange?: (search: QueryType) => void;
-  reloadKey?: number;
-  search?: QueryType;
-}) {
+};
+
+const TableModel = Component.define(adminOrganizationsOptions)
+  .make({ ...adminOrganizationsBehaviours, view: () => View.text("") })
+  .pipe(Component.provide(adminOrganizationsLayers));
+
+const makeTableAtoms = (key: string) => {
+  const request = Atom.make(key);
+  const result = Atom.optimistic(
+    Atom.make((get) =>
+      get.result(organizationsAtom(get(request)), { suspendOnWaiting: true }),
+    ),
+  );
+  return { request, result };
+};
+
+export const AdminOrganizationsTable = ({
+  onSearchChange,
+  ...props
+}: AdminOrganizationsTableProps) => {
   const auth = useAuth();
   const locale = auth?.locale ?? "en";
-  const m = adminOrganizationsMessages(locale, messageOverrides);
+  const m = adminOrganizationsMessages(locale, props.messages);
   const baseUrl = auth?.baseUrl;
-  const projectId = auth?.projectId;
-  const sessionResult = useSession();
-  const actorUserId = AsyncResult.match(sessionResult, {
-    onInitial: () => null,
-    onFailure: () => null,
-    onSuccess: ({ value }) => value?.user.id ?? null,
-  });
-  const [impersonateAtom] = useState(() =>
-    authClientApi(baseUrl).runtime.fn(
-      ({
-        userId,
-        organizationId,
-      }: {
-        userId: string;
-        organizationId: string;
-      }) =>
-        Effect.gen(function* () {
-          const client = yield* authHttpClient(baseUrl);
-          yield* client.auth.adminImpersonateUser({ payload: { userId } });
-          yield* client.auth
-            .organizationSetActive({ payload: { organizationId } })
-            .pipe(
-              Effect.tapError(() =>
-                client.auth
-                  .adminStopImpersonating({ payload: {} })
-                  .pipe(Effect.tap(() => Effect.sync(notifyAuthChange))),
-              ),
-            );
-          yield* Effect.sync(reloadAfterImpersonation);
-        }),
-    ),
+  const session = AsyncResult.getOrElse(useSession(), () => null);
+  const actorUserId = session?.user.id;
+  const { model, send } = useModel(
+    TableModel,
+    { ...props, baseUrl, actorUserId },
+    {
+      onEmit: (event) => onSearchChange?.(event.search),
+    },
   );
-  const impersonate = useAtomSet(impersonateAtom);
-  const impersonateResult = useAtomValue(impersonateAtom);
-  const [impersonateAsOrganizationAtom] = useState(() =>
-    authClientApi(baseUrl).runtime.fn(
-      ({
-        actorUserId,
-        organizationId,
-        targetUserId,
-      }: {
-        actorUserId: string;
-        organizationId: string;
-        targetUserId: string;
-      }) =>
-        Effect.gen(function* () {
-          const client = yield* authHttpClient(baseUrl);
-          yield* client.auth.organizationImpersonateUser({
-            payload: { actorUserId, organizationId, targetUserId },
-          });
-          yield* Effect.sync(reloadAfterImpersonation);
-        }),
-    ),
+  const key = organizationRequestKey(model, {
+    ...props,
+    baseUrl,
+    projectId: auth?.projectId,
+  });
+  const [atoms] = useState(() => makeTableAtoms(key));
+  const setRequest = useAtomSet(atoms.request);
+  useEffect(() => setRequest(key), [key, setRequest]);
+  const { organizations, total, error, isLoading } = organizationTableResult(
+    useAtomValue(atoms.result),
+    m,
   );
-  const impersonateAsOrganization = useAtomSet(impersonateAsOrganizationAtom);
-  const impersonateAsOrganizationResult = useAtomValue(
-    impersonateAsOrganizationAtom,
-  );
-  const [editingOrganization, setEditingOrganization] =
-    useState<AdminOrganization | null>(null);
-  const [deletingOrganization, setDeletingOrganization] =
-    useState<AdminOrganization | null>(null);
-  const [tableAtoms] = useState(() =>
-    makeAdminOrganizationsTableAtoms({
-      baseUrl,
-      projectId,
-      reloadKey,
-      refreshKey: 0,
-      search: search ?? Schema.decodeSync(Query)({}),
-    }),
-  );
-  const setTableRequest = useAtomSet(tableAtoms.requestAtom);
-  const tableRequest = useAtomValue(tableAtoms.requestAtom);
-  const result = useAtomValue(tableAtoms.resultAtom);
-  useEffect(() => {
-    setTableRequest((current) => ({
-      ...current,
-      baseUrl,
-      projectId,
-      reloadKey,
-      search: search ?? current.search,
-    }));
-  }, [baseUrl, projectId, reloadKey, search, setTableRequest]);
-  const organizations = AsyncResult.match(result, {
-    onInitial: () => [],
-    onFailure: () => [],
-    onSuccess: ({ value }) => Array.from(value.data),
-  });
-  const total = AsyncResult.match(result, {
-    onInitial: () => 0,
-    onFailure: () => 0,
-    onSuccess: ({ value }) => value.meta.total,
-  });
-  const error = AsyncResult.match(result, {
-    onInitial: () => "",
-    onFailure: () => m.organization_fetch_error,
-    onSuccess: () => "",
-  });
-  const isLoading = AsyncResult.match(result, {
-    onInitial: () => true,
-    onFailure: () => false,
-    onSuccess: () => false,
-  });
+  const sendMemberAction = (
+    input: Omit<
+      Extract<typeof Message.Type, { _tag: "MemberActionRequested" }>,
+      "_tag"
+    >,
+  ) => send(Message.MemberActionRequested(input));
 
   return (
     <div className="flex flex-col gap-4">
-      {error ? <ErrorMessage text={error} /> : null}
-      {AsyncResult.isFailure(impersonateResult) ? (
+      {error && <ErrorMessage text={error} />}
+      {model.impersonationErrors.includes("impersonate") && (
         <ErrorMessage text={m.organization_impersonate_member_error} />
-      ) : null}
-      {AsyncResult.isFailure(impersonateAsOrganizationResult) ? (
+      )}
+      {model.impersonationErrors.includes("impersonate-as-organization") && (
         <ErrorMessage
           text={m.organization_impersonate_member_as_organization_error}
         />
-      ) : null}
+      )}
       <DataTable
         columnDefs={organizationColumns(
           m,
           locale,
           baseUrl,
-          impersonate,
-          impersonateAsOrganization,
+          sendMemberAction,
           actorUserId,
-          impersonateResult.waiting || impersonateAsOrganizationResult.waiting,
+          model.impersonationPending,
         )}
         rowData={organizations}
         features={{
@@ -362,90 +138,109 @@ export function AdminOrganizationsTable({
           export: { baseName: "organizations" },
           gallery: false,
           pagination: { mode: "server", rowCount: total },
-          refresh: () =>
-            setTableRequest((current) => ({
-              ...current,
-              refreshKey: current.refreshKey + 1,
-            })),
+          refresh: () => send(Message.Refreshed()),
           rowActions: {
             items: [
               {
                 name: m.organization_action_edit,
                 icon: <Pencil className="size-4" />,
-                onClick: setEditingOrganization,
+                onClick: (organization) =>
+                  send(Message.EditRequested({ organization })),
               },
               {
                 name: m.organization_action_delete,
                 icon: <Trash2 className="size-4" />,
                 variant: "destructive",
-                onClick: setDeletingOrganization,
-                visible: (organization) =>
-                  deletionControlsEnabled && !organization.userId,
+                onClick: (organization) =>
+                  send(Message.DeleteRequested({ organization })),
+                visible: (organization) => canDeleteOrganization(organization),
               },
             ],
           },
         }}
-        state={tableRequest.search}
-        onStateChange={({ page, pageSize, globalFilter, sort, filters }) => {
-          const nextSearch = Schema.decodeSync(Query)({
-            page,
-            pageSize,
-            globalFilter,
-            sort,
-            filters,
-          });
-          setTableRequest((current) => ({
-            ...current,
-            search: nextSearch,
-          }));
-          if (onSearchChange) {
-            onSearchChange(nextSearch);
-          }
-        }}
+        state={organizationSearch(model, props.search)}
+        onStateChange={({ page, pageSize, globalFilter, sort, filters }) =>
+          send(
+            Message.SearchChanged({
+              search: Schema.decodeSync(Query)({
+                page,
+                pageSize,
+                globalFilter,
+                sort,
+                filters,
+              }),
+            }),
+          )
+        }
         status={{ loading: isLoading }}
       />
-      {editingOrganization ? (
+      {model.editing && (
         <AdminOrganizationForm
-          organization={editingOrganization}
-          onClose={() => setEditingOrganization(null)}
-          onSaved={() =>
-            setTableRequest((current) => ({
-              ...current,
-              refreshKey: current.refreshKey + 1,
-            }))
-          }
+          organization={model.editing}
+          onClose={() => send(Message.EditClosed())}
+          onSaved={() => send(Message.EditSaved())}
         />
-      ) : null}
-      {deletionControlsEnabled && deletingOrganization ? (
-        <DeleteOrganizationDialog
-          labels={m}
-          organization={deletingOrganization}
-          baseUrl={baseUrl}
-          onClose={() => setDeletingOrganization(null)}
-          onDeleted={() => {
-            setDeletingOrganization(null);
-            setTableRequest((current) => ({
-              ...current,
-              refreshKey: current.refreshKey + 1,
-            }));
-          }}
-        />
-      ) : null}
+      )}
+      {model.deleting && (
+        <AlertDialog
+          open
+          onOpenChange={(open) => !open && send(Message.DeleteClosed())}
+        >
+          <AlertDialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+            <AlertDialogHeader>
+              <AlertDialogTitle>{m.organization_delete_title}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {organizationDeleteDescription(model.deleting, m)}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            {model.deleting.projects?.length ? (
+              <section className="space-y-2">
+                <h3 className="text-muted-foreground text-xs font-medium">
+                  {m.admin_column_projects}{" "}
+                  <span className="ml-1 tabular-nums">
+                    {model.deleting.projects.length}
+                  </span>
+                </h3>
+                <ProjectCardList projects={model.deleting.projects} />
+              </section>
+            ) : null}
+            {model.deleteError !== undefined && (
+              <ErrorMessage
+                text={model.deleteError || m.organization_delete_error}
+              />
+            )}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={model.deletePending}>
+                {m.organization_delete_cancel}
+              </AlertDialogCancel>
+              <AlertDialogAction
+                disabled={model.deletePending}
+                onClick={(event) => {
+                  event.preventDefault();
+                  send(Message.DeleteConfirmed());
+                }}
+              >
+                {m.organization_delete_confirm}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
     </div>
   );
-}
+};
 
 const organizationColumns = (
   m: AdminOrganizationsMessages,
   locale: KrakstackAuthLocale,
   baseUrl: string | undefined,
-  impersonate: (input: { userId: string; organizationId: string }) => void,
-  impersonateAsOrganization: (input: {
-    actorUserId: string;
-    organizationId: string;
-    targetUserId: string;
-  }) => void,
-  actorUserId: string | null,
+  requestMemberAction: (
+    input: Omit<
+      Extract<typeof Message.Type, { _tag: "MemberActionRequested" }>,
+      "_tag"
+    >,
+  ) => void,
+  actorUserId: string | undefined,
   isImpersonating: boolean,
 ): DataTableColDef<AdminOrganization>[] => [
   {
@@ -453,7 +248,6 @@ const organizationColumns = (
     headerName: m.admin_column_organization,
     cellRenderer: ({ data }) => {
       const display = organizationDisplay(data, locale, baseUrl);
-
       return (
         <AppBrand
           label={display.name}
@@ -473,12 +267,7 @@ const organizationColumns = (
     typeOptions: {
       emptyLabel: "0",
       display: "icon",
-      getItems: (row) =>
-        (row.memberPreviews ?? []).map((member) => ({
-          value: member.id,
-          label: `${memberRoleLabel(member.role, m)} — ${member.name}`,
-          imageSrc: assetUrl(member.image, baseUrl),
-        })),
+      getItems: (row) => memberItems(row, m, baseUrl),
       getTotalCount: (row) => row.memberCount ?? 0,
       actionsLabel: m.admin_column_members,
       itemActions: [
@@ -488,7 +277,11 @@ const organizationColumns = (
           disabled: () => isImpersonating,
           onClick: ({ item, row }) => {
             if (item.value)
-              impersonate({ userId: item.value, organizationId: row.id });
+              requestMemberAction({
+                action: "impersonate",
+                memberId: item.value,
+                organizationId: row.id,
+              });
           },
         },
         {
@@ -496,13 +289,12 @@ const organizationColumns = (
           icon: <Building2 className="size-4" />,
           disabled: () => isImpersonating || !actorUserId,
           onClick: ({ item, row }) => {
-            if (item.value && actorUserId) {
-              impersonateAsOrganization({
-                actorUserId,
+            if (item.value)
+              requestMemberAction({
+                action: "impersonate-as-organization",
+                memberId: item.value,
                 organizationId: row.id,
-                targetUserId: item.value,
               });
-            }
           },
         },
       ],
@@ -511,18 +303,10 @@ const organizationColumns = (
   {
     field: "userId",
     headerName: m.organization_type,
-    filterOptions: [
-      { value: "personal", label: m.organization_type_personal },
-      { value: "standard", label: m.organization_type_standard },
-    ],
-    filterValueGetter: ({ data }) => (data.userId ? "personal" : "standard"),
-    cellRenderer: ({ data }) => (
-      <Badge variant={data.userId ? "secondary" : "outline"}>
-        {data.userId
-          ? m.organization_type_personal
-          : m.organization_type_standard}
-      </Badge>
-    ),
+    filterOptions: organizationTypeOptions(m),
+    filterValueGetter: ({ data }) => organizationType(data),
+    cellRenderer: ({ data }) =>
+      data.userId ? m.organization_type_personal : m.organization_type_standard,
   },
   {
     field: "projects",
@@ -553,7 +337,7 @@ const organizationColumns = (
     type: "date",
     cellRenderer: ({ data }) => (
       <span className="text-muted-foreground text-sm">
-        {new Date(data.createdAt).toLocaleDateString()}
+        {new Date(data.createdAt).toLocaleDateString(locale)}
       </span>
     ),
   },
@@ -566,84 +350,3 @@ const initials = (name: string) =>
     .map((part) => part[0])
     .join("")
     .toUpperCase();
-
-function DeleteOrganizationDialog({
-  baseUrl,
-  labels: m,
-  organization,
-  onClose,
-  onDeleted,
-}: {
-  baseUrl?: string | undefined;
-  labels: AdminOrganizationsMessages;
-  organization: AdminOrganization;
-  onClose: () => void;
-  onDeleted: () => void;
-}) {
-  const [deleteOrganizationAtom] = useState(() =>
-    authClientApi(baseUrl).runtime.fn((id: string) =>
-      Effect.flatMap(authHttpClient(baseUrl), (http) =>
-        http.admin.deleteOrganization({ params: { id } }),
-      ),
-    ),
-  );
-  const deleteOrganization = useAtomSet(deleteOrganizationAtom);
-  const result = useAtomValue(deleteOrganizationAtom);
-  useAtomSubscribe(deleteOrganizationAtom, (current) => {
-    if (AsyncResult.isSuccess(current)) onDeleted();
-  });
-  const error = AsyncResult.isFailure(result)
-    ? Cause.squash(result.cause)
-    : undefined;
-  const isPending = !AsyncResult.isInitial(result) && result.waiting;
-
-  return (
-    <AlertDialog open onOpenChange={(open) => !open && onClose()}>
-      <AlertDialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
-        <AlertDialogHeader>
-          <AlertDialogTitle>{m.organization_delete_title}</AlertDialogTitle>
-          <AlertDialogDescription>
-            {m.organization_delete_description.replace(
-              "{name}",
-              organization.name,
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        {organization.projects?.length ? (
-          <section className="space-y-2">
-            <h3 className="text-muted-foreground text-xs font-medium">
-              {m.admin_column_projects}{" "}
-              <span className="ml-1 tabular-nums">
-                {organization.projects.length}
-              </span>
-            </h3>
-            <ProjectCardList projects={organization.projects} />
-          </section>
-        ) : null}
-        {error ? (
-          <ErrorMessage
-            text={
-              error instanceof Error
-                ? error.message
-                : m.organization_delete_error
-            }
-          />
-        ) : null}
-        <AlertDialogFooter>
-          <AlertDialogCancel disabled={isPending}>
-            {m.organization_delete_cancel}
-          </AlertDialogCancel>
-          <AlertDialogAction
-            disabled={isPending}
-            onClick={(event) => {
-              event.preventDefault();
-              deleteOrganization(organization.id);
-            }}
-          >
-            {m.organization_delete_confirm}
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
-}

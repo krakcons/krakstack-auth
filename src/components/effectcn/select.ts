@@ -58,7 +58,11 @@ export const SelectIcon = <Msg>(h: Html.H<Msg>, select: SelectParts) =>
   );
 
 export const SelectPositioner = <Msg>(h: Html.H<Msg>, select: SelectParts) =>
-  select.positioner(h.div.class("outline-none data-[side=none]:my-2.5"));
+  select.positioner(
+    h.div.class(
+      "overflow-visible border-0 bg-transparent p-0 outline-none data-[side=none]:my-2.5",
+    ),
+  );
 
 export const SelectPopup = <Msg>(
   h: Html.H<Msg>,

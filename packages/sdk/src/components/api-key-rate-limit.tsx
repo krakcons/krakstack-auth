@@ -1,6 +1,8 @@
 import type { AuthApiKey as ApiKey } from "../auth/schema.js";
 
 import { Badge } from "@/components/ui/badge";
+import { apiKeyUsagePercent, formatApiKeyWindow } from "./api-key.js";
+export { apiKeyUsagePercent } from "./api-key.js";
 
 type ApiKeyRateLimitMessages = {
   disabled: string;
@@ -17,27 +19,6 @@ type ApiKeyRateLimitValue = Pick<
   ApiKey,
   "rateLimitEnabled" | "rateLimitMax" | "rateLimitTimeWindow" | "requestCount"
 >;
-
-export const apiKeyUsagePercent = (keyData: ApiKeyRateLimitValue) => {
-  if (!keyData.rateLimitMax) return 0;
-  return Math.min(
-    100,
-    Math.round((keyData.requestCount / keyData.rateLimitMax) * 100),
-  );
-};
-
-const formatWindow = (
-  value: number | null,
-  messages: ApiKeyRateLimitMessages,
-) => {
-  if (!value) return messages.none;
-
-  const seconds = Math.round(value / 1000);
-  if (seconds % 86400 === 0) return messages.windowDays(seconds / 86400);
-  if (seconds % 3600 === 0) return messages.windowHours(seconds / 3600);
-  if (seconds % 60 === 0) return messages.windowMinutes(seconds / 60);
-  return messages.windowSeconds(seconds);
-};
 
 export const ApiKeyRateLimit = ({
   keyData,
@@ -82,7 +63,7 @@ export const ApiKeyRateLimit = ({
         />
       </div>
       <p className="text-muted-foreground text-xs">
-        {formatWindow(keyData.rateLimitTimeWindow, messages)}
+        {formatApiKeyWindow(keyData.rateLimitTimeWindow, messages)}
       </p>
     </div>
   );

@@ -1,3 +1,10 @@
 @import "@krak-stack/registry/tailwind.css";
 
 @source "./dist";
+
+@layer base {
+  /* Only the inner popup should paint, not the browser's top-layer wrapper. */
+  div[popover="manual"][role="presentation"][data-side] {
+    @apply overflow-visible border-0 bg-transparent p-0;
+  }
+}

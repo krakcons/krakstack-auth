@@ -1,403 +1,197 @@
-import {
-  useAtomRefresh,
-  useAtomSet,
-  useAtomSuspense,
-} from "@effect/atom-react";
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
+import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Cause, Effect, Schema } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { Component, View } from "effect/ui";
 import { Check, Loader2 } from "lucide-react";
-import { type ReactNode, useState } from "react";
-
+import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-
-import { notifyAuthSessionChange } from "../auth-provider/events.js";
-import { useRefreshOnAuthChange } from "../use-refresh-on-auth-change.js";
-import { authClientApi, authHttpClient } from "../auth-client-api.js";
-import { OrganizationAccessRequired } from "../organization-access-required/react.js";
-import {
-  resolveMemberRequiredMessages as labels,
-  interpolate,
-  type MemberRequiredMessages,
-} from "./messages.js";
 import {
   runRefreshAuthSession,
-  type KrakstackAuthLocale,
   useAuth,
   useSession,
 } from "../auth-provider/react.js";
-import { AuthForbidden } from "../../auth/schema.js";
-import type { OrganizationEmail } from "../../schema.js";
+import { resolveKrakstackAuthLocale } from "../auth-provider/index.js";
+import { useInvitationExpirationClock } from "../invitation-expiration.js";
+import { OrganizationAccessRequired } from "../organization-access-required/react.js";
+import { useRefreshOnAuthChange } from "../use-refresh-on-auth-change.js";
+import { memberRequiredClasses as classes } from "./classes.js";
 import {
-  isInvitationExpired,
-  useInvitationExpirationClock,
-} from "../invitation-expiration.js";
+  AcceptMemberInvitation,
+  currentMemberResult,
+  fetchMemberAccess,
+  makeMemberAccessScope,
+  memberAccessDetails,
+  memberInvitationExpired,
+  memberInvitationStatus,
+  memberRequiredBehaviours,
+  MemberRequiredMessage,
+  memberRequiredOptions,
+  RefreshMemberAccess,
+  SwitchMemberAccount,
+} from "./index.js";
+import { interpolate, resolveMemberRequiredMessages } from "./messages.js";
+import { MemberAccessScope, type MemberRequiredSharedProps } from "./schema.js";
 
 export type { MemberRequiredMessages } from "./messages.js";
-
-export type MemberRequiredProps = {
-  organizationId: string;
-  contactEmail?: string | undefined;
-  signInHref?: string | undefined;
+export type MemberRequiredProps = MemberRequiredSharedProps & {
   children?: ReactNode;
-  messages?: MemberRequiredMessages | undefined;
 };
 
-type Invitation = {
-  id: string;
-  status: string;
-  expiresAt: Date | string;
-  organizationId: string;
-  organization?: { name?: string | null } | null;
-  organizationName?: string | null | undefined;
-};
-type FullOrganization = {
-  id: string;
-  name: string;
-  slug: string;
-  displayName: string;
-  contactEmail?: string | null;
-  emails?: ReadonlyArray<OrganizationEmail> | undefined;
-  logo: string | null;
-  icon: string | null;
-};
-
-const invitationMatches = (invitation: Invitation, organizationId: string) =>
-  invitation.status === "pending" &&
-  invitation.organizationId === organizationId;
-
-const organizationContactEmail = (
-  organization: FullOrganization | null,
-  fallback: string | undefined,
-) =>
-  organization?.contactEmail ??
-  organization?.emails?.[0]?.email ??
-  fallback ??
-  null;
-
-const organizationDisplayName = (
-  invitation: Invitation | null,
-  organization: FullOrganization | null,
-  fallback: string,
-) =>
-  organization?.displayName ??
-  organization?.name ??
-  invitation?.organization?.name ??
-  invitation?.organizationName ??
-  fallback;
-
-type AccessResult =
-  | { allowed: true }
-  | {
-      allowed: false;
-      invitation: Invitation | null;
-      organization: FullOrganization | null;
-    };
-
-const acceptInvitationAtom = Atom.family((baseUrl?: string) =>
-  authClientApi(baseUrl).runtime.fn(
-    ({
-      invitationId,
-      organizationId,
-      onFailure,
-      onSuccess,
-    }: {
-      invitationId: string;
-      organizationId: string;
-      onFailure: (cause: unknown) => void;
-      onSuccess: () => void;
-    }) =>
-      Effect.gen(function* () {
-        const client = yield* authHttpClient(baseUrl);
-        yield* client.auth.organizationAcceptInvitation({
-          payload: { invitationId },
-        });
-        yield* client.auth
-          .organizationSetActive({ payload: { organizationId } })
-          .pipe(Effect.catchCause(() => Effect.void));
-        yield* runRefreshAuthSession(baseUrl);
-      }).pipe(
-        Effect.match({
-          onFailure,
-          onSuccess,
-        }),
-      ),
+const accessKeySchema = Schema.fromJsonString(MemberAccessScope);
+const accessAtom = Atom.family((key: string) =>
+  Atom.optimistic(
+    Atom.make(fetchMemberAccess(Schema.decodeSync(accessKeySchema)(key))),
   ),
 );
-
-const organizationProfileAtom = Atom.family((baseUrl?: string) =>
-  Atom.family((key: string) => {
-    const ProfileKey = Schema.fromJsonString(
-      Schema.Struct({
-        locale: Schema.optional(Schema.Literals(["en", "fr"])),
-        organizationId: Schema.String,
-      }),
-    );
-    const { locale, organizationId } = Schema.decodeSync(ProfileKey)(key);
-    const query = locale ? { organizationId, locale } : { organizationId };
-
-    return authClientApi(baseUrl).query(
-      "authExtra",
-      "getOrganizationPublicProfile",
-      {
-        query,
-        timeToLive: "5 minutes",
-        serializationKey: `member-organization-profile:${key}`,
-      },
-    );
-  }),
-);
-
-const invitationsAtom = Atom.family((baseUrl?: string) =>
-  Atom.family((accessKey: string) =>
-    authClientApi(baseUrl).query("auth", "organizationListUserInvitations", {
-      query: {},
-      serializationKey: `member-invitations:${accessKey}`,
-    }),
-  ),
-);
-
-const accessAtom = Atom.family((baseUrl?: string) =>
-  Atom.family((key: string) => {
-    const AccessKey = Schema.fromJsonString(
-      Schema.Struct({
-        baseUrl: Schema.optional(Schema.String),
-        locale: Schema.optional(Schema.Literals(["en", "fr"])),
-        organizationId: Schema.String,
-        userId: Schema.optional(Schema.String),
-      }),
-    );
-    const { locale, organizationId } = Schema.decodeSync(AccessKey)(key);
-
-    return Atom.optimistic(
-      Atom.keepAlive(
-        authClientApi(baseUrl).runtime.atom((get) =>
-          Effect.gen(function* () {
-            const client = yield* authHttpClient(baseUrl);
-            const allowed = yield* client.auth
-              .organizationSetActive({ payload: { organizationId } })
-              .pipe(
-                Effect.as(true),
-                Effect.catchIf(
-                  (error) => error instanceof AuthForbidden,
-                  () => Effect.succeed(false),
-                ),
-              );
-
-            if (allowed) {
-              yield* Effect.sync(notifyAuthSessionChange);
-              return { allowed: true } satisfies AccessResult;
-            }
-
-            const profileKey = JSON.stringify({ locale, organizationId });
-            const { organization, invitations } = yield* Effect.all(
-              {
-                organization: get
-                  .result(organizationProfileAtom(baseUrl)(profileKey), {
-                    suspendOnWaiting: true,
-                  })
-                  .pipe(
-                    Effect.matchCause({
-                      onFailure: () => null,
-                      onSuccess: (value) => value,
-                    }),
-                  ),
-                invitations: get.result(invitationsAtom(baseUrl)(key), {
-                  suspendOnWaiting: true,
-                }),
-              },
-              { concurrency: "unbounded" },
-            );
-
-            return {
-              allowed: false,
-              organization,
-              invitation:
-                invitations.find((item) =>
-                  invitationMatches(item, organizationId),
-                ) ?? null,
-            } satisfies AccessResult;
-          }),
-        ),
+const MemberModel = Component.define(memberRequiredOptions)
+  .make({ ...memberRequiredBehaviours, view: () => View.text("") })
+  .pipe(
+    Component.provide([
+      AcceptMemberInvitation.layer(
+        Effect.succeed(({ baseUrl }) => runRefreshAuthSession(baseUrl)),
       ),
-    );
-  }),
+      RefreshMemberAccess.live,
+      SwitchMemberAccount.live,
+    ]),
+  );
+
+const Loading = ({ label }: { label: string }) => (
+  <span role="status" aria-label={label}>
+    <Loader2 className="size-5 animate-spin" aria-hidden="true" />
+  </span>
 );
 
-const accessAtomKey = ({
-  baseUrl,
-  locale,
-  organizationId,
-  userId,
-}: {
-  baseUrl?: string | undefined;
-  locale?: KrakstackAuthLocale | undefined;
-  organizationId: string;
-  userId?: string | undefined;
-}) =>
-  JSON.stringify({
-    baseUrl,
-    locale,
-    organizationId,
-    userId,
-  });
-
-export function MemberRequired({
-  organizationId,
-  contactEmail,
-  children,
-  messages,
-  signInHref,
-}: MemberRequiredProps) {
+export const MemberRequired = ({ children, ...props }: MemberRequiredProps) => {
   const auth = useAuth();
-  const baseUrl = auth?.baseUrl;
-  const locale = auth?.locale;
-  const sessionResult = useSession();
-  if (AsyncResult.isInitial(sessionResult)) {
-    return <Loader2 className="size-5 animate-spin" aria-hidden="true" />;
-  }
-  if (AsyncResult.isFailure(sessionResult))
-    throw Cause.squash(sessionResult.cause);
-  const session = sessionResult.value;
-  const userId = session?.user.id;
-  const currentAccessKey = accessAtomKey({
-    baseUrl,
+  const locale = resolveKrakstackAuthLocale(useKrakstackLocale(auth?.locale));
+  const result = useSession();
+  const copy = resolveMemberRequiredMessages(locale, props.messages);
+  if (AsyncResult.isFailure(result)) throw Cause.squash(result.cause);
+  if (!AsyncResult.isSuccess(result))
+    return <Loading label={copy.member_required_loading} />;
+  const scope = makeMemberAccessScope(
+    props.organizationId,
+    result.value,
+    auth?.baseUrl,
     locale,
-    organizationId,
-    userId,
-  });
-  return (
-    <MemberRequiredGate
-      accessKey={currentAccessKey}
-      baseUrl={baseUrl}
-      contactEmail={contactEmail}
-      locale={locale}
-      messages={messages}
-      organizationId={organizationId}
-      signInHref={signInHref}
+  );
+  return scope ? (
+    <MemberGate
+      key={Schema.encodeSync(accessKeySchema)(scope)}
+      props={props}
+      scope={scope}
+      sessionWaiting={result.waiting}
     >
       {children}
-    </MemberRequiredGate>
-  );
-}
-
-function MemberRequiredGate({
-  accessKey,
-  baseUrl,
-  contactEmail,
-  children,
-  locale,
-  messages,
-  organizationId,
-  signInHref,
-}: {
-  accessKey: string;
-  baseUrl?: string | undefined;
-  contactEmail?: string | undefined;
-  children?: ReactNode;
-  locale?: KrakstackAuthLocale | undefined;
-  messages?: MemberRequiredMessages | undefined;
-  organizationId: string;
-  signInHref?: string | undefined;
-}) {
-  const m = labels(locale, messages);
-  const queryAtom = accessAtom(baseUrl)(accessKey);
-  const refreshInvitations = useAtomRefresh(
-    invitationsAtom(baseUrl)(accessKey),
-  );
-  const refreshAccess = useAtomRefresh(queryAtom);
-  useRefreshOnAuthChange(() => {
-    refreshInvitations();
-    refreshAccess();
-  });
-  const accessResult = useAtomSuspense(queryAtom, {
-    suspendOnWaiting: false,
-  });
-  const acceptInvitationMutation = useAtomSet(acceptInvitationAtom(baseUrl));
-  const [accepting, setAccepting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const access = accessResult.value;
-  const invitationNow = useInvitationExpirationClock(
-    access.allowed || !access.invitation ? [] : [access.invitation],
-  );
-
-  if (access.allowed) return <>{children}</>;
-
-  const { invitation, organization } = access;
-  const invitationExpired = invitation
-    ? isInvitationExpired(invitation, invitationNow)
-    : false;
-
-  const displayName = organizationDisplayName(
-    invitation,
-    organization,
-    organizationId,
-  );
-  const resolvedContactEmail = organizationContactEmail(
-    organization,
-    contactEmail,
-  );
-
-  const acceptInvitation = () => {
-    if (!invitation || isInvitationExpired(invitation)) return;
-    setAccepting(true);
-    setError(null);
-
-    acceptInvitationMutation({
-      invitationId: invitation.id,
-      organizationId: invitation.organizationId,
-      onFailure: (cause) => {
-        setAccepting(false);
-        setError(
-          cause instanceof Error && cause.message
-            ? cause.message
-            : m.member_required_accept_error,
-        );
-      },
-      onSuccess: () => {
-        setAccepting(false);
-      },
-    });
-  };
-
-  return (
-    <main className="relative grid min-h-screen place-items-center px-6 py-10">
+    </MemberGate>
+  ) : result.waiting ? (
+    <Loading label={copy.member_required_loading} />
+  ) : (
+    <main className={classes.root}>
       <OrganizationAccessRequired
-        organizationName={displayName}
-        contactEmail={resolvedContactEmail ?? undefined}
-        messages={messages}
-        signInHref={signInHref}
+        organizationName={props.organizationId}
+        contactEmail={props.contactEmail}
+        messages={props.messages}
+        signInHref={props.signInHref}
+      />
+    </main>
+  );
+};
+
+const MemberGate = ({
+  props,
+  scope,
+  sessionWaiting,
+  children,
+}: {
+  props: MemberRequiredSharedProps;
+  scope: MemberAccessScope;
+  sessionWaiting: boolean;
+  children: ReactNode;
+}) => {
+  const atom = accessAtom(Schema.encodeSync(accessKeySchema)(scope));
+  const result = useAtomValue(atom);
+  const refresh = useAtomRefresh(atom);
+  useRefreshOnAuthChange(refresh);
+  const { model, send } = useModel(MemberModel, props);
+  const settled = currentMemberResult(result);
+  const denied = settled && !settled.allowed ? settled : undefined;
+  const invitation = denied?.invitation;
+  useInvitationExpirationClock(invitation ? [invitation] : []);
+  const m = resolveMemberRequiredMessages(scope.locale, props.messages);
+  if (AsyncResult.isFailure(result)) throw Cause.squash(result.cause);
+  // A background refresh must not unmount an already authorized subtree.
+  // The keyed gate and atom cannot reuse the grant for another session or org.
+  if (AsyncResult.isSuccess(result) && result.value.allowed) {
+    return <>{children}</>;
+  }
+  if (sessionWaiting || !denied)
+    return <Loading label={m.member_required_loading} />;
+
+  const details = memberAccessDetails(
+    denied,
+    props.organizationId,
+    props.contactEmail,
+  );
+  const expired = invitation && memberInvitationExpired(invitation);
+  const { accepting, error } = memberInvitationStatus(model, scope);
+  return (
+    <main className={classes.root}>
+      <OrganizationAccessRequired
+        organizationName={details.displayName}
+        contactEmail={details.contactEmail}
+        messages={props.messages}
+        signInHref={props.signInHref}
         actions={
-          invitation && !invitationExpired ? (
-            <Button onClick={acceptInvitation} disabled={accepting}>
+          invitation &&
+          !expired && (
+            <Button
+              type="button"
+              disabled={accepting}
+              onClick={() =>
+                send(
+                  MemberRequiredMessage.AcceptPressed({
+                    scope,
+                    invitationId: invitation.id,
+                    expiresAt: invitation.expiresAt,
+                  }),
+                )
+              }
+            >
               {accepting ? (
-                <Loader2 className="animate-spin" data-icon="inline-start" />
+                <Loader2
+                  className="animate-spin"
+                  data-icon="inline-start"
+                  aria-hidden="true"
+                />
               ) : (
-                <Check data-icon="inline-start" />
+                <Check data-icon="inline-start" aria-hidden="true" />
               )}
               {accepting
                 ? m.member_required_accepting_invite
                 : m.member_required_accept_invite}
             </Button>
-          ) : null
+          )
         }
       >
         {invitation && (
-          <p className="text-muted-foreground text-sm">
+          <p className={classes.notice}>
             {interpolate(
-              invitationExpired
+              expired
                 ? m.member_required_invite_expired
                 : m.member_required_invite_found,
-              { organization: displayName },
+              { organization: details.displayName },
             )}
           </p>
         )}
-        {error && (
-          <p role="alert" className="text-destructive text-sm">
-            {error}
+        {error !== undefined && (
+          <p role="alert" className={classes.error}>
+            {error || m.member_required_accept_error}
           </p>
         )}
       </OrganizationAccessRequired>
     </main>
   );
-}
+};

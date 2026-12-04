@@ -47,7 +47,7 @@ export const previewOrganization = (locale: Locale) => ({
   logo: null,
   metadata: null,
   parentId: null,
-  memberCount: 1,
+  memberCount: 2,
 });
 
 const mockAuth = (
@@ -87,6 +87,20 @@ const mockAuth = (
             createdAt: date,
             user,
           },
+          {
+            id: "demo-colleague",
+            organizationId: organization.id,
+            userId: "demo-jane-doe",
+            createdAt: date,
+            role: "member",
+            user: {
+              ...user,
+              id: "demo-jane-doe",
+              name: "Jane Doe",
+              email: "jane.doe@example.invalid",
+              role: "user",
+            },
+          },
         ],
       };
       const page = (data: ReadonlyArray<unknown>) => ({
@@ -120,12 +134,19 @@ const mockAuth = (
         case "POST /api/auth/organization/set-active":
           return Response.json(organization);
         case "GET /api/auth/organization/list-members":
-          return Response.json({ members: fullOrganization.members, total: 1 });
+          return Response.json({
+            members: fullOrganization.members,
+            total: fullOrganization.members.length,
+          });
         case "GET /api/auth/associated-projects":
         case "GET /api/auth/organization/list-user-invitations":
         case "GET /api/auth/organization/list-invitations":
         case "GET /api/auth/list-accounts":
           return Response.json([]);
+        case "GET /api/auth/api-key/list":
+          return Response.json({ apiKeys: [], total: 0 });
+        case "GET /api/auth/organization/sso":
+          return Response.json(null);
         case "GET /api/auth/admin/organizations":
           return Response.json(page([organization]));
         case "GET /api/auth/admin/users":
@@ -175,6 +196,20 @@ type SandboxProps = AuthPreviewProps & {
   children: ReactNode;
 };
 
+export const registerAuthPreview = (
+  locale: Locale,
+  signedIn = false,
+  allowSignOut = false,
+  google = false,
+) => {
+  const baseUrl = fixtureBaseUrl(locale, signedIn, allowSignOut, google);
+  registerAuthFixtureTransport(
+    baseUrl,
+    mockAuth(locale, signedIn, allowSignOut, google),
+  );
+  return baseUrl;
+};
+
 export const AuthPreview = (props: SandboxProps) => (
   <ClientOnly
     fallback={
@@ -197,11 +232,7 @@ const AuthPreviewSandbox = ({
 }: SandboxProps) => {
   const [registry] = useState(() => AtomRegistry.make());
   const [router] = useState(() => {
-    const url = fixtureBaseUrl(locale, signedIn, allowSignOut, google);
-    registerAuthFixtureTransport(
-      url,
-      mockAuth(locale, signedIn, allowSignOut, google),
-    );
+    const url = registerAuthPreview(locale, signedIn, allowSignOut, google);
     const root = createRootRoute({
       component: () => (
         <AuthProviderView

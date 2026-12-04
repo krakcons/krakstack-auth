@@ -1,4 +1,6 @@
 import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
+import type { ComponentPlatform } from "@krak-stack/registry/docs/component-example";
+import { useState } from "react";
 
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
@@ -13,6 +15,10 @@ import {
   type DocsLocale,
 } from "@krak-stack/registry/docs";
 import { getDocsPages, makeAuthDocs } from "@/lib/docs";
+import {
+  getDocsPlatformPreference,
+  storeDocsPlatformPreference,
+} from "@/lib/docs-platform-preference";
 import { getLocale, setLocale } from "@/paraglide/runtime";
 
 const docsLocale = (): DocsLocale => (getLocale() === "fr" ? "fr" : "en");
@@ -30,8 +36,15 @@ export const Route = createFileRoute("/docs/{-$slug}")({
       throw redirect({ to: resolution.page.path, statusCode: 301 });
     }
 
-    return { pages, resolution };
+    const example = getAuthComponentExample(resolution.page.sourceFile);
+    const platform =
+      example?.html && example.htmlUsage
+        ? getDocsPlatformPreference()
+        : undefined;
+    return { pages, resolution, platform };
   },
+  headers: ({ loaderData }) =>
+    loaderData?.platform ? { "Cache-Control": "private, no-store" } : undefined,
   head: ({ loaderData }) => {
     const locale = loaderData?.resolution.page.locale ?? docsLocale();
     const docs = loaderData ? makeAuthDocs(loaderData.pages) : docsShell;
@@ -46,7 +59,12 @@ export const Route = createFileRoute("/docs/{-$slug}")({
 });
 
 function DocsRoutePage() {
-  const { pages, resolution } = Route.useLoaderData();
+  const { pages, resolution, platform } = Route.useLoaderData();
+  const [selectedPlatform, setSelectedPlatform] = useState<ComponentPlatform>();
+  const selectPlatform = (next: ComponentPlatform) => {
+    setSelectedPlatform(next);
+    storeDocsPlatformPreference(next);
+  };
   const docs = makeAuthDocs(pages);
   const { page } = resolution;
   const example = getAuthComponentExample(page.sourceFile);
@@ -73,6 +91,8 @@ function DocsRoutePage() {
           key={page.slug}
           locale={page.locale === "fr" ? "fr" : "en"}
           example={example}
+          platform={selectedPlatform ?? platform ?? "react"}
+          onPlatformChange={selectPlatform}
         />
       ) : (
         <DocsPage docs={docs} resolution={resolution} />

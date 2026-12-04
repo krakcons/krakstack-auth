@@ -2,6 +2,11 @@ export const previewEmail = "john.doe@example.invalid";
 export const previewSwitchEmail = "jane.doe@example.invalid";
 export const previewOrganizationId = "demo-studio";
 
+export const previewApiKeyPermissions = {
+  "demo-studio": ["projects:read", "projects:write", "reports:read"],
+  "demo-support": ["tickets:read", "tickets:reply"],
+} as const;
+
 export const previewSession = (locale: "en" | "fr") => ({
   user: {
     id: "demo-john-doe",

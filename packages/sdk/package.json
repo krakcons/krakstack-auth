@@ -82,6 +82,7 @@
     "@better-auth/core": "1.7.6",
     "@effect/atom-react": "^4.2.0",
     "@lucas-barake/effect-form-react": "1.1.0",
+    "qrcode-generator": "^2.0.4",
     "react-qr-code": "^2.2.0"
   },
   "devDependencies": {

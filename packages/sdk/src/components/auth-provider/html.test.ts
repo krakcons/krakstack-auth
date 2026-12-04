@@ -15,6 +15,7 @@ import {
   AuthProviderMessage,
   AuthProviderState,
   KrakstackAuthProvider,
+  KrakstackAuthRequired,
 } from "./html.js";
 import {
   GetAuthProjectConfig,
@@ -44,6 +45,51 @@ it.effect("treats an unauthorized session response as signed out", () =>
 );
 
 const Refresh = UiSchema.TaggedEnum({ Pressed: {} });
+
+const RequiredPage = Html.component({
+  name: "AuthRequiredTestPage",
+  model: Schema.Null,
+  message: Schema.Never,
+}).make({
+  init: () => null,
+  update: () => null,
+  view: (h) =>
+    KrakstackAuthProvider(h, {
+      props: { enabled: true, projectId: "demo" },
+      view: () =>
+        KrakstackAuthRequired(h, {
+          props: {},
+          slots: {
+            content: h.p.attr("role", "status").children("Route content"),
+            fallback: h.p.attr("role", "status").children("Loading project"),
+          },
+        }),
+    }),
+});
+
+it.effect("waits for project config without requiring sign-in", () =>
+  Effect.gen(function* () {
+    const pendingConfig = yield* Deferred.make<null>();
+    const page = RequiredPage.pipe(
+      Component.provide([
+        ...authProviderLayers.filter(
+          (layer) =>
+            layer !== GetAuthSession.live &&
+            layer !== GetAuthProjectConfig.live,
+        ),
+        GetAuthSession.toLayer(() => Effect.succeed(Redacted.make(null))),
+        GetAuthProjectConfig.toLayer(() => Deferred.await(pendingConfig)),
+      ]),
+    );
+    const play = yield* HtmlPlay.make(page);
+    yield* play
+      .expect(HtmlLocator.role("status"))
+      .toHaveText("Loading project");
+    yield* Deferred.succeed(pendingConfig, null);
+    yield* play.expect(HtmlLocator.role("status")).toHaveText("Route content");
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+);
+
 const Consumer = Html.component({
   name: "AuthProviderTestConsumer",
   model: Schema.Null,

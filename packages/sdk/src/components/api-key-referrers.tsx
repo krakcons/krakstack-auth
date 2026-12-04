@@ -1,26 +1,7 @@
-import { Option, Schema } from "effect";
-
+import type { Schema } from "effect";
 import { Badge } from "@/components/ui/badge";
-
-const Metadata = Schema.Record(Schema.String, Schema.Unknown);
-const MetadataJson = Schema.fromJsonString(Metadata);
-const MetadataInput = Schema.Union([Metadata, MetadataJson]);
-const Referrers = Schema.Array(Schema.String);
-
-const apiKeyMetadata = (
-  metadata: typeof Schema.Unknown.Type,
-): typeof Metadata.Type => {
-  const decodedMetadata = Schema.decodeUnknownOption(MetadataInput)(metadata);
-  return Option.getOrElse(decodedMetadata, () => ({}));
-};
-
-export const apiKeyReferrers = (metadata: typeof Schema.Unknown.Type) =>
-  Option.getOrElse(
-    Schema.decodeUnknownOption(Referrers)(
-      apiKeyMetadata(metadata).allowedOrigins,
-    ),
-    () => [],
-  );
+import { apiKeyMetadata, apiKeyReferrers } from "./api-key.js";
+export { apiKeyReferrers } from "./api-key.js";
 
 export const withApiKeyReferrers = (
   metadata: typeof Schema.Unknown.Type,

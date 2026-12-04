@@ -6,16 +6,67 @@ import {
   UserContactPhonesForm,
   UserContactSocialsForm,
   UserContactWebsitesForm,
+} from "./schema.js";
+import { previewSession } from "../auth-preview-data.fixture.js";
+import {
+  getUserButtonDialog,
+  userButtonCapabilities,
+  userButtonMenuGroups,
   userContactEmailDefaults,
   userMetadataFromForm,
-} from "./view.js";
+} from "./index.js";
+
+describe("user button policy", () => {
+  it("offers admin settings only outside organization impersonation", () => {
+    const session = previewSession("en");
+    expect(userButtonMenuGroups(userButtonCapabilities(session, true)).flat()).toEqual([
+      "account",
+      "security",
+      "apiKeys",
+      "deleteAccount",
+      "adminUsers",
+      "adminOrganizations",
+      "signOut",
+    ]);
+    expect(
+      userButtonMenuGroups(
+        userButtonCapabilities(
+          {
+            ...session,
+            session: { ...session.session, impersonatedBy: "admin" },
+          },
+          true,
+        ),
+      ).flat(),
+    ).not.toContain("deleteAccount");
+    expect(
+      userButtonMenuGroups(
+        userButtonCapabilities(
+          {
+            ...session,
+            session: {
+              ...session.session,
+              impersonatedBy: "admin",
+              impersonatedByOrganizationId: "organization",
+            },
+          },
+          true,
+        ),
+      ).flat(),
+    ).toEqual(["stopImpersonating", "signOut"]);
+  });
+
+  it("distinguishes explicitly closed controlled dialogs from uncontrolled state", () => {
+    expect(getUserButtonDialog({}, "account")).toBe("account");
+    expect(getUserButtonDialog({ dialog: null }, "account")).toBeNull();
+    expect(getUserButtonDialog({ dialog: "security" }, "account")).toBe("security");
+  });
+});
 
 describe("userContactEmailDefaults", () => {
   it("keeps the primary sign-in email out of the editable contacts", () => {
     for (const metadata of [{}, { emails: [] }]) {
-      expect(userContactEmailDefaults(metadata, " ada@example.com ")).toEqual(
-        [],
-      );
+      expect(userContactEmailDefaults(metadata, " ada@example.com ")).toEqual([]);
     }
   });
 
@@ -26,9 +77,7 @@ describe("userContactEmailDefaults", () => {
         translations: [{ locale: "fr" as const, label: "Travail" }],
       },
     ];
-    expect(userContactEmailDefaults({ emails }, "ada@example.com")).toEqual(
-      emails,
-    );
+    expect(userContactEmailDefaults({ emails }, "ada@example.com")).toEqual(emails);
   });
 
   it("does not add a blank contact email", () => {
@@ -62,14 +111,10 @@ describe("userMetadataFromForm", () => {
       ]),
     ).toHaveLength(2);
     expect(
-      Schema.decodeSync(UserContactPhonesForm)([
-        { number: " ", extension: " ", translations: [] },
-      ]),
+      Schema.decodeSync(UserContactPhonesForm)([{ number: " ", extension: " ", translations: [] }]),
     ).toHaveLength(1);
     expect(
-      Schema.decodeSync(UserContactWebsitesForm)([
-        { url: " ", translations: [] },
-      ]),
+      Schema.decodeSync(UserContactWebsitesForm)([{ url: " ", translations: [] }]),
     ).toHaveLength(1);
     expect(
       Schema.decodeSync(UserContactSocialsForm)([

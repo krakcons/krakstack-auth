@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState, type ComponentType } from "react";
+import { lazy, Suspense, useMemo, type ComponentType } from "react";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import {
@@ -45,10 +45,10 @@ const reactPreviews = Object.fromEntries(
   ]),
 );
 const htmlPreviews = import.meta.glob<HtmlModule>(
-  "/packages/sdk/src/components/*/html.preview.ts",
+  "/packages/sdk/src/components/*/{html,*.html}.preview.ts",
 );
 const usage = import.meta.glob<string>(
-  "/packages/sdk/src/components/*/{react,*.react,html}.usage.{ts,tsx}",
+  "/packages/sdk/src/components/*/{react,*.react,html,*.html}.usage.{ts,tsx}",
   { eager: true, import: "default", query: "?raw" },
 );
 
@@ -76,12 +76,15 @@ export const AuthComponentDocsPage = ({
   resolution,
   locale,
   example,
+  platform,
+  onPlatformChange,
 }: PreviewProps & {
   docs: DocsCatalog;
   resolution: DocsResolution;
   example: NonNullable<ReturnType<typeof getAuthComponentExample>>;
+  platform: ComponentPlatform;
+  onPlatformChange: (platform: ComponentPlatform) => void;
 }) => {
-  const [platform, setPlatform] = useState<ComponentPlatform>("react");
   const { ReactPreview, reactUsage, html, htmlUsage } = example;
   const mount = useMemo(
     () =>
@@ -99,6 +102,7 @@ export const AuthComponentDocsPage = ({
           },
     [html, locale],
   );
+  const selectedPlatform = mount && htmlUsage ? platform : "react";
   const labels = {
     loading: m.component_docs_loading(),
     failed: m.component_docs_load_failed(),
@@ -115,8 +119,8 @@ export const AuthComponentDocsPage = ({
       labels={sectionLabels}
       example={
         <ComponentExample
-          platform={platform}
-          onPlatformChange={setPlatform}
+          platform={selectedPlatform}
+          onPlatformChange={onPlatformChange}
           labels={{
             platform: m.component_docs_platform(),
             preview: sectionLabels.preview,

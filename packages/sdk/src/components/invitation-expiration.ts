@@ -18,25 +18,28 @@ export const invitationDisplayStatus = (
   now = Date.now(),
 ) => (isInvitationExpired(invitation, now) ? "expired" : invitation.status);
 
+export const nextInvitationExpiration = (
+  invitations: readonly ExpiringInvitation[],
+  now: number,
+) =>
+  invitations.reduce<number | undefined>((next, invitation) => {
+    const expiresAt = expirationTime(invitation);
+    if (
+      invitation.status !== "pending" ||
+      !Number.isFinite(expiresAt) ||
+      expiresAt <= now
+    ) {
+      return next;
+    }
+
+    return next === undefined ? expiresAt : Math.min(next, expiresAt);
+  }, undefined);
+
 export const useInvitationExpirationClock = (
   invitations: readonly ExpiringInvitation[],
 ) => {
   const [now, setNow] = useState(Date.now);
-  const nextExpiration = invitations.reduce<number | undefined>(
-    (next, invitation) => {
-      const expiresAt = expirationTime(invitation);
-      if (
-        invitation.status !== "pending" ||
-        !Number.isFinite(expiresAt) ||
-        expiresAt <= now
-      ) {
-        return next;
-      }
-
-      return next === undefined ? expiresAt : Math.min(next, expiresAt);
-    },
-    undefined,
-  );
+  const nextExpiration = nextInvitationExpiration(invitations, now);
 
   useEffect(() => {
     if (nextExpiration === undefined) return;

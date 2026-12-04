@@ -14,6 +14,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SelectContent } from "./appearance.js";
+import { contactMethodsClasses } from "./contact-methods/classes.js";
 import type {
   ContactEmail,
   ContactLocale,
@@ -179,10 +180,7 @@ const RepeatableContactField = <T,>({
   <Field>
     <div className="flex flex-col gap-3">
       {values.map((value, index) => (
-        <div
-          className="bg-muted/20 relative rounded-lg border p-4 pr-12"
-          key={`${path}-${index}`}
-        >
+        <div className={contactMethodsClasses.row} key={`${path}-${index}`}>
           {render(value, index, (next) =>
             onChange(
               values.map((item, itemIndex) =>
@@ -194,7 +192,7 @@ const RepeatableContactField = <T,>({
             type="button"
             variant="ghost"
             size="icon"
-            className="absolute top-2 right-2"
+            className={contactMethodsClasses.remove}
             aria-label={removeLabel}
             onClick={() =>
               onChange(values.filter((_, itemIndex) => itemIndex !== index))
@@ -208,7 +206,7 @@ const RepeatableContactField = <T,>({
         type="button"
         variant="outline"
         size="sm"
-        className="self-start"
+        className={contactMethodsClasses.add}
         aria-label={addLabel}
         disabled={contactLimitReached(values.length, maxItems)}
         onClick={() => onChange([...values, emptyValue])}

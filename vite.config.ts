@@ -18,6 +18,8 @@ const config = defineConfig({
       "@aws-sdk/credential-provider-web-identity",
       "@aws-sdk/credential-providers",
       "@distilled.cloud/aws",
+      // Load the installed HTML view rather than a stale prebundled CopyValue.
+      "@krak-stack/registry/copy-value/html",
     ],
   },
   resolve: {

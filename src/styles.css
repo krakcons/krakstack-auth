@@ -1,7 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@krak-stack/registry/tailwind.css";
+@import "@krak-stack/auth/tailwind.css";
 @plugin "@tailwindcss/typography";
 
 @custom-variant dark (&:is(.dark *));
@@ -205,6 +205,7 @@
   body {
     @apply bg-background text-foreground;
   }
+
 
   .h1 {
     @apply text-4xl font-bold tracking-tight lg:text-5xl;
