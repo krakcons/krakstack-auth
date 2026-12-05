@@ -30,10 +30,7 @@ function WebhooksPage() {
           void navigate({
             to: "/admin/projects/$projectId/webhooks",
             params: { projectId: row.projectId },
-            search: {
-              page: 0,
-              pageSize: 20,
-            },
+            search: {},
           });
         }}
       />

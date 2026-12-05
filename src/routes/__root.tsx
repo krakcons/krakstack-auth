@@ -18,6 +18,7 @@ import {
 } from "@krak-stack/registry/error-component";
 import { Loading } from "@krak-stack/registry/loading";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
+import { DEFAULT_PAGE_SIZE } from "@krak-stack/registry/query";
 import { authBaseUrl } from "@/services/auth/client";
 import { ApiClient } from "@/lib/api-client";
 import { authAccessLabels } from "@/services/auth/access-labels";
@@ -38,7 +39,7 @@ export const Route = createRootRouteWithContext<{
     middlewares: [
       stripSearchParams<{ page?: number; pageSize?: number }>({
         page: 0,
-        pageSize: 20,
+        pageSize: DEFAULT_PAGE_SIZE,
       }),
     ],
   },
