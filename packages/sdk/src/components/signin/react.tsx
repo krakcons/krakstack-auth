@@ -382,10 +382,22 @@ const SigninForm = (
   const { control } = form;
   const text = resolveSigninCopy(locale);
   const { step } = model;
-  const button = (
-    { intent, label, variant, disabled, lastUsed }: SigninAction,
-    className?: string,
-  ) => {
+  const submit = (fields: Readonly<Record<string, unknown>>) => {
+    const message = signinSubmission(form, fields, locale);
+    if (message) send(message);
+  };
+  const secondaryAction = (action: SigninAction, className?: string) => (
+    <Button
+      type="button"
+      variant={action.variant}
+      className={className}
+      disabled={action.disabled}
+      onClick={() => submit({ intent: action.intent })}
+    >
+      {action.label}
+    </Button>
+  );
+  const button = ({ intent, label, variant, disabled, lastUsed }: SigninAction) => {
     const Icon =
       intent === "sendCode"
         ? Mail
@@ -402,7 +414,7 @@ const SigninForm = (
         value={intent}
         variant={variant}
         disabled={disabled}
-        className={lastUsed ? classes.lastUsedButton : className}
+        className={lastUsed ? classes.lastUsedButton : undefined}
       >
         {Icon && <Icon aria-hidden="true" />}
         {intent === "google" && (
@@ -451,12 +463,7 @@ const SigninForm = (
             event.currentTarget,
             event.nativeEvent.submitter,
           );
-          const message = signinSubmission(
-            form,
-            Object.fromEntries(data),
-            locale,
-          );
-          if (message) send(message);
+          submit(Object.fromEntries(data));
         }}
       >
         {control?.kind === "email" && (
@@ -481,7 +488,7 @@ const SigninForm = (
                 <FieldLabel htmlFor={`${id}-password`}>
                   {control.label}
                 </FieldLabel>
-                {button(control.action, passwordRecoveryClass)}
+                {secondaryAction(control.action, passwordRecoveryClass)}
               </div>
               <Input
                 id={`${id}-password`}
@@ -501,7 +508,7 @@ const SigninForm = (
               label={control.label}
             />
             <p className={classes.description}>{control.hint}</p>
-            {button(control.action)}
+            {secondaryAction(control.action)}
           </div>
         )}
         {form.error && (

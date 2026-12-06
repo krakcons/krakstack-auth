@@ -151,6 +151,77 @@ test("highlights the last-used password without opening the password form or hid
   await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
 });
 
+for (const renderer of ["react", "html"]) {
+  test(`${renderer}: Enter submits the password, not password recovery`, async ({
+    page,
+  }) => {
+    await mockSignIn(page);
+    let resetRequests = 0;
+    await page.route("**/api/auth/sign-in/email", (route) =>
+      route.fulfill({
+        status: 401,
+        json: {
+          code: "INVALID_EMAIL_OR_PASSWORD",
+          message: "Invalid email or password",
+        },
+      }),
+    );
+    await page.route("**/api/auth/request-password-reset", (route) => {
+      resetRequests++;
+      return route.fulfill({ json: { status: true } });
+    });
+    await page.goto(`/e2e/fixtures/sso-sign-in.html?renderer=${renderer}`);
+    await page
+      .getByRole("textbox", { name: "Email", exact: true })
+      .fill("employee@example.com");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Password", exact: true }).click();
+
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill("incorrect-password");
+    await password.press("Enter");
+    await expect(page.getByRole("alert")).toHaveText("Invalid email or password.");
+    expect(resetRequests).toBe(0);
+
+    await page.getByRole("button", { name: "Forgot password?" }).click();
+    await expect.poll(() => resetRequests).toBe(1);
+  });
+
+  test(`${renderer}: Enter verifies the email code during the resend cooldown`, async ({
+    page,
+  }) => {
+    const requests = await mockSignIn(page);
+    await page.route("**/api/auth/sign-in/email-otp", (route) =>
+      route.fulfill({ status: 400, json: { message: "Invalid code" } }),
+    );
+    await page.goto(`/e2e/fixtures/sso-sign-in.html?renderer=${renderer}`);
+    await page
+      .getByRole("textbox", { name: "Email", exact: true })
+      .fill("employee@example.com");
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Email code", exact: true }).click();
+
+    const code = "012345";
+    const slot = (index: number) =>
+      page.getByRole("textbox", { name: `Email code ${index} of 6` });
+    const reactInput = page.getByRole("textbox", { name: "Email code", exact: true });
+    if (renderer === "html") {
+      for (const [index, digit] of [...code].entries()) {
+        await slot(index + 1).fill(digit);
+      }
+    } else {
+      await reactInput.fill(code);
+    }
+    const input = renderer === "html" ? slot(6) : reactInput;
+    const [verification] = await Promise.all([
+      page.waitForRequest("**/api/auth/sign-in/email-otp"),
+      input.press("Enter"),
+    ]);
+    expect(verification.postDataJSON()).toMatchObject({ otp: code });
+    expect(requests.otp).toBe(1);
+  });
+}
+
 test("keeps Google available alongside company SSO when email methods are disabled", async ({
   page,
 }) => {

@@ -380,7 +380,19 @@ export const Signin = Html.component({
                       props: { name: "otp", label: control.label },
                     }),
                     h.p.class(classes.description).children(control.hint),
-                    button(control.action),
+                    Button(h, {
+                      variant: control.action.variant,
+                      props: { type: "button", disabled: control.action.disabled },
+                    })
+                      .on("click", () =>
+                        signinSubmission(
+                          form,
+                          { intent: control.action.intent },
+                          locale,
+                          h.props.baseUrl ?? auth?.baseUrl,
+                        ),
+                      )
+                      .children(control.action.label),
                   ),
                 form.error &&
                   h.p

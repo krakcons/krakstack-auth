@@ -7,7 +7,14 @@ import { defineConfig } from "vite";
 export default defineConfig({
   envDir: false,
   cacheDir: "./tmp/e2e-vite",
-  optimizeDeps: { entries: ["e2e/fixtures/*.html"] },
+  optimizeDeps: {
+    entries: ["e2e/fixtures/*.html"],
+    exclude: ["@krak-stack/registry"],
+    include: [
+      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim",
+      "@base-ui/react > @base-ui/utils > use-sync-external-store/shim/with-selector",
+    ],
+  },
   resolve: {
     dedupe: [
       "@base-ui/react",
@@ -24,6 +31,7 @@ export default defineConfig({
       "@/paraglide": fileURLToPath(
         new URL("../tmp/e2e-paraglide", import.meta.url),
       ),
+      "@": fileURLToPath(new URL("../src", import.meta.url)),
     },
   },
   define: {

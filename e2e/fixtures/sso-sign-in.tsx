@@ -1,4 +1,5 @@
 import { RegistryContext } from "@effect/atom-react";
+import { SigninLive } from "@krak-stack/auth/signin/html";
 import { Signin } from "@krak-stack/auth/signin/react";
 import {
   createMemoryHistory,
@@ -8,7 +9,9 @@ import {
   Outlet,
   RouterProvider,
 } from "@tanstack/react-router";
+import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
+import { BrowserHost } from "effect/ui/html";
 import { Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import { setLocale } from "@/paraglide/runtime";
@@ -32,10 +35,26 @@ const router = createRouter({
 });
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
-createRoot(root).render(
-  <RegistryContext.Provider value={AtomRegistry.make()}>
-    <Suspense fallback={null}>
-      <RouterProvider router={router} />
-    </Suspense>
-  </RegistryContext.Provider>,
-);
+if (new URLSearchParams(window.location.search).get("renderer") === "html") {
+  Effect.runFork(
+    Layer.launch(
+      BrowserHost.mount(
+        SigninLive,
+        {
+          baseUrl: window.location.origin,
+          locale: "en",
+          methods: { emailPassword: true, emailOtp: true, google: false },
+        },
+        root,
+      ),
+    ),
+  );
+} else {
+  createRoot(root).render(
+    <RegistryContext.Provider value={AtomRegistry.make()}>
+      <Suspense fallback={null}>
+        <RouterProvider router={router} />
+      </Suspense>
+    </RegistryContext.Provider>,
+  );
+}
