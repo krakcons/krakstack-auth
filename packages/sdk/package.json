@@ -86,11 +86,11 @@
     "react-qr-code": "^2.2.0"
   },
   "devDependencies": {
-    "@krak-stack/registry": "0.11.3"
+    "@krak-stack/registry": "^0.11.8"
   },
   "peerDependencies": {
     "@base-ui/react": "^1.8.0",
-    "@krak-stack/registry": "^0.11.3",
+    "@krak-stack/registry": "^0.11.8",
     "@tanstack/react-router": "^1.170.15",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.3",

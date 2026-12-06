@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { usePermissions } from "../auth-provider/react.js";
-import { hasPermission } from "./index.js";
+import { hasPermission } from "@krak-stack/registry/access";
 import type { HasPermissionProps } from "./schema.js";
 
 export const useHasPermission = (permission: string) =>

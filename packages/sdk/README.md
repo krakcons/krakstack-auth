@@ -27,14 +27,15 @@ Choose a narrow package subpath for the runtime boundary:
 | `@krak-stack/auth/<feature>/react` | React provider, forms, account controls, and UI permission helpers |
 | `@krak-stack/auth/oauth/authorization` | OAuth authorization query helper |
 | `@krak-stack/auth/access` | Typed project access definitions |
-| `@krak-stack/auth/project-access-matrix/react` | Generated permission matrix |
+| `@krak-stack/registry/access` | Shared actor context and policy helpers |
+| `@krak-stack/registry/access/table/react` | Project permission table |
 | `@krak-stack/auth/api` | Combined Effect HttpApi contracts |
 | `@krak-stack/auth/auth` | Browser authentication HttpApi group and schemas |
 | `@krak-stack/auth/schema` | Shared schemas |
 | `@krak-stack/auth/admin` | Administrative API contract |
 | `@krak-stack/auth/extra` | Browser-facing extra API contract |
 
-`auth-provider`, `project-access-matrix`, `has-permission`, `password-field`,
+`auth-provider`, `has-permission`, `password-field`,
 `organization-access-required`, `signin`, `verify-email`,
 `reset-password`, and `two-factor` also ship `/html` entry points for Effect UI 4.2.
 Import each auth form directly, for example `@krak-stack/auth/signin/react`.

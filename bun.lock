@@ -19,7 +19,7 @@
         "@effect/sql-pg": "4.2.0",
         "@krak-stack/auth": "workspace:*",
         "@krak-stack/notifications": "0.4.0",
-        "@krak-stack/registry": "0.11.6",
+        "@krak-stack/registry": "^0.11.8",
         "@lucas-barake/effect-form-react": "1.1.0",
         "@opentelemetry/api": "^1.9.1",
         "@opentelemetry/exporter-trace-otlp-http": "^0.219.0",
@@ -83,11 +83,11 @@
         "react-qr-code": "^2.2.0",
       },
       "devDependencies": {
-        "@krak-stack/registry": "0.11.3",
+        "@krak-stack/registry": "^0.11.8",
       },
       "peerDependencies": {
         "@base-ui/react": "^1.8.0",
-        "@krak-stack/registry": "^0.11.3",
+        "@krak-stack/registry": "^0.11.8",
         "@tanstack/react-router": "^1.170.15",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.3.3",
@@ -109,6 +109,7 @@
   },
   "overrides": {
     "@effect/platform-node-shared": "4.2.0",
+    "@krak-stack/registry": "file:./tmp/krak-stack-registry-permissions-picker.tgz",
   },
   "packages": {
     "@authenio/xml-encryption": ["@authenio/xml-encryption@6.0.2", "", { "dependencies": { "@xmldom/xmldom": "^0.8.13", "escape-html": "^1.0.3" } }, "sha512-/jv5qO935fH4Ma+fxh5rJLRYZvUM57fd/I74IiSoR8cFm+sgjszXFEEn1PkqZhhBD4MVkH2YT+/UDY+pnW0S0Q=="],
@@ -387,7 +388,7 @@
 
     "@krak-stack/notifications": ["@krak-stack/notifications@0.4.0", "", { "dependencies": { "@effect/platform-node-shared": "4.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@effect/platform-node": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@krak-stack/registry": "^0.8.1", "effect": "^4.1.0", "nodemailer": "^9.0.6" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@effect/platform-node", "@krak-stack/registry", "nodemailer"] }, "sha512-NJ+tGsHpBaMMVvneZp2MUrDo3zTSbGe6HtRYXW0slX4OjIMwHDeQCaYDebx9nRvqUllEeZMd09WyKp5N5/SoJQ=="],
 
-    "@krak-stack/registry": ["@krak-stack/registry@0.11.6", "", { "dependencies": { "@oxlint/plugins": "1.78.0", "@tiptap/core": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "bowser": "^2.14.1", "lucide": "1.84.0", "parse5": "^8.0.1", "web-vitals": "^5.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@base-ui/react": "^1.5.0", "@effect/atom-react": "^4.1.0", "@effect/platform-browser": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@iconify/react": "^6.0.2", "@inlang/paraglide-js": "^2.19.0", "@lucas-barake/effect-form": "1.1.1", "@lucas-barake/effect-form-react": "1.1.0", "@react-email/editor": "^1.8.13", "@tanstack/form-core": "^1.33.0", "@tanstack/highlight": "^0.0.10", "@tanstack/react-form": "^1.33.0", "@tanstack/react-router": "^1.170.15", "@tanstack/react-virtual": "^3.14.5", "@tiptap/react": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@xberg-io/xberg": "1.0.14", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.3.0", "effect": "^4.2.0", "libphonenumber-js": "^1.13.16", "lucide-react": "^1.18.0", "react": "^19.2.0", "react-day-picker": "^10.0.2", "react-dom": "^19.2.0" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@base-ui/react", "@effect/atom-react", "@effect/platform-browser", "@effect/sql-pg", "@iconify/react", "@lucas-barake/effect-form", "@lucas-barake/effect-form-react", "@react-email/editor", "@tanstack/form-core", "@tanstack/highlight", "@tanstack/react-form", "@tanstack/react-router", "@tanstack/react-virtual", "@tiptap/react", "@tiptap/static-renderer", "@xberg-io/xberg", "cmdk", "libphonenumber-js", "lucide-react", "react", "react-day-picker", "react-dom"] }, "sha512-Cm5AndtJhtUUiZ2+t1rLRkzZKkP1UZiL88GY2aWuuyk+HCIPrtOK6Jy2ilSfQHt7jp+FGqwGysbF5q7mfJViQw=="],
+    "@krak-stack/registry": ["@krak-stack/registry@./tmp/krak-stack-registry-permissions-picker.tgz", { "dependencies": { "@oxlint/plugins": "1.78.0", "@tiptap/core": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "bowser": "^2.14.1", "lucide": "1.84.0", "parse5": "^8.0.1", "web-vitals": "^5.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@base-ui/react": "^1.5.0", "@effect/atom-react": "^4.1.0", "@effect/platform-browser": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@iconify/react": "^6.0.2", "@inlang/paraglide-js": "^2.19.0", "@lucas-barake/effect-form": "1.1.1", "@lucas-barake/effect-form-react": "1.1.0", "@react-email/editor": "^1.8.13", "@tanstack/form-core": "^1.33.0", "@tanstack/highlight": "^0.0.10", "@tanstack/react-form": "^1.33.0", "@tanstack/react-router": "^1.170.15", "@tanstack/react-virtual": "^3.14.5", "@tiptap/react": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@xberg-io/xberg": "1.0.14", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.3.0", "effect": "^4.2.0", "libphonenumber-js": "^1.13.16", "lucide-react": "^1.18.0", "react": "^19.2.0", "react-day-picker": "^10.0.2", "react-dom": "^19.2.0" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@base-ui/react", "@effect/atom-react", "@effect/platform-browser", "@effect/sql-pg", "@iconify/react", "@lucas-barake/effect-form", "@lucas-barake/effect-form-react", "@react-email/editor", "@tanstack/form-core", "@tanstack/highlight", "@tanstack/react-form", "@tanstack/react-router", "@tanstack/react-virtual", "@tiptap/react", "@tiptap/static-renderer", "@xberg-io/xberg", "cmdk", "libphonenumber-js", "lucide-react", "react", "react-day-picker", "react-dom"] }, "sha512-frMY03sr/exUVQn8iEZ6jgEL0R5ErjSoby6oDlTBXvTX5FHpo2Wwwz8aBFKwNPrZxxSx56u12yKc89K/rjf5Lg=="],
 
     "@lix-js/sdk": ["@lix-js/sdk@0.19.0", "", { "dependencies": { "@bytecodealliance/jco-transpile": "0.13.0", "binaryen": "130.0.0", "fflate": "^0.8.3" } }, "sha512-ks7hKZdJGH0APlSLWtFYCXDO3yIoleoPqzLgkZYtMbaiWRN2Ih772tNGGBZFLKbutq6DuNRwcjNkG94KqWRbBA=="],
 
@@ -1825,8 +1826,6 @@
 
     "@inlang/sdk/kysely": ["kysely@0.28.17", "", {}, "sha512-nbD8lB9EB3wNdMhOCdx5Li8DxnLbvKByylRLcJ1h+4SkrowVeECAyZlyiKMThF7xFdRz0jSQ2MoJr+wXux2y0Q=="],
 
-    "@krak-stack/auth/@krak-stack/registry": ["@krak-stack/registry@0.11.3", "", { "dependencies": { "@oxlint/plugins": "1.78.0", "@tiptap/core": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "bowser": "^2.14.1", "lucide": "1.84.0", "parse5": "^8.0.1", "web-vitals": "^5.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@base-ui/react": "^1.5.0", "@effect/atom-react": "^4.1.0", "@effect/platform-browser": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@iconify/react": "^6.0.2", "@inlang/paraglide-js": "^2.19.0", "@lucas-barake/effect-form": "1.1.1", "@lucas-barake/effect-form-react": "1.1.0", "@react-email/editor": "^1.8.13", "@tanstack/form-core": "^1.33.0", "@tanstack/highlight": "^0.0.10", "@tanstack/react-form": "^1.33.0", "@tanstack/react-router": "^1.170.15", "@tanstack/react-virtual": "^3.14.5", "@tiptap/react": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@xberg-io/xberg": "1.0.14", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.3.0", "effect": "^4.2.0", "libphonenumber-js": "^1.13.16", "lucide-react": "^1.18.0", "react": "^19.2.0", "react-day-picker": "^10.0.2", "react-dom": "^19.2.0" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@base-ui/react", "@effect/atom-react", "@effect/platform-browser", "@effect/sql-pg", "@iconify/react", "@lucas-barake/effect-form", "@lucas-barake/effect-form-react", "@react-email/editor", "@tanstack/form-core", "@tanstack/highlight", "@tanstack/react-form", "@tanstack/react-router", "@tanstack/react-virtual", "@tiptap/react", "@tiptap/static-renderer", "@xberg-io/xberg", "cmdk", "libphonenumber-js", "lucide-react", "react", "react-day-picker", "react-dom"] }, "sha512-/LJtRCOwObu23B1I+MRsQiRuQ0Xn8bZAaP0l8oJKW/KNkILDHTqThh/SO/YPfi/Y6yBdcTnR4JSbCUF9eAEKXw=="],
-
     "@krak-stack/registry/@oxlint/plugins": ["@oxlint/plugins@1.78.0", "", {}, "sha512-Ypt8KeRYw+4jUtlPirfcHWMrn5ms12VrrFPD+Mds477/7tJxG1Kcz2Yrg2nVcTQEUx/GdlhS+BUg1kmxNm04Ug=="],
 
     "@opentelemetry/exporter-trace-otlp-http/@opentelemetry/resources": ["@opentelemetry/resources@2.8.0", "", { "dependencies": { "@opentelemetry/core": "2.8.0", "@opentelemetry/semantic-conventions": "^1.29.0" }, "peerDependencies": { "@opentelemetry/api": ">=1.3.0 <1.10.0" } }, "sha512-qmXQ27ilDbUK/vGMqwL8D4/rhn76C+sherM4wTbjlfknR8Nvfc/hCxjRJPhkzZzUsPiNg16SA31NxMabwttRjg=="],
@@ -1954,8 +1953,6 @@
     "@dotenvx/dotenvx/open/is-docker": ["is-docker@2.2.1", "", { "bin": { "is-docker": "cli.js" } }, "sha512-F+i2BKsFrH66iaUFc0woD8sLy8getkwTwtOBjvs56Cx4CgJDeKQeqfz8wAYiSb8JOprWhHH5p77PbmYCvvUuXQ=="],
 
     "@dotenvx/dotenvx/open/is-wsl": ["is-wsl@2.2.0", "", { "dependencies": { "is-docker": "^2.0.0" } }, "sha512-fKzAra0rGJUUBwGBgNkHZuToZcn+TtXHpeCgmkMJMMYx1sQDYaCSyjJBSCa2nH1DGm7s3n1oBnohoVTBaN7Lww=="],
-
-    "@krak-stack/auth/@krak-stack/registry/@oxlint/plugins": ["@oxlint/plugins@1.78.0", "", {}, "sha512-Ypt8KeRYw+4jUtlPirfcHWMrn5ms12VrrFPD+Mds477/7tJxG1Kcz2Yrg2nVcTQEUx/GdlhS+BUg1kmxNm04Ug=="],
 
     "@tailwindcss/node/lightningcss/lightningcss-android-arm64": ["lightningcss-android-arm64@1.32.0", "", { "os": "android", "cpu": "arm64" }, "sha512-YK7/ClTt4kAK0vo6w3X+Pnm0D2cf2vPHbhOXdoNti1Ga0al1P4TBZhwjATvjNwLEBCnKvjJc2jQgHXH0NEwlAg=="],
 

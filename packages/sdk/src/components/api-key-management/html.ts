@@ -4,6 +4,7 @@ import {
   type DataTableRow,
 } from "@krak-stack/registry/data-table/html";
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
+import { PermissionsInput } from "@krak-stack/registry/permissions-input/html";
 import { Button } from "@/components/effectcn/button";
 import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
 import { inputVariants } from "@/components/effectcn/input";
@@ -234,82 +235,22 @@ export const ApiKeyManagementPanel = Html.component({
         }),
       );
     };
-    const permissions = () => {
-      const groups = permissionGroups(h.props);
-      if (groups.length === 0) return;
-      return h.fieldset.class("grid gap-3").children(
-        h.legend
-          .class("text-sm font-medium")
-          .children(m.user_api_key_permissions()),
-        h.p
-          .class("text-muted-foreground text-sm")
-          .children(m.user_api_key_permissions_description()),
-        h.div.class("flex flex-wrap gap-2").children(
-          Button(h, {
-            props: { type: "button", disabled: pending },
-            size: "sm",
-            variant: "outline",
-            onPress: Message.All({ value: true }),
-          }).children(m.user_api_key_permissions_select_all()),
-          groups.some(([, options]) =>
-            options.some(({ id }) => draft.selected[id]),
-          ) &&
-            Button(h, {
-              props: { type: "button", disabled: pending },
-              size: "sm",
-              variant: "outline",
-              onPress: Message.All({ value: false }),
-            }).children(m.user_api_key_permissions_clear_all()),
-        ),
-        h.div.class("divide-y overflow-hidden rounded-lg border").children(
-          groups.map(([id, options]) => {
-            const open = model.groups.includes(id);
-            const groupPanelId = h.id(`permission-group-${id}`);
-            return h.div.children(
-              Button(h, {
-                element: h.button.attrs({
-                  "aria-expanded": open ? "true" : "false",
-                  "aria-controls": groupPanelId,
-                }),
-                props: { type: "button" },
-                variant: "ghost",
-                class: "w-full justify-between px-4",
-                onPress: Message.Group({ id, open: !open }),
-              }).children(
-                options[0]?.groupLabel,
-                h.span
-                  .class("text-muted-foreground text-xs tabular-nums")
-                  .children(
-                    `${options.filter(({ id }) => draft.selected[id]).length}/${options.length}`,
-                  ),
-              ),
-              h.div
-                .class(
-                  open ? "grid gap-3 border-t p-4 sm:grid-cols-2" : "hidden",
-                )
-                .attr("id", groupPanelId)
-                .children(
-                  options.map(({ id, label }) =>
-                    h.label.class("flex items-center gap-2 text-sm").children(
-                      h.input
-                        .class("accent-primary")
-                        .attrs({
-                          type: "checkbox",
-                          checked: draft.selected[id] ? "" : undefined,
-                          disabled: pending ? "" : undefined,
-                        })
-                        .on("change", ({ checked }) =>
-                          Message.Permission({ id, value: Boolean(checked) }),
-                        ),
-                      label,
-                    ),
-                  ),
-                ),
-            );
-          }),
-        ),
-      );
-    };
+    const permissions = () =>
+      PermissionsInput(h, {
+        key: JSON.stringify([model.screen, model.editing]),
+        props: {
+          title: m.user_api_key_permissions(),
+          description: m.user_api_key_permissions_description(),
+          selectAllLabel: m.user_api_key_permissions_select_all(),
+          clearAllLabel: m.user_api_key_permissions_clear_all(),
+          groups: permissionGroups(h.props),
+          selected: draft.selected,
+          disabled: pending,
+        },
+        onEmit: {
+          Changed: ({ ids, checked }) => Message.Permissions({ ids, checked }),
+        },
+      });
     const form = () =>
       h.form
         .class("grid gap-4")

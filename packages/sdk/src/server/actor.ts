@@ -1,9 +1,9 @@
+import { CurrentActor } from "@krak-stack/registry/access";
 import { Effect, Layer, Schema } from "effect";
 import { HttpApiError, HttpApiMiddleware } from "effect/http-api";
 
 import {
   ApiKeyPermissionGrant,
-  CurrentActor,
   type ProjectAccessDefinition,
 } from "../access.js";
 import { parseRoleList } from "../roles.js";

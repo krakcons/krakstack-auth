@@ -22,7 +22,7 @@ import type {
   ProjectAccessLabelCatalog,
 } from "../../access.js";
 import { parseRoleList } from "../../roles.js";
-import { hasPermission } from "../has-permission/index.js";
+import { hasPermission } from "@krak-stack/registry/access";
 import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
 import {
   type AuthProviderModel,

@@ -168,7 +168,11 @@ export const permissionGroups = (props: ApiKeyPanelProps) => {
     if (group) group.push(option);
     else groups.set(option.group, [option]);
   }
-  return Array.from(groups);
+  return Array.from(groups, ([id, options]) => ({
+    id,
+    label: options[0]?.groupLabel ?? id,
+    options: options.map(({ id, label }) => ({ id, label })),
+  }));
 };
 
 const emptyDraft = (): Draft => ({
@@ -180,7 +184,6 @@ const emptyDraft = (): Draft => ({
 const initialModel = (): ApiKeyPanelModel => ({
   screen: "list",
   draft: emptyDraft(),
-  groups: [],
   pending: false,
 });
 
@@ -227,7 +230,6 @@ const update: (
           enabled: row.enabled,
           selected: Object.fromEntries(options.map(({ id }) => [id, true])),
         },
-        groups: Array.from(new Set(options.map(({ group }) => group))),
       };
     },
     Delete: ($, { keyId }) =>
@@ -260,34 +262,19 @@ const update: (
       $.model.pending
         ? $.model
         : { ...$.model, draft: { ...$.model.draft, enabled: value } },
-    Permission: ($, { id, value }) =>
+    Permissions: ($, { ids, checked }) =>
       $.model.pending
         ? $.model
         : {
             ...$.model,
             draft: {
               ...$.model.draft,
-              selected: { ...$.model.draft.selected, [id]: value },
+              selected: {
+                ...$.model.draft.selected,
+                ...Object.fromEntries(ids.map((id) => [id, checked])),
+              },
             },
           },
-    All: ($, { value }) =>
-      $.model.pending
-        ? $.model
-        : {
-            ...$.model,
-            draft: {
-              ...$.model.draft,
-              selected: Object.fromEntries(
-                permissionOptions($.props).map(({ id }) => [id, value]),
-              ),
-            },
-          },
-    Group: ($, { id, open }) => {
-      const groups = new Set($.model.groups);
-      if (open) groups.add(id);
-      else groups.delete(id);
-      return { ...$.model, groups: Array.from(groups) };
-    },
     Submit: ($) => {
       const { screen, draft, pending, editing } = $.model;
       if (pending || (screen !== "create" && screen !== "edit")) return $.model;

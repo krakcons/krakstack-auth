@@ -1,4 +1,12 @@
-import { Context, Effect, Schema } from "effect";
+import {
+  CurrentActor,
+  Forbidden,
+  defineProjectAccess as defineRegistryAccess,
+  permission,
+  type ApiKeyOwner,
+  type Policy,
+} from "@krak-stack/registry/access";
+import { Effect, Schema } from "effect";
 
 import { parseRoleList } from "./roles.js";
 
@@ -13,75 +21,6 @@ export const ApiKeyPermissionGrant = Schema.Record(
 
 export type ApiKeyPermissionGrant = typeof ApiKeyPermissionGrant.Type;
 
-export type UserActor = {
-  readonly type: "user";
-  readonly userId: string;
-  readonly organizationId: string | null;
-  readonly roles: ReadonlyArray<string>;
-};
-
-export type ApiKeyOwner =
-  | {
-      readonly type: "user";
-      readonly userId: string;
-      readonly organizationId: string | null;
-      readonly roles: ReadonlyArray<string>;
-    }
-  | {
-      readonly type: "organization";
-      readonly organizationId: string;
-    };
-
-export type ApiKeyActor = {
-  readonly type: "apiKey";
-  readonly apiKeyId: string;
-  readonly owner: ApiKeyOwner;
-};
-
-export type Actor = UserActor | ApiKeyActor;
-
-export type CurrentActor = {
-  readonly actor: Actor;
-  readonly organizationId: string | null;
-  readonly permissions: ReadonlySet<string>;
-};
-
-export const CurrentActor = Context.Service<CurrentActor>(
-  "@krak-stack/auth/CurrentActor",
-);
-
-export class Forbidden extends Schema.TaggedError<
-  Forbidden,
-  { readonly brand: unique symbol }
->()(
-  "Forbidden",
-  {},
-  {
-    identifier: "Forbidden",
-    title: "Forbidden",
-    description: "The authenticated actor lacks a required permission.",
-    httpApiStatus: 403,
-  },
-) {}
-
-export type Policy<E = never, R = never> = Effect.Effect<
-  void,
-  Forbidden | E,
-  CurrentActor | R
->;
-
-export const policy = <E, R>(
-  predicate: (actor: CurrentActor) => Effect.Effect<boolean, E, R>,
-): Policy<E, R> =>
-  Effect.flatMap(CurrentActor, (actor) =>
-    Effect.flatMap(predicate(actor), (allowed) =>
-      allowed ? Effect.void : Effect.fail(new Forbidden()),
-    ),
-  );
-
-export const permission = (requiredPermission: string): Policy =>
-  policy((actor) => Effect.succeed(actor.permissions.has(requiredPermission)));
-
 export const actorUserId = CurrentActor.pipe(
   Effect.flatMap(({ actor }) => {
     if (actor.type === "user") return Effect.succeed(actor.userId);
@@ -89,19 +28,6 @@ export const actorUserId = CurrentActor.pipe(
     return Effect.fail(new Forbidden());
   }),
 );
-
-export const all = <E, R>(
-  ...policies: readonly [Policy<E, R>, ...Array<Policy<E, R>>]
-): Policy<E, R> => Effect.all(policies, { concurrency: 1, discard: true });
-
-export const any = <E, R>(
-  ...policies: readonly [Policy<E, R>, ...Array<Policy<E, R>>]
-): Policy<E, R> => Effect.firstSuccessOf(policies);
-
-export const withPolicy =
-  <E, R>(accessPolicy: Effect.Effect<void, E, R>) =>
-  <A, E2, R2>(self: Effect.Effect<A, E2, R2>) =>
-    Effect.andThen(accessPolicy, self);
 
 type ProjectPermission<
   Project extends string,
@@ -234,6 +160,7 @@ export const defineProjectAccess = <
   type Action = Permissions[number];
   type QualifiedPermission = ProjectPermission<Project, Action>;
 
+  const registryAccess = defineRegistryAccess(config);
   const allowedActions = new Set<Action>(config.permissions);
   const isAction = (action: string): action is Action =>
     config.permissions.some((allowed) => allowed === action);
@@ -254,15 +181,8 @@ export const defineProjectAccess = <
 
   const permissionsForRoles = (
     input: typeof Schema.Unknown.Type,
-  ): ReadonlySet<QualifiedPermission> => {
-    const actions = new Set<Action>();
-    for (const role of roleList(input)) {
-      for (const action of config.roles[role] ?? []) {
-        if (allowedActions.has(action)) actions.add(action);
-      }
-    }
-    return permissionsForActions(actions);
-  };
+  ): ReadonlySet<QualifiedPermission> =>
+    registryAccess.permissionsForRoles(roleList(input));
 
   const permissionsForGrant = (
     grant: ApiKeyPermissionGrant | null | undefined,

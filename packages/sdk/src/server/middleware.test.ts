@@ -6,7 +6,7 @@ import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api";
 import { AuthService } from "../service.js";
 import { AuthMiddleware, makeAuthenticationLive } from "./middleware.js";
 import type { AuthSession } from "../service.js";
-import { CurrentActor } from "../access.js";
+import { CurrentActor } from "@krak-stack/registry/access";
 
 const now = new Date("2026-01-01T00:00:00.000Z");
 

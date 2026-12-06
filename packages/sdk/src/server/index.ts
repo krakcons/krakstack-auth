@@ -70,23 +70,11 @@ export type {
 } from "../schema.js";
 export {
   ApiKeyPermissionGrant,
-  CurrentActor,
-  Forbidden,
-  all,
   actorUserId,
-  any,
   defineProjectAccess,
-  permission,
-  policy,
-  withPolicy,
 } from "../access.js";
 export type {
-  ApiKeyOwner,
-  ApiKeyActor,
-  Actor,
-  Policy,
   ProjectAccessConfig,
   ProjectAccessCatalog,
   ProjectAccessDefinition,
-  UserActor,
 } from "../access.js";

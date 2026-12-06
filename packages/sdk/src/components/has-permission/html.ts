@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { hasPermission } from "./index.js";
+import { hasPermission } from "@krak-stack/registry/access";
 import { HasPermissionPropsSchema, PermissionList } from "./schema.js";
 
 const props = Schema.Struct({

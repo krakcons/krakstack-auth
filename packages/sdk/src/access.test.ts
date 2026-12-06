@@ -6,11 +6,10 @@ import {
   Forbidden,
   all,
   any,
-  defineProjectAccess,
-  defineProjectAccessLabels,
   policy,
   withPolicy,
-} from "./access.js";
+} from "@krak-stack/registry/access";
+import { defineProjectAccess, defineProjectAccessLabels } from "./access.js";
 
 const Access = defineProjectAccess({
   project: "test-project",

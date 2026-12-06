@@ -3,7 +3,8 @@ import { Effect, Layer, Logger, Redacted, References, Schema } from "effect";
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { HttpApiEndpoint, HttpApiError, HttpApiGroup } from "effect/http-api";
 
-import { CurrentActor, defineProjectAccess } from "../access.js";
+import { CurrentActor } from "@krak-stack/registry/access";
+import { defineProjectAccess } from "../access.js";
 import {
   AuthService,
   type AuthSession,

@@ -5,7 +5,7 @@ import {
   HttpApiGroup,
   OpenApi,
 } from "effect/http-api";
-import { CurrentActor } from "../access.js";
+import { CurrentActor } from "@krak-stack/registry/access";
 import { Organization, User } from "../schema.js";
 import { AuthService } from "../service.js";
 import { ActorRequired } from "./actor.js";

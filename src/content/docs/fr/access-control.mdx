@@ -102,7 +102,7 @@ export const ApiLive = HttpApiBuilder.layer(AppApi).pipe(
 Les contrôles appartiennent aux gestionnaires backend ou aux services métier. `Access.permission` échoue avec l’erreur typée `Forbidden` avant l’exécution du traitement protégé :
 
 ```ts
-import { CurrentActor, withPolicy } from "@krak-stack/auth/server";
+import { CurrentActor, withPolicy } from "@krak-stack/registry/access";
 import { Effect } from "effect";
 
 export const updateRecord = (id: string) =>
@@ -118,7 +118,7 @@ export const updateRecord = (id: string) =>
 Composez les exigences avec `all` et `any`. Utilisez `policy` pour les règles contextuelles que le RBAC seul ne peut pas exprimer :
 
 ```ts
-import { all, any, policy, withPolicy } from "@krak-stack/auth/server";
+import { all, any, policy, withPolicy } from "@krak-stack/registry/access";
 import { Effect } from "effect";
 
 const belongsToOrganization = (organizationId: string) =>
@@ -139,7 +139,7 @@ Les utilitaires frontend peuvent masquer les contrôles indisponibles, mais ils 
 
 ## Afficher la matrice
 
-`ProjectAccessMatrix` transforme la même valeur `Access` en référence des rôles et clés API. Vous évitez ainsi de maintenir manuellement une deuxième table qui pourrait devenir obsolète.
+Le composant `AccessTable` du registre affiche les droits des rôles et des clés API à partir de la définition `Access` du projet.
 
 Définissez d’abord les libellés avec `defineProjectAccessLabels`. Leur structure est vérifiée avec les ressources, actions et rôles de `Access` :
 
@@ -170,10 +170,10 @@ export const AccessLabels = defineProjectAccessLabels(Access, {
 Affichez ensuite le composant à l’emplacement de la référence :
 
 ```tsx
-import { ProjectAccessMatrix } from "@krak-stack/auth/project-access-matrix/react";
+import { AccessTable } from "@krak-stack/registry/access/table/react";
 
 export const PermissionsReference = () => (
-  <ProjectAccessMatrix access={Access} labels={AccessLabels} locale="fr" />
+  <AccessTable access={Access} labels={AccessLabels} locale="fr" />
 );
 ```
 
