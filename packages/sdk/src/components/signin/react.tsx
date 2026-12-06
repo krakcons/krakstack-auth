@@ -6,7 +6,7 @@ import {
 } from "@tanstack/react-router";
 import { Cause, Effect, Option, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, View } from "effect/ui";
+import { Component } from "effect/ui";
 import { Building2, KeyRound, Mail } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -35,7 +35,7 @@ import {
   useAuthFormOptions,
   type AuthFormProps,
 } from "../auth-form-shared.js";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { emailDescription } from "../email-description.js";
 import { googleLogoPaths } from "../google-logo.js";
 import {
@@ -44,7 +44,7 @@ import {
   resolveSignIn,
   writeLoginHint,
 } from "../login-hint.js";
-import { passwordRecoveryClass } from "../password-field/classes.js";
+import { PasswordInput } from "../password-input/react.js";
 import {
   RunSignin,
   SigninMessage,
@@ -60,11 +60,8 @@ import {
 import { signinClasses as classes } from "./classes.js";
 import type { SigninPageProps } from "./schema.js";
 
-const SigninModel = Component.define(signinOptions)
-  .make({
-    ...signinBehaviours,
-    view: () => View.text(""),
-  })
+const SigninModel = React.component(signinOptions)
+  .make(signinBehaviours)
   .pipe(Component.provide(RunSignin.live));
 
 type SigninProps = AuthFormProps & { sso?: boolean | { label?: string } };
@@ -247,7 +244,7 @@ const SessionAwareSignin = ({
     )
       window.location.replace(redirectTo);
   }, [redirectTo, router, search, signinPathname]);
-  const { model: signOutStatus, send: sendSwitchAccount } = useModel(
+  const { model: signOutStatus, send: sendSwitchAccount } = React.useView(
     SwitchAccountModel,
     { baseUrl },
     {
@@ -358,7 +355,7 @@ const SigninForm = (
     errorCallbackURL: social?.errorCallbackURL,
     ssoLabel: typeof props.sso === "object" ? props.sso.label : undefined,
   };
-  const { model, send } = useModel(SigninModel, modelProps, {
+  const { model, send } = React.useView(SigninModel, modelProps, {
     onEmit: (event) => {
       if (event._tag === "StepChanged") {
         void navigate({
@@ -386,11 +383,10 @@ const SigninForm = (
     const message = signinSubmission(form, fields, locale);
     if (message) send(message);
   };
-  const secondaryAction = (action: SigninAction, className?: string) => (
+  const secondaryAction = (action: SigninAction) => (
     <Button
       type="button"
       variant={action.variant}
-      className={className}
       disabled={action.disabled}
       onClick={() => submit({ intent: action.intent })}
     >
@@ -482,23 +478,15 @@ const SigninForm = (
           </Field>
         )}
         {control?.kind === "password" && (
-          <div className="flex flex-col gap-2">
-            <Field>
-              <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor={`${id}-password`}>
-                  {control.label}
-                </FieldLabel>
-                {secondaryAction(control.action, passwordRecoveryClass)}
-              </div>
-              <Input
-                id={`${id}-password`}
-                type="password"
-                name="password"
-                autoComplete="current-password"
-                required
-              />
-            </Field>
-          </div>
+          <PasswordInput
+            id={`${id}-password`}
+            name="password"
+            label={control.label}
+            autoComplete="current-password"
+            required
+            recovery={{ label: control.action.label, disabled: control.action.disabled }}
+            onRecoveryRequested={() => submit({ intent: control.action.intent })}
+          />
         )}
         {control?.kind === "code" && (
           <div className="flex flex-col gap-2">

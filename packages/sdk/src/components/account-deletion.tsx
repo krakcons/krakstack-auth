@@ -1,7 +1,8 @@
-import { useAtomRefresh, useAtomSet, useAtomValue } from "@effect/atom-react";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { Schema } from "effect";
-import { useId, useState } from "react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
+import { AsyncResult } from "effect/reactivity";
+import { Redacted, Schema } from "effect";
+import { Component } from "effect/ui";
+import { useCallback, useId } from "react";
 import { AppWindow, Building2, TriangleAlert, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,23 +16,20 @@ import {
   DialogDescription,
   DialogFooter,
 } from "./appearance.js";
-import { authClientApi } from "./auth-client-api.js";
-import { requestAccountDeletion } from "./account-deletion-request.js";
+import {
+  accountDeletionBehaviours,
+  accountDeletionLayers,
+  accountDeletionOptions,
+  canDeleteAccount,
+  isConfirmed,
+} from "./account-deletion/index.js";
+import { AccountDeletionMessage as Message } from "./account-deletion/schema.js";
+import { PasswordInput } from "./password-input/react.js";
 import { useRefreshOnAuthChange } from "./use-refresh-on-auth-change.js";
 
-const planQueries = Atom.family((baseUrl: string | undefined) =>
-  Atom.family((userId: string) =>
-    authClientApi(baseUrl).query("authExtra", "getAccountDeletionPlan", {
-      timeToLive: "0 seconds",
-      serializationKey: `account-deletion:${userId}`,
-    }),
-  ),
-);
-const plans = Atom.family((baseUrl: string | undefined) =>
-  Atom.family((userId: string) =>
-    Atom.optimistic(planQueries(baseUrl)(userId)),
-  ),
-);
+const DeletionModel = React.component(accountDeletionOptions)
+  .make(accountDeletionBehaviours)
+  .pipe(Component.provide(accountDeletionLayers));
 
 export type AccountDeletionLabels = Record<
   | "title"
@@ -53,53 +51,47 @@ export type AccountDeletionLabels = Record<
   string
 >;
 
-export const AccountDeletionDialog = (props: {
+type Props = {
   baseUrl?: string | undefined;
   userId: string;
   labels: AccountDeletionLabels;
   onClose: () => void;
   onDeleted: () => void;
-}) => {
-  const [confirmation, setConfirmation] = useState("");
-  const passwordId = useId();
+};
+
+export const AccountDeletionDialog = (props: Props) => (
+  <ScopedDeletionDialog
+    key={JSON.stringify([props.baseUrl, props.userId])}
+    {...props}
+  />
+);
+
+const ScopedDeletionDialog = (props: Props) => {
   const confirmationId = useId();
   const projectsId = useId();
   const organizationsId = useId();
-  const [password, setPassword] = useState("");
-  const planResult = useAtomValue(plans(props.baseUrl)(props.userId));
-  useRefreshOnAuthChange(
-    useAtomRefresh(planQueries(props.baseUrl)(props.userId)),
+  const { model, queries, send } = React.useView(
+    DeletionModel,
+    { baseUrl: props.baseUrl, userId: props.userId },
+    {
+      onEmit: (event) =>
+        event._tag === "Deleted" ? props.onDeleted() : props.onClose(),
+    },
   );
-  const [mutation] = useState(() =>
-    authClientApi(props.baseUrl).runtime.fn((password: string) =>
-      requestAccountDeletion(password, props.baseUrl),
-    ),
-  );
-  const remove = useAtomSet(mutation);
-  const result = useAtomValue(mutation);
-  const plan = AsyncResult.match(planResult, {
-    onInitial: () => null,
-    onFailure: () => null,
-    onSuccess: ({ value }) => value,
-  });
-  const completed = AsyncResult.isSuccess(result) && result.value.success;
+  useRefreshOnAuthChange(useCallback(() => send(Message.Refresh()), [send]));
+  const result = queries?.plan ?? AsyncResult.initial();
+  const plan = AsyncResult.getOrElse(result, () => null);
+  const completed = model.status === "complete";
   const blockedByOrganizations = (plan?.organizations.length ?? 0) > 0;
-  const busy = result.waiting;
+  const busy = model.status === "pending";
   const disabled =
-    !plan ||
-    plan.organizations.length > 0 ||
-    plan.adminAccount ||
-    !Schema.is(Schema.Literal("DELETE"))(confirmation) ||
-    busy;
+    !canDeleteAccount(result) || !isConfirmed(model.confirmation) || busy;
   const labels = props.labels;
   return (
     <Dialog
       open
       onOpenChange={(open) => {
-        if (!open && !busy) {
-          if (completed) props.onDeleted();
-          else props.onClose();
-        }
+        if (!open) send(Message.Close());
       }}
     >
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
@@ -110,13 +102,24 @@ export const AccountDeletionDialog = (props: {
           </DialogDescription>
         </DialogHeader>
         {completed ? (
-          <Button onClick={props.onDeleted}>{labels.done}</Button>
+          <Button onClick={() => send(Message.Close())}>{labels.done}</Button>
         ) : (
           <form
             className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
-              if (!disabled) remove(password);
+              if (disabled) return;
+              const form = event.currentTarget;
+              const password = new FormData(form).get("password");
+              form.reset();
+              send(
+                Message.Submit({
+                  password: Redacted.make(
+                    Schema.is(Schema.String)(password) ? password : "",
+                  ),
+                  confirmation: model.confirmation,
+                }),
+              );
             }}
           >
             {plan ? (
@@ -236,30 +239,27 @@ export const AccountDeletionDialog = (props: {
             )}
             {!blockedByOrganizations ? (
               <>
-                <div className="flex flex-col gap-2">
-                  <FieldLabel htmlFor={passwordId}>
-                    {labels.password}
-                  </FieldLabel>
-                  <Input
-                    id={passwordId}
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                  />
-                </div>
+                <PasswordInput
+                  name="password"
+                  label={labels.password}
+                  autoComplete="current-password"
+                  disabled={busy}
+                />
                 <div className="flex flex-col gap-2">
                   <FieldLabel htmlFor={confirmationId}>
                     {labels.confirm}
                   </FieldLabel>
                   <Input
                     id={confirmationId}
-                    value={confirmation}
+                    value={model.confirmation}
                     autoComplete="off"
-                    onChange={(event) => setConfirmation(event.target.value)}
+                    disabled={busy}
+                    onChange={(event) =>
+                      send(Message.Confirm({ value: event.target.value }))
+                    }
                   />
                 </div>
-                {AsyncResult.isFailure(result) ? (
+                {model.status === "failed" ? (
                   <p role="alert" className="text-destructive text-sm">
                     {labels.error}
                   </p>
@@ -272,7 +272,7 @@ export const AccountDeletionDialog = (props: {
                 type="button"
                 variant="outline"
                 disabled={busy}
-                onClick={props.onClose}
+                onClick={() => send(Message.Close())}
               >
                 {labels.cancel}
               </Button>

@@ -1,6 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { Effect, Redacted } from "effect";
-import { Component, View } from "effect/ui";
+import { Component } from "effect/ui";
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -20,7 +20,7 @@ import {
   navigateTarget,
   useAuthFormOptions,
 } from "../auth-form-shared.js";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { readLoginHint } from "../login-hint.js";
 import { verifyEmailClasses as classes } from "./classes.js";
 import {
@@ -32,11 +32,8 @@ import {
 } from "./index.js";
 import type { VerifyEmailProps } from "./schema.js";
 
-const VerifyEmailModel = Component.define(verifyEmailOptions)
-  .make({
-    ...verifyEmailBehaviours,
-    view: () => View.text(""),
-  })
+const VerifyEmailModel = React.component(verifyEmailOptions)
+  .make(verifyEmailBehaviours)
   .pipe(Component.provide(RunEmailVerification.live));
 
 export const VerifyEmail = (props: VerifyEmailProps) => {
@@ -48,7 +45,7 @@ export const VerifyEmail = (props: VerifyEmailProps) => {
   });
   const copy = verifyEmailMessages[currentLocale];
   const id = useId();
-  const { model, send } = useModel(
+  const { model, send } = React.useView(
     VerifyEmailModel,
     { ...props, baseUrl, locale: currentLocale },
     {

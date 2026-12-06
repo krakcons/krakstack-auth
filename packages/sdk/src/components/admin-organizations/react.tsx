@@ -1,16 +1,19 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { Schema } from "effect";
-import { Atom, AsyncResult } from "effect/reactivity";
-import { Component, View } from "effect/ui";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { Building2, Pencil, Trash2, UserCog } from "lucide-react";
-import { useEffect, useState } from "react";
 import { type DataTableColDef } from "@krak-stack/registry/data-table";
 import { Query, type QueryType } from "@krak-stack/registry/query";
-import { ErrorMessage } from "@krak-stack/registry/effect-form";
+import { FieldError } from "@/components/ui/field";
+import { Dialog } from "@/components/ui/dialog";
 import {
   AppBrand,
   DataTable,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
@@ -24,6 +27,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import type { AdminOrganization } from "../../admin/schema.js";
 import { AdminOrganizationForm } from "../admin-organization-form/react.js";
+import { organizationFormCopy } from "../admin-organization-form/index.js";
 import { ProjectCardList } from "../project-card-list.js";
 import {
   useAuth,
@@ -40,12 +44,10 @@ import {
   memberItems,
   organizationDeleteDescription,
   organizationDisplay,
-  organizationRequestKey,
   organizationSearch,
   organizationTableResult,
   organizationType,
   organizationTypeOptions,
-  organizationsAtom,
   type AdminOrganizationsMessages,
 } from "./index.js";
 import {
@@ -62,47 +64,34 @@ export type AdminOrganizationsTableProps = SharedProps & {
   onSearchChange?: (search: QueryType) => void;
 };
 
-const TableModel = Component.define(adminOrganizationsOptions)
-  .make({ ...adminOrganizationsBehaviours, view: () => View.text("") })
+const TableModel = React.component(adminOrganizationsOptions)
+  .make(adminOrganizationsBehaviours)
   .pipe(Component.provide(adminOrganizationsLayers));
 
-const makeTableAtoms = (key: string) => {
-  const request = Atom.make(key);
-  const result = Atom.optimistic(
-    Atom.make((get) =>
-      get.result(organizationsAtom(get(request)), { suspendOnWaiting: true }),
-    ),
-  );
-  return { request, result };
-};
-
-export const AdminOrganizationsTable = ({
-  onSearchChange,
-  ...props
-}: AdminOrganizationsTableProps) => {
+export const AdminOrganizationsTable = (props: AdminOrganizationsTableProps) => {
   const auth = useAuth();
   const locale = auth?.locale ?? "en";
-  const m = adminOrganizationsMessages(locale, props.messages);
   const baseUrl = auth?.baseUrl;
   const session = AsyncResult.getOrElse(useSession(), () => null);
   const actorUserId = session?.user.id;
-  const { model, send } = useModel(
+  const projectId = auth?.projectId;
+  return <ScopedTable key={JSON.stringify([baseUrl, projectId, actorUserId])} {...props} scope={{ baseUrl, projectId, actorUserId, locale }} />;
+};
+
+const ScopedTable = ({ onSearchChange, scope, ...props }: AdminOrganizationsTableProps & {
+  scope: Pick<typeof adminOrganizationsOptions.props.Type, "baseUrl" | "projectId" | "actorUserId"> & { locale: KrakstackAuthLocale };
+}) => {
+  const { locale, baseUrl, actorUserId } = scope;
+  const m = adminOrganizationsMessages(locale, props.messages);
+  const { model, queries, send } = React.useView(
     TableModel,
-    { ...props, baseUrl, actorUserId },
+    { ...props, ...scope },
     {
       onEmit: (event) => onSearchChange?.(event.search),
     },
   );
-  const key = organizationRequestKey(model, {
-    ...props,
-    baseUrl,
-    projectId: auth?.projectId,
-  });
-  const [atoms] = useState(() => makeTableAtoms(key));
-  const setRequest = useAtomSet(atoms.request);
-  useEffect(() => setRequest(key), [key, setRequest]);
   const { organizations, total, error, isLoading } = organizationTableResult(
-    useAtomValue(atoms.result),
+    queries?.organizations ?? AsyncResult.initial(),
     m,
   );
   const sendMemberAction = (
@@ -114,14 +103,14 @@ export const AdminOrganizationsTable = ({
 
   return (
     <div className="flex flex-col gap-4">
-      {error && <ErrorMessage text={error} />}
+      {error && <FieldError>{error}</FieldError>}
       {model.impersonationErrors.includes("impersonate") && (
-        <ErrorMessage text={m.organization_impersonate_member_error} />
+        <FieldError>{m.organization_impersonate_member_error}</FieldError>
       )}
       {model.impersonationErrors.includes("impersonate-as-organization") && (
-        <ErrorMessage
-          text={m.organization_impersonate_member_as_organization_error}
-        />
+        <FieldError>
+          {m.organization_impersonate_member_as_organization_error}
+        </FieldError>
       )}
       <DataTable
         columnDefs={organizationColumns(
@@ -175,11 +164,32 @@ export const AdminOrganizationsTable = ({
         status={{ loading: isLoading }}
       />
       {model.editing && (
-        <AdminOrganizationForm
-          organization={model.editing}
-          onClose={() => send(Message.EditClosed())}
-          onSaved={() => send(Message.EditSaved())}
-        />
+        <Dialog
+          open
+          onOpenChange={(open) => !open && send(Message.EditClosed())}
+        >
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>
+                {
+                  organizationFormCopy({ organization: model.editing, locale })
+                    .title
+                }
+              </DialogTitle>
+              <DialogDescription>
+                {
+                  organizationFormCopy({ organization: model.editing, locale })
+                    .description
+                }
+              </DialogDescription>
+            </DialogHeader>
+            <AdminOrganizationForm
+              organization={model.editing}
+              onClose={() => send(Message.EditClosed())}
+              onSaved={() => send(Message.EditSaved())}
+            />
+          </DialogContent>
+        </Dialog>
       )}
       {model.deleting && (
         <AlertDialog
@@ -205,9 +215,9 @@ export const AdminOrganizationsTable = ({
               </section>
             ) : null}
             {model.deleteError !== undefined && (
-              <ErrorMessage
-                text={model.deleteError || m.organization_delete_error}
-              />
+              <FieldError>
+                {model.deleteError || m.organization_delete_error}
+              </FieldError>
             )}
             <AlertDialogFooter>
               <AlertDialogCancel disabled={model.deletePending}>

@@ -91,10 +91,7 @@ export class GetConsentContext extends Query.Service<GetConsentContext>()(
   ).pipe(Layer.provide([GetAuthSession.live, GetAuthOrganizations.live]));
 }
 
-const ContextResult = AsyncResult.Schema({
-  success: ConsentContext,
-  error: Schema.Literal("Unavailable"),
-});
+type ContextResult = AsyncResult.AsyncResult<typeof ConsentContext.Type, "Unavailable">;
 const Decision = Schema.Struct({
   authorization: ConsentAuthorization,
   baseUrl: OAuthConsentPropsSchema.fields.baseUrl,
@@ -102,13 +99,12 @@ const Decision = Schema.Struct({
   selectedId: Schema.optional(Schema.String),
 }).annotate({ identifier: "OAuthConsentDecision" });
 const Model = Schema.Struct({
-  context: ContextResult,
   decision: Schema.optional(Decision),
   organizationOpen: Schema.Boolean,
 }).annotate({ identifier: "OAuthConsentModel" });
 type Model = typeof Model.Type;
 export const OAuthConsentMessage = UiSchema.TaggedEnum({
-  ContextChanged: { result: ContextResult },
+  ContextChanged: {},
   OrganizationOpenChanged: { open: Schema.Boolean },
   Selected: { id: Schema.String },
   Submitted: { accept: Schema.Boolean },
@@ -174,6 +170,7 @@ const sameRequest = (
 export const consentState = (
   model: Model,
   props: OAuthConsentProps,
+  result: ContextResult = AsyncResult.initial(),
   locale = props.locale ?? "en",
 ) => {
   const request = consentRequest(props.authorization);
@@ -181,7 +178,6 @@ export const consentState = (
     model.decision && sameRequest(model.decision, props)
       ? model.decision
       : undefined;
-  const result = model.context;
   const data = AsyncResult.isSuccess(result) ? result.value : undefined;
   const context =
     data?.clientId === request?.clientId &&
@@ -239,8 +235,7 @@ export const oauthConsentOptions = {
       },
       restore: false,
       dropPrevious: true,
-      onChange: (result: typeof ContextResult.Type) =>
-        OAuthConsentMessage.ContextChanged({ result }),
+      onChange: () => OAuthConsentMessage.ContextChanged(),
     },
   },
 } as const;
@@ -248,7 +243,9 @@ export const oauthConsentOptions = {
 type ConsentMessage = typeof OAuthConsentMessage.Type;
 type ConsentEvent = typeof Events.Type;
 const updateConsent: (
-  $: Component.Update<Model, ConsentMessage, ConsentEvent, OAuthConsentProps>,
+  $: Component.Update<Model, ConsentMessage, ConsentEvent, OAuthConsentProps, {
+    context: Component.QueryOne<typeof GetConsentContext>;
+  }>,
   message: ConsentMessage,
 ) =>
   | Model
@@ -257,9 +254,9 @@ const updateConsent: (
   message,
 ) => {
   if (message._tag === "ContextChanged")
-    return $.evolve({ context: message.result, organizationOpen: false });
+    return $.evolve({ organizationOpen: false });
   const { request, decision, items, selectedOrganization, pending, loading } =
-    consentState($.model, $.props);
+    consentState($.model, $.props, $.queries.context);
   const { authorization, baseUrl } = $.props;
   if (message._tag === "OrganizationOpenChanged")
     return $.evolve({
@@ -330,7 +327,6 @@ const updateConsent: (
 
 export const oauthConsentBehaviours = {
   init: (): Model => ({
-    context: AsyncResult.initial(),
     organizationOpen: false,
   }),
   update: updateConsent,

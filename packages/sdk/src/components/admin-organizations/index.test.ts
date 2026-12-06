@@ -47,6 +47,7 @@ it.effect(
     Effect.gen(function* () {
       const search = { page: 0, pageSize: 20 };
       const story = yield* Story.make(Table, { search });
+      story.keepPending("organizations");
       const next = { ...search, page: 2 };
       story
         .send(Message.SearchChanged({ search: next }))
@@ -68,7 +69,7 @@ it.effect(
         refreshKey: 1,
         reloadKey: 5,
       });
-      story.send(
+      story.keepPending("organizations").send(
         Message.EditRequested({
           organization: {
             id: "org",
@@ -78,7 +79,7 @@ it.effect(
           },
         }),
       );
-      story.send(Message.EditSaved());
+      story.send(Message.EditSaved()).keepPending("organizations");
       expect(story.model.refreshKey).toBe(2);
       expect(story.model.editing).toBeUndefined();
     }).pipe(Effect.scoped),
@@ -106,10 +107,12 @@ it.effect(
         memberId: "member",
       } as const;
       const missingActor = yield* Story.make(Table, {});
+      missingActor.keepPending("organizations");
       missingActor.send(Message.MemberActionRequested(args));
       expect(missingActor.model.impersonationPending).toBe(false);
 
       const story = yield* Story.make(Table, { actorUserId: "actor" });
+      story.keepPending("organizations");
       story.send(Message.MemberActionRequested(args)).expectExact(
         ImpersonateOrganizationMember.make({
           ...args,

@@ -5,7 +5,7 @@ title: TwoFactor
 description: Complete the second verification step during sign-in.
 order: 106
 locale: en
-section: auth-pages
+section: components
 type: reference
 ---
 

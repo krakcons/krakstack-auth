@@ -52,8 +52,8 @@ const icons = {
   "lucide:wrench": Wrench,
 };
 
-export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
-  makeDocs({
+export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) => {
+  const docs = makeDocs({
     source: createDocsSource({ pages, locales }),
     basePath: "/docs",
     defaultSlug: "introduction",
@@ -63,8 +63,6 @@ export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
       sectionLabel: (section) => {
         const language = locale === "fr" ? "fr" : "en";
         const options: { locale: (typeof locales)[number] } = { locale: language };
-        if (section === "auth-pages")
-          return m.docs_section_auth_pages({}, options);
         if (section === "components") return m.docs_section_components({}, options);
         return getDocsMessages(locale).sectionLabel(section);
       },
@@ -94,7 +92,6 @@ export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
       "start",
       "integration",
       "frontend",
-      "auth-pages",
       "components",
       "backend",
       "administration",
@@ -106,6 +103,21 @@ export const makeAuthDocs = (pages: ReadonlyArray<DocsPage>) =>
       branch: "main",
     },
   });
+  return {
+    ...docs,
+    sections: (locale: Parameters<typeof docs.sections>[0]) => {
+      const { compare } = new Intl.Collator(locale, { sensitivity: "base" });
+      return docs.sections(locale).map((section) =>
+        section.id === "components"
+          ? {
+              ...section,
+              pages: [...section.pages].sort((a, b) => compare(a.title, b.title)),
+            }
+          : section,
+      );
+    },
+  };
+};
 
 export type DocsCatalog = ReturnType<typeof makeAuthDocs>;
 

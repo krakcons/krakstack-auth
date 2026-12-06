@@ -1,9 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-  AdminUsersTable,
-  useAdminUsersTotal,
-} from "@krak-stack/auth/admin-users/react";
+import { AdminUsersTable } from "@krak-stack/auth/admin-users/react";
 import { Schema } from "effect";
+import { useState } from "react";
 
 import { Query, QueryStandard } from "@krak-stack/registry/query";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout";
@@ -17,7 +15,7 @@ export const Route = createFileRoute("/admin/users")({
 function UsersPage() {
   const navigate = Route.useNavigate();
   const search = Route.useSearch();
-  const total = useAdminUsersTotal(search);
+  const [total, setTotal] = useState(0);
 
   return (
     <>
@@ -28,6 +26,7 @@ function UsersPage() {
       />
       <AdminUsersTable
         search={search}
+        onTotalChange={setTotal}
         onSearchChange={(nextSearch) =>
           void navigate({
             search: Schema.encodeSync(Query)(nextSearch),

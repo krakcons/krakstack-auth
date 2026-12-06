@@ -5,7 +5,7 @@ title: OAuthConsent
 description: Permettez à l’utilisateur d’accepter ou de refuser une demande OAuth signée.
 order: 111
 locale: fr
-section: auth-pages
+section: components
 type: reference
 ---
 

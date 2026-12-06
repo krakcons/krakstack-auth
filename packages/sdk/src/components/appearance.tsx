@@ -13,10 +13,6 @@ import {
   DataTable as RegistryDataTable,
   type DataTableProps,
 } from "@krak-stack/registry/data-table";
-import {
-  SelectField as RegistrySelectField,
-  SingleSearchableSelectField as RegistrySingleSearchableSelectField,
-} from "@krak-stack/registry/effect-form";
 import { cn } from "./utils.js";
 
 type Slots<Key extends string> = Partial<Record<Key, string>>;
@@ -200,29 +196,4 @@ export const AppBrand = ({
 export const DataTable = <Row extends object>(props: DataTableProps<Row>) => {
   const styles = useAuthUIStyles();
   return <RegistryDataTable {...styles?.table} {...props} />;
-};
-
-export const SelectField = <Value extends string>({
-  field,
-  props,
-}: ComponentProps<typeof RegistrySelectField<Value>>) => {
-  const styles = useAuthUIStyles();
-  const appearance = { contentClassName: styles?.popup?.select };
-  return (
-    <RegistrySelectField field={field} props={{ ...props, ...appearance }} />
-  );
-};
-
-export const SingleSearchableSelectField = <Value,>({
-  field,
-  props,
-}: ComponentProps<typeof RegistrySingleSearchableSelectField<Value>>) => {
-  const styles = useAuthUIStyles();
-  const appearance = { contentClassName: styles?.popup?.combobox };
-  return (
-    <RegistrySingleSearchableSelectField
-      field={field}
-      props={{ ...props, ...appearance }}
-    />
-  );
 };

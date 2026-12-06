@@ -5,7 +5,7 @@ title: ResetPassword
 description: Handle password reset requests and reset links.
 order: 105
 locale: en
-section: auth-pages
+section: components
 type: reference
 ---
 

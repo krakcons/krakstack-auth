@@ -8,7 +8,7 @@ import {
   adminUsersTableOptions,
   AdminUsersTableMessage as Message,
   initialAdminUsersSearch,
-  RunAdminUserAction,
+  ImpersonateAdminUser,
 } from "./index.js";
 import { AdminUsersFamilyKey } from "./schema.js";
 
@@ -26,46 +26,30 @@ const user = {
 const baseUrl = "https://admin.example.invalid";
 
 it.effect(
-  "only runs eligible moderation after confirmation, retries failures and reloads after success",
+  "routes eligible actions to the selected user's form and reloads only when it saves",
   () =>
     Effect.gen(function* () {
       const story = yield* Story.make(model, { baseUrl });
+      story.keepPending("users");
       story.send(Message.ActionRequested({ action: "unban", user }));
-      expect(story.model.confirmation).toBeNull();
+      expect(story.model.banSelection).toBeNull();
       story.send(Message.ActionRequested({ action: "ban", user }));
-      expect(story.model.pending).toBeNull();
-
-      const request = RunAdminUserAction.make({
-        baseUrl,
-        action: "ban",
-        userId: user.id,
-      });
-      story.send(Message.ActionConfirmed()).expectExact(request);
-      story
-        .keepPending(RunAdminUserAction)
-        .send(Message.ActionConfirmed())
-        .send(Message.ConfirmationDismissed());
-      expect(story.model.confirmation?.user.id).toBe(user.id);
-      story.resolve(
-        RunAdminUserAction,
-        Message.ActionFailed({ action: "ban", error: "Denied" }),
-      );
+      story.send(Message.ActionRequested({ action: "impersonate", user }));
+      const other = { ...user, id: "other", banned: true };
+      story.send(Message.ActionRequested({ action: "unban", user: other }));
       expect(story.model).toMatchObject({
-        pending: null,
-        confirmationError: "Denied",
-        refreshKey: 0,
+        banSelection: { action: "ban", user },
+        impersonating: false,
       });
-      story.send(Message.ActionConfirmed()).expectExact(request);
-      expect(story.model.confirmationError).toBeNull();
-      story.resolve(
-        RunAdminUserAction,
-        Message.ActionSucceeded({ action: "ban" }),
-      );
-      expect(story.model).toMatchObject({
-        pending: null,
-        confirmation: null,
-        refreshKey: 1,
+      story.send(Message.BanFormClosed());
+      expect(story.model).toMatchObject({ banSelection: null, refreshKey: 0 });
+      story.send(Message.ActionRequested({ action: "unban", user: other }));
+      expect(story.model.banSelection).toEqual({
+        action: "unban",
+        user: other,
       });
+      story.send(Message.BanFormSaved()).keepPending("users").send(Message.BanFormSaved());
+      expect(story.model).toMatchObject({ banSelection: null, refreshKey: 1 });
     }).pipe(Effect.scoped),
 );
 
@@ -74,29 +58,29 @@ it.effect(
   () =>
     Effect.gen(function* () {
       const story = yield* Story.make(model, { baseUrl });
+      story.keepPending("users");
       story.send(
         Message.ActionRequested({
           action: "impersonate",
           user: { ...user, banned: true },
         }),
       );
-      expect(story.model.pending).toBeNull();
+      expect(story.model.impersonating).toBe(false);
       story
         .send(Message.ActionRequested({ action: "impersonate", user }))
         .expectExact(
-          RunAdminUserAction.make({
+          ImpersonateAdminUser.make({
             baseUrl,
-            action: "impersonate",
             userId: user.id,
           }),
         );
       story.resolve(
-        RunAdminUserAction,
-        Message.ActionFailed({ action: "impersonate", error: "Denied" }),
+        ImpersonateAdminUser,
+        Message.ImpersonationFailed({ error: "Denied" }),
       );
       expect(story.model).toMatchObject({
-        pending: null,
-        confirmation: null,
+        impersonating: false,
+        banSelection: null,
         impersonationError: "Denied",
         refreshKey: 0,
       });

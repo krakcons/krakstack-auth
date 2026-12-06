@@ -56,6 +56,21 @@ describe("documentation catalog", () => {
     expect(docsSource.getPage("rbac", "en")?.path).toBe("/docs/rbac");
   });
 
+  it("lists both organization forms in an alphabetized Components section", async () => {
+    const { pages } = await loadDocsSource();
+    const docs = makeAuthDocs(pages);
+    for (const locale of ["en", "fr"] as const) {
+      const components = docs.sections(locale).find(({ id }) => id === "components")?.pages ?? [];
+      expect(components.map(({ slug }) => slug)).toEqual(
+        expect.arrayContaining(["organization-create-form", "organization-profile-form"]),
+      );
+      const titles = components.map(({ title }) => title);
+      expect(titles).toEqual(
+        [...titles].sort(new Intl.Collator(locale, { sensitivity: "base" }).compare),
+      );
+    }
+  });
+
   it("applies project route, ordering, origin, and repository configuration", async () => {
     const docsSource = await loadDocsSource();
     const configured = makeAuthDocs(docsSource.pages);

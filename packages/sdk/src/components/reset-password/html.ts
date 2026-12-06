@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 import { Field } from "effect/ui/kit";
 import { LoaderCircle } from "@krak-stack/registry/lucide-effect";
 import { BackButton } from "../back-button/html.js";
-import { PasswordField } from "../password-field/html.js";
+import { PasswordInput } from "../password-input/html.js";
 import { passwordResetClasses } from "./classes.js";
 import {
   getPasswordResetForm,
@@ -77,7 +77,7 @@ export const ResetPassword = Html.component({
                 )
                 .children(
                   reset
-                    ? PasswordField(h, {
+                     ? PasswordInput(h, {
                         key: "password",
                         props: {
                           name: "password",

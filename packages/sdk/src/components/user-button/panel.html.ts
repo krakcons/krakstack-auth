@@ -28,6 +28,7 @@ export const userPanel = <M, R>(
         headerIds: { title: string; description: string };
       }
   ) & {
+    key?: string;
     closeLabel: string;
     close?: M;
     back?: View.Content<M, never>;
@@ -36,6 +37,7 @@ export const userPanel = <M, R>(
   },
 ) =>
   Dialog(h, {
+    key: options.key,
     props: { open: true },
     onEmit: {
       RequestedOpen: () => undefined,

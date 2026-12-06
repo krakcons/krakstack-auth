@@ -1,5 +1,7 @@
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
-import { associatedProjects } from "../associated-projects.html.js";
+import { AssociatedProjectsNotice } from "../associated-projects-notice/html.js";
+import { accountDeletionLayers } from "../account-deletion/index.js";
+import { associatedProjectsNoticeLayers } from "../associated-projects-notice/index.js";
 import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import {
@@ -36,9 +38,7 @@ import {
 import { cn } from "../utils.js";
 import { userButtonClasses as classes } from "./classes.js";
 import {
-  GetUserButtonProjects,
-  FinishUserButtonDeletion,
-  RunUserButtonAction,
+  userButtonActionLayers,
   UserButtonMessage,
   getUserButtonDialog,
   isUserButtonAction,
@@ -60,12 +60,13 @@ import {
   GetUserButtonDeletionPlan,
   UserDeletionPanel,
 } from "./deletion.html.js";
-import { SaveUserButtonProfile, UserProfilePanel } from "./profile.html.js";
+import { SaveUserButtonProfile } from "../user-profile-form/index.js";
+import { UserProfileFormFields } from "../user-profile-form/html.js";
 import {
   GetUserButtonAccounts,
   RunUserButtonSecurity,
-  UserSecurityPanel,
-} from "./security.html.js";
+} from "../user-security-settings/index.js";
+import { UserSecuritySettingsFields } from "../user-security-settings/html.js";
 import { userPanel } from "./panel.html.js";
 import type { UserButtonProps } from "./schema.js";
 
@@ -126,22 +127,6 @@ export const UserButton = Html.component({
       restore: false,
       dropPrevious: true,
     },
-    projects: {
-      query: GetUserButtonProjects,
-      args: ({ props, reads, queries }) => {
-        const provider = matchingProvider(props, reads.auth);
-        const session = readSession(provider?.session ?? queries.session);
-        return session && !props.hideTrigger
-          ? {
-              baseUrl: props.baseUrl ?? reads.auth?.baseUrl,
-              userId: session.user.id,
-            }
-          : undefined;
-      },
-      onChange: () => UserButtonMessage.DataChanged(),
-      restore: false,
-      dropPrevious: true,
-    },
   },
 }).make({
   ...userButtonBehaviours,
@@ -188,35 +173,50 @@ export const UserButton = Html.component({
         case "account":
           return (
             access.canManageUserSettings &&
-            UserProfilePanel(h, {
-              key: session.user.id,
-              props: {
-                ...panelProps,
-                email: displayEmail,
-                name: displayName,
-                image: displayImage,
-                metadata: session.user.metadata,
-              },
-              onEmit: { Closed: () => close },
+            userPanel(h, {
+              title: m.user_form_title(),
+              description: m.user_form_description(),
+              closeLabel: m.user_account_cancel(),
+              close: model.profilePending ? undefined : close,
+              children: UserProfileFormFields(h, {
+                key: session.user.id,
+                props: {
+                  ...panelProps,
+                  email: displayEmail,
+                  name: displayName,
+                  image: displayImage,
+                  metadata: session.user.metadata,
+                },
+                onEmit: {
+                  Closed: () => close,
+                  PendingChanged: ({ pending }) => UserButtonMessage.ProfilePendingChanged({ pending }),
+                },
+              }),
             })
           );
         case "security":
           return (
             access.canManageUserSettings &&
-            UserSecurityPanel(h, {
-              key: session.user.id,
-              props: {
-                ...panelProps,
-                userId: session.user.id,
-                email: displayEmail,
-                googleEnabled:
-                  (provider &&
-                    AsyncResult.getOrElse(provider.config, () => null)
-                      ?.authOptions.google) ??
-                  true,
-                twoFactorEnabled: session.user.twoFactorEnabled ?? false,
-              },
-              onEmit: { Closed: () => close },
+            userPanel(h, {
+              title: m.user_security_title(),
+              description: m.user_security_description(),
+              closeLabel: m.user_account_cancel(),
+              close,
+              children: UserSecuritySettingsFields(h, {
+                key: session.user.id,
+                props: {
+                  ...panelProps,
+                  userId: session.user.id,
+                  email: displayEmail,
+                  googleEnabled:
+                    (provider &&
+                      AsyncResult.getOrElse(provider.config, () => null)
+                        ?.authOptions.google) ??
+                    true,
+                  twoFactorEnabled: session.user.twoFactorEnabled ?? false,
+                },
+                onEmit: { Closed: () => close },
+              }),
             })
           );
         case "deleteAccount":
@@ -290,7 +290,6 @@ export const UserButton = Html.component({
       }
     })();
     const actions = groups.flat();
-    const projects = AsyncResult.getOrElse(h.queries.projects, () => []);
     const copy = (action: keyof typeof icons) =>
       m[userButtonActionLabels[action]]();
     const disabled = (action: keyof typeof icons) =>
@@ -396,12 +395,16 @@ export const UserButton = Html.component({
                     },
                     slots: { icon: User(h, { size: 16 }) },
                   }),
-                  associatedProjects(
-                    h,
-                    projects,
-                    m.user_form_projects_summary({ count: projects.length }),
-                    m.user_form_projects_view(),
-                  ),
+                  model.menuOpen && session &&
+                    AssociatedProjectsNotice(h, {
+                      key: JSON.stringify([baseUrl, session.user.id]),
+                      props: {
+                        baseUrl,
+                        target: { kind: "account", userId: session.user.id },
+                        summary: m.user_form_projects_summary(),
+                        viewLabel: m.user_form_projects_view(),
+                      },
+                    }),
                   menuActions,
                   groups.flatMap((group, index) => [
                     (index === 0 || group[0] !== "deleteAccount") &&
@@ -432,14 +435,12 @@ export const UserButton = Html.component({
 
 export const userButtonLayers = [
   GetAuthSession.live,
-  GetUserButtonProjects.live,
-  RunUserButtonAction.live,
-  FinishUserButtonDeletion.live,
+  ...associatedProjectsNoticeLayers,
+  ...userButtonActionLayers,
   SaveUserButtonProfile.live,
   GetUserButtonAccounts.live,
   RunUserButtonSecurity.live,
-  GetUserButtonDeletionPlan.live,
-  DeleteUserButtonAccount.live,
+  ...accountDeletionLayers,
   ...adminOrganizationsLayers,
 ] as const;
 

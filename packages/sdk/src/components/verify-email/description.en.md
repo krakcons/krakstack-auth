@@ -5,7 +5,7 @@ title: VerifyEmail
 description: Verify an email address with a one-time code.
 order: 103
 locale: en
-section: auth-pages
+section: components
 type: reference
 ---
 

@@ -60,30 +60,17 @@ export const revokeUserAccount = (
   account: { providerId: string; accountId: string },
   password: string | undefined,
   baseUrl?: string,
-  labels?: { verify: string; revoke: string },
 ) =>
   Effect.gen(function* () {
     const client = yield* authHttpClient(baseUrl);
     if (password !== undefined) {
       yield* client.authExtra.verifyPassword({ payload: { password } }).pipe(
-        Effect.mapError(
-          (cause) =>
-            new UserAccountActionError({
-              message: cause instanceof Error ? cause.message : (labels?.verify ?? ""),
-              cause,
-            }),
-        ),
+        Effect.mapError(() => "verifyPassword" as const),
       );
     }
     const { providerId, accountId } = account;
     yield* client.auth.unlinkAccount({ payload: { providerId, accountId } }).pipe(
-      Effect.mapError(
-        (cause) =>
-          new UserAccountActionError({
-            message: cause instanceof Error ? cause.message : (labels?.revoke ?? ""),
-            cause,
-          }),
-      ),
+      Effect.mapError(() => "revoke" as const),
     );
   });
 

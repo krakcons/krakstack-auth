@@ -18,6 +18,7 @@ export const ApiKeySummary = Schema.Struct({
   rateLimitTimeWindow: key.rateLimitTimeWindow,
   requestCount: key.requestCount,
 }).annotate({ identifier: "ManagedApiKeySummary" });
+export type ApiKeySummary = typeof ApiKeySummary.Type;
 export const ApiKeyTarget = Schema.Struct({
   scope: ApiKeyScope,
   ownerId: Schema.NonEmptyString,
@@ -49,22 +50,13 @@ export const ApiKeyPanelProps = Schema.Struct({
       ),
     }),
   ),
-  messages: Schema.optional(
-    Schema.Record(Schema.String, Schema.UndefinedOr(Schema.String)),
-  ),
+  messages: Schema.optional(Schema.Record(Schema.String, Schema.UndefinedOr(Schema.String))),
 }).annotate({ identifier: "ApiKeyPanelProps" });
 export type ApiKeyPanelProps = typeof ApiKeyPanelProps.Type;
 
 export const ApiKeySecret = Schema.Redacted(Schema.NonEmptyString, {
   disallowJsonEncode: true,
 });
-const Draft = Schema.Struct({
-  name: Schema.String,
-  referrers: Schema.String,
-  enabled: Schema.Boolean,
-  selected: Schema.Record(Schema.String, Schema.Boolean),
-});
-export type Draft = typeof Draft.Type;
 export const ApiKeyWriteFields = Schema.Struct({
   name: Schema.NonEmptyString,
   enabled: Schema.Boolean,
@@ -77,16 +69,19 @@ export const ApiKeyWrite = UiSchema.TaggedEnum({
   Delete: { keyId: Schema.NonEmptyString },
 }).annotate({ identifier: "ApiKeyWrite" });
 
+export const ApiKeyWriteResult = UiSchema.TaggedEnum({
+  Created: { secret: ApiKeySecret },
+  Saved: {},
+  Removed: {},
+  WriteFailed: { operation: Schema.Literals(["Create", "Edit", "Delete"]) },
+}).annotate({ identifier: "ApiKeyWriteResult" });
+
 export const ApiKeyPanelMessage = UiSchema.TaggedEnum({
   Create: {},
   Edit: { row: ApiKeySummary },
   Delete: { keyId: Schema.NonEmptyString },
   Back: {},
-  Name: { value: Schema.String },
-  Referrers: { value: Schema.String },
-  Enabled: { value: Schema.Boolean },
-  Permissions: { ids: Schema.Array(Schema.String), checked: Schema.Boolean },
-  Submit: {},
+  FormPending: { pending: Schema.Boolean },
   Created: { secret: ApiKeySecret },
   Saved: {},
   Removed: {},
@@ -95,14 +90,11 @@ export const ApiKeyPanelMessage = UiSchema.TaggedEnum({
 
 export const ApiKeyPanelModel = Schema.Struct({
   screen: Schema.Literals(["list", "create", "edit", "created"]),
-  draft: Draft,
-  editing: Schema.optional(Schema.String),
+  editing: Schema.optional(ApiKeySummary),
   secret: Schema.optional(ApiKeySecret),
   pending: Schema.Boolean,
   feedback: Schema.optional(Schema.Literals(["saved", "removed"])),
-  issue: Schema.optional(
-    Schema.Literals(["name", "referrers", "create", "edit", "delete"]),
-  ),
-  invalidReferrer: Schema.optional(Schema.String),
+  issue: Schema.optional(Schema.Literal("delete")),
+  revision: Schema.Number,
 }).annotate({ identifier: "ApiKeyPanelModel" });
 export type ApiKeyPanelModel = typeof ApiKeyPanelModel.Type;

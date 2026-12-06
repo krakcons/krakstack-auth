@@ -1,11 +1,10 @@
-import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Cause, Effect, Schema } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
-import { Component, View } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
 import { Check, Loader2 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import {
   runRefreshAuthSession,
@@ -20,7 +19,6 @@ import { memberRequiredClasses as classes } from "./classes.js";
 import {
   AcceptMemberInvitation,
   currentMemberResult,
-  fetchMemberAccess,
   makeMemberAccessScope,
   memberAccessDetails,
   memberInvitationExpired,
@@ -28,11 +26,17 @@ import {
   memberRequiredBehaviours,
   MemberRequiredMessage,
   memberRequiredOptions,
+  readMemberAccessBehaviours,
+  readMemberAccessLayers,
+  readMemberAccessOptions,
   RefreshMemberAccess,
   SwitchMemberAccount,
 } from "./index.js";
 import { interpolate, resolveMemberRequiredMessages } from "./messages.js";
-import { MemberAccessScope, type MemberRequiredSharedProps } from "./schema.js";
+import {
+  MemberAccessScope,
+  type MemberRequiredSharedProps,
+} from "./schema.js";
 
 export type { MemberRequiredMessages } from "./messages.js";
 export type MemberRequiredProps = MemberRequiredSharedProps & {
@@ -40,13 +44,8 @@ export type MemberRequiredProps = MemberRequiredSharedProps & {
 };
 
 const accessKeySchema = Schema.fromJsonString(MemberAccessScope);
-const accessAtom = Atom.family((key: string) =>
-  Atom.optimistic(
-    Atom.make(fetchMemberAccess(Schema.decodeSync(accessKeySchema)(key))),
-  ),
-);
-const MemberModel = Component.define(memberRequiredOptions)
-  .make({ ...memberRequiredBehaviours, view: () => View.text("") })
+const MemberModel = React.component(memberRequiredOptions)
+  .make(memberRequiredBehaviours)
   .pipe(
     Component.provide([
       AcceptMemberInvitation.layer(
@@ -56,6 +55,10 @@ const MemberModel = Component.define(memberRequiredOptions)
       SwitchMemberAccount.live,
     ]),
   );
+
+const ReadAccess = React.component(readMemberAccessOptions)
+  .make(readMemberAccessBehaviours)
+  .pipe(Component.provide(readMemberAccessLayers));
 
 const Loading = ({ label }: { label: string }) => (
   <span role="status" aria-label={label}>
@@ -111,11 +114,14 @@ const MemberGate = ({
   sessionWaiting: boolean;
   children: ReactNode;
 }) => {
-  const atom = accessAtom(Schema.encodeSync(accessKeySchema)(scope));
-  const result = useAtomValue(atom);
-  const refresh = useAtomRefresh(atom);
+  const { queries, send: sendAccess } = React.useView(ReadAccess, scope);
+  const result = queries?.access ?? AsyncResult.initial();
+  const refresh = useCallback(
+    () => sendAccess(MemberRequiredMessage.Refresh()),
+    [sendAccess],
+  );
   useRefreshOnAuthChange(refresh);
-  const { model, send } = useModel(MemberModel, props);
+  const { model, send } = React.useView(MemberModel, props);
   const settled = currentMemberResult(result);
   const denied = settled && !settled.allowed ? settled : undefined;
   const invitation = denied?.invitation;
@@ -123,7 +129,7 @@ const MemberGate = ({
   const m = resolveMemberRequiredMessages(scope.locale, props.messages);
   if (AsyncResult.isFailure(result)) throw Cause.squash(result.cause);
   // A background refresh must not unmount an already authorized subtree.
-  // The keyed gate and atom cannot reuse the grant for another session or org.
+  // The keyed gate cannot reuse the grant for another session or organization.
   if (AsyncResult.isSuccess(result) && result.value.allowed) {
     return <>{children}</>;
   }

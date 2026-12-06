@@ -48,6 +48,8 @@ export const AdminOrganizationsModelProps = Schema.Struct({
   ...AdminOrganizationsTablePropsSchema.fields,
   baseUrl: Schema.optional(Schema.String),
   actorUserId: Schema.optional(Schema.String),
+  projectId: Schema.optional(Schema.NullOr(Schema.String)),
+  locale: Schema.optional(Schema.Literals(["en", "fr"])),
 }).annotate({ identifier: "AdminOrganizationsModelProps" });
 
 export const AdminOrganizationsFamilyKey = Schema.fromJsonString(

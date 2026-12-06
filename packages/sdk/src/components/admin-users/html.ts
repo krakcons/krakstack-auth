@@ -3,30 +3,42 @@ import {
   type DataTableColumn,
   type DataTableRow,
 } from "@krak-stack/registry/data-table/html";
-import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
-import { Loader2 } from "@krak-stack/registry/lucide-effect";
+import {
+  Ban,
+  LoaderCircle,
+  ShieldOff,
+  UserCog,
+  User as UserIcon,
+} from "@krak-stack/registry/lucide-effect";
 import { Schema } from "effect";
-import { AtomRegistry } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { AlertDialog } from "effect/ui/kit";
+import {
+  AlertDialogBackdrop,
+  AlertDialogDescription,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+  AlertDialogViewport,
+} from "@/components/effectcn/alert-dialog";
 import type { AdminUser } from "../../admin/schema.js";
+import { AdminUserBanForm } from "../admin-user-ban-form/html.js";
+import { adminUserBanFormLabels } from "../admin-user-ban-form/index.js";
 import { AuthProviderState } from "../auth-provider/index.js";
 import { assetUrl } from "../utils.js";
 import {
   adminUserRoles,
   adminUsersColumnLabels,
-  adminUsersFamilyKey,
   adminUsersLabels,
   adminUsersResult,
   adminUsersTableBehaviours,
   adminUsersTableOptions,
-  AdminUsersResult,
+  adminUsersTableLayers,
   AdminUsersTableEvents,
   AdminUsersTableMessage as Message,
   canRunAdminUserAction,
-  RunAdminUserAction,
   type AdminUsersLabels,
 } from "./index.js";
 import { AdminUserAction, AdminUsersTablePropsSchema } from "./schema.js";
@@ -54,10 +66,25 @@ const DataTable = RegistryDataTable as DataTableWithoutRequirements<
   typeof RegistryDataTable
 >;
 
-const columns = (m: AdminUsersLabels): readonly DataTableColumn[] => {
+const columns = (
+  m: AdminUsersLabels,
+  users: readonly AdminUser[],
+): readonly DataTableColumn[] => {
   const labels = adminUsersColumnLabels(m);
   return [
-    { id: "email", headerName: labels.email, type: "reference", minWidth: 192 },
+    {
+      id: "email",
+      headerName: labels.email,
+      type: "reference",
+      minWidth: 192,
+      typeOptions: {
+        imageVariant: "square",
+        appearance: "resource",
+        fallbackIcons: Object.fromEntries(
+          users.map(({ id }) => [id, UserIcon]),
+        ),
+      },
+    },
     {
       id: "organizations",
       headerName: labels.organizations,
@@ -107,11 +134,17 @@ const userRow = (
   user: AdminUser,
   m: AdminUsersLabels,
   pending: boolean,
+  impersonating: boolean,
+  baseUrl?: string,
 ): DataTableRow => {
   const actions = [
-    { id: "impersonate", name: m.admin_action_impersonate },
-    { id: "ban", name: m.admin_action_ban, variant: "destructive" },
-    { id: "unban", name: m.admin_action_unban },
+    {
+      id: "impersonate",
+      name: m.admin_action_impersonate,
+      icon: impersonating ? LoaderCircle : UserCog,
+    },
+    { id: "ban", name: m.admin_action_ban, variant: "destructive", icon: Ban },
+    { id: "unban", name: m.admin_action_unban, icon: ShieldOff },
   ] as const;
   return {
     id: user.id,
@@ -120,15 +153,17 @@ const userRow = (
       email: {
         label: user.email,
         description: user.name,
-        imageSrc: assetUrl(user.image),
+        imageSrc: assetUrl(user.image, baseUrl),
       },
-      organizations: user.organizations.map(({ id, name }) => ({
+      organizations: user.organizations.map(({ id, name, logo }) => ({
         value: id,
         label: name,
+        imageSrc: assetUrl(logo, baseUrl),
       })),
-      projects: user.projects.map(({ id, name }) => ({
+      projects: user.projects.map(({ id, name, logo }) => ({
         value: id,
         label: name,
+        imageSrc: assetUrl(logo, baseUrl),
       })),
       emailVerified: user.emailVerified,
       role: adminUserRoles(user.role).join(", ") || m.user_role_default,
@@ -142,32 +177,12 @@ const userRow = (
   };
 };
 
-const Table = Html.component({
-  ...adminUsersTableOptions,
-  reads: {
-    result: {
-      owner: AdminUsersResult,
-      select: (
-        model: typeof adminUsersTableOptions.model.Type,
-        props: typeof AdminUsersTablePropsSchema.Type,
-      ) => ({
-        baseUrl: props.baseUrl,
-        key: adminUsersFamilyKey(
-          props.search ?? model.search,
-          props.projectId,
-          (props.reloadKey ?? 0) + model.refreshKey,
-        ),
-      }),
-    },
-  },
-}).make({
+const Table = Html.component(adminUsersTableOptions).make({
   ...adminUsersTableBehaviours,
   view: (h, model) => {
     const m = adminUsersLabels(h.props.locale);
-    const { users, total, loading, failed } = adminUsersResult(h.reads.result);
-    const pending = model.pending !== null;
-    const confirmation = model.confirmation;
-    const banning = confirmation?.action === "ban";
+    const { users, total, loading, failed } = adminUsersResult(h.queries.users);
+    const { banSelection } = model;
     const search = h.props.search ?? model.search;
     const alert = (text: string) =>
       h.p
@@ -182,8 +197,16 @@ const Table = Html.component({
         props: {
           locale: h.props.locale,
           label: m.admin_table,
-          columnDefs: columns(m),
-          rowData: users.map((user) => userRow(user, m, pending)),
+          columnDefs: columns(m, users),
+          rowData: users.map((user) =>
+            userRow(
+              user,
+              m,
+              model.impersonating || banSelection !== null,
+              model.impersonating,
+              h.props.baseUrl,
+            ),
+          ),
           state: search,
           status: {
             loading,
@@ -216,77 +239,51 @@ const Table = Html.component({
           return undefined;
         },
       }),
-      AlertDialog(h, {
-        props: { open: confirmation !== null },
-        onEmit: (event) =>
-          event._tag === "RequestedClose"
-            ? Message.ConfirmationDismissed()
-            : undefined,
-        view: (dialog) => {
-          if (!confirmation) return h.div;
-          const { user } = confirmation;
-          const description = (
-            banning ? m.admin_ban_description : m.admin_unban_description
-          ).replace("{name}", () => user.name);
-          const [before, after] = description.split("{email}", 2);
-          return h.div.children(
-            dialog.portal(h.div)?.children(
-              dialog.backdrop(h.div.class("fixed inset-0 bg-black/30")),
-              dialog
-                .viewport(
-                  h.div.class("fixed inset-0 grid place-items-center p-4"),
-                )
-                .children(
-                  dialog
-                    .popup(
-                      h.div.class(
-                        "grid w-full max-w-lg gap-4 rounded-lg border bg-popover p-6 text-popover-foreground",
-                      ),
-                    )
-                    .children(
-                      dialog
-                        .title(h.h2.class("font-semibold"))
-                        .children(
-                          banning ? m.admin_ban_title : m.admin_unban_title,
-                        ),
-                      dialog
-                        .description(h.p.class("text-sm text-muted-foreground"))
-                        .children(
-                          before,
-                          after !== undefined && h.strong.children(user.email),
-                          after,
-                        ),
-                      model.confirmationError !== null &&
-                        alert(
-                          model.confirmationError ||
-                            (banning ? m.admin_error_ban : m.admin_error_unban),
-                        ),
-                      h.div.class("flex justify-end gap-2").children(
-                        dialog
-                          .initialFocus(
-                            dialog.close(
-                              Button(h, {
-                                variant: "outline",
-                                props: { type: "button", disabled: pending },
-                              }),
-                            ),
-                          )
-                          .children(m.form_cancel),
-                        Button(h, {
-                          props: { type: "button", disabled: pending },
-                          onPress: Message.ActionConfirmed(),
-                        }).children(
-                          pending &&
-                            Loader2(h, { size: 16, className: "animate-spin" }),
-                          banning ? m.admin_action_ban : m.admin_action_unban,
-                        ),
+      banSelection &&
+        AlertDialog(h, {
+          props: { open: true },
+          onEmit: (event) =>
+            event._tag === "RequestedClose"
+              ? Message.BanFormClosed()
+              : undefined,
+          view: (dialog) => {
+            const copy = adminUserBanFormLabels(h.props.locale)[
+              banSelection.action
+            ];
+            const { email, name } = banSelection.user;
+            return (
+              dialog.portal(h.div)?.children(
+                AlertDialogBackdrop(h, dialog, { class: "z-50" }),
+                AlertDialogViewport(h, dialog, { class: "z-50" }).children(
+                  AlertDialogPopup(h, dialog, {
+                    class: "max-h-[85vh] max-w-lg overflow-y-auto",
+                  }).children(
+                    AlertDialogHeader(h).children(
+                      AlertDialogTitle(h, dialog).children(copy.title),
+                      AlertDialogDescription(h, dialog).children(
+                        copy.description
+                          .replace("{name}", () => name)
+                          .replace("{email}", () => email),
                       ),
                     ),
+                    AdminUserBanForm(h, {
+                      key: `${banSelection.action}:${banSelection.user.id}`,
+                      props: {
+                        ...banSelection,
+                        baseUrl: h.props.baseUrl,
+                        locale: h.props.locale,
+                      },
+                      onEmit: {
+                        Closed: () => Message.BanFormClosed(),
+                        Saved: () => Message.BanFormSaved(),
+                      },
+                    }),
+                  ),
                 ),
-            ),
-          );
-        },
-      }),
+              ) ?? h.div
+            );
+          },
+        }),
     );
   },
 });
@@ -306,19 +303,23 @@ export const AdminUsersTable = Html.component({
   .make({
     init: () => null,
     update: ($, event) => $.emit(event),
-    view: (h) =>
-      Table(h, {
+    view: (h) => {
+      const auth = h.reads.auth;
+      const baseUrl = h.props.baseUrl ?? auth?.baseUrl;
+      const projectId = h.props.projectId === undefined && baseUrl === auth?.baseUrl
+        ? auth?.projectId
+        : h.props.projectId;
+      return Table(h, {
+        key: JSON.stringify([baseUrl, projectId]),
         props: {
           ...h.props,
-          baseUrl: h.props.baseUrl ?? h.reads.auth?.baseUrl,
-          projectId:
-            h.props.projectId === undefined
-              ? h.reads.auth?.projectId
-              : h.props.projectId,
+          baseUrl,
+          projectId,
           locale:
             h.props.locale ?? h.reads.auth?.locale ?? h.reads.locale?.locale,
         },
         onEmit: { SearchChanged: (event) => event },
-      }),
+      });
+    },
   })
-  .pipe(Component.provide([AtomRegistry.layer, RunAdminUserAction.live]));
+  .pipe(Component.provide(adminUsersTableLayers));

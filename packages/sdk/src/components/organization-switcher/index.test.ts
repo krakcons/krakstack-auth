@@ -8,13 +8,32 @@ import {
   organizationSwitcherOptions,
   OrganizationSwitcherEvent,
   OrganizationSwitcherMessage,
-  profileAction,
   visibleOrganizations,
 } from "./index.js";
+import { decodeOrganizationSsoForm } from "../organization-security-settings/index.js";
 
 const SwitcherModel = Component.define(organizationSwitcherOptions).make({
   ...organizationSwitcherBehaviours,
   view: () => View.text(""),
+});
+
+it("normalizes SSO connection fields without modifying the client secret", () => {
+  const fields = {
+    issuer: " https://idp.example.test ",
+    domain: " example.test ",
+    clientId: " example-client ",
+    clientSecret: " example-secret ",
+  };
+  expect(decodeOrganizationSsoForm(fields)).toMatchObject({
+    _tag: "Some",
+    value: {
+      issuer: "https://idp.example.test",
+      domain: "example.test",
+      clientId: "example-client",
+      clientSecret: fields.clientSecret,
+    },
+  });
+  expect(decodeOrganizationSsoForm({ ...fields, clientId: " " })._tag).toBe("None");
 });
 
 it.effect("preserves host-owned dialogs and changes uncontrolled dialogs", () =>
@@ -43,37 +62,23 @@ it("allows only explicitly listed organizations when an allowlist is provided", 
   expect(visibleOrganizations(organizations, ["b"])).toEqual([{ id: "b" }]);
 });
 
+it.effect("ignores dismissal while an organization profile save is pending", () =>
+  Effect.gen(function* () {
+    const form = yield* Story.make(SwitcherModel, { defaultDialog: "manage" });
+    form.send(OrganizationSwitcherMessage.ProfilePendingChanged({ pending: true }));
+    form.send(OrganizationSwitcherMessage.DialogRequested({ dialog: null }));
+    expect(currentDialog({}, form.model)).toBe("manage");
+    form.send(OrganizationSwitcherMessage.ProfilePendingChanged({ pending: false }));
+    form.send(OrganizationSwitcherMessage.DialogRequested({ dialog: null }))
+      .emitted(OrganizationSwitcherEvent.DialogChanged({ dialog: null }));
+    expect(currentDialog({}, form.model)).toBeNull();
+  }).pipe(Effect.scoped),
+);
+
 it("keeps one switcher option per organization ID in list order", () => {
   const first = { id: "a", name: "First" };
   const other = { id: "b", name: "Other" };
   const organizations = [first, other, { id: "a", name: "Duplicate" }];
   expect(visibleOrganizations(organizations)).toEqual([first, other]);
   expect(visibleOrganizations(organizations, ["a"])).toEqual([first]);
-});
-
-it("validates profile names and preserves existing metadata on edits", () => {
-  expect(profileAction({ enName: "", frName: " ", slug: "" }, "fr")).toEqual({
-    _tag: "InvalidProfile",
-    field: "name",
-  });
-  expect(
-    profileAction({ enName: "Updated", frName: "", slug: "" }, "fr", {
-      id: "a",
-      name: "Original",
-      slug: "original",
-      metadata: {
-        integration: true,
-        translations: [{ locale: "en", name: "Original", icon: "logo.svg" }],
-      },
-    }),
-  ).toMatchObject({
-    _tag: "Manage",
-    organizationId: "a",
-    name: "Updated",
-    slug: "updated",
-    metadata: {
-      integration: true,
-      translations: [{ locale: "en", name: "Updated", icon: "logo.svg" }],
-    },
-  });
 });

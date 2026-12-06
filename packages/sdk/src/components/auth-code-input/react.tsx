@@ -1,6 +1,3 @@
-import type { FormReact } from "@lucas-barake/effect-form-react";
-import { TextField } from "@krak-stack/registry/effect-form";
-import { Option } from "effect";
 import { REGEXP_ONLY_DIGITS } from "input-otp";
 import { Fragment, useId, type ComponentProps } from "react";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -65,33 +62,3 @@ export const AuthCodeInput = ({
     </Field>
   );
 };
-
-type FieldOptions = Pick<AuthCodeInputProps, "label" | "required">;
-
-export const OtpField: FormReact.FieldComponent<string, FieldOptions> = ({
-  field,
-  props,
-}) => (
-  <AuthCodeInput
-    {...props}
-    id={field.path}
-    name={field.path}
-    value={field.value}
-    onChange={field.onChange}
-    onBlur={field.onBlur}
-    error={Option.getOrUndefined(field.error)}
-  />
-);
-
-export const AuthCodeField: FormReact.FieldComponent<
-  string,
-  FieldOptions & {
-    autoComplete?: "one-time-code";
-    otp: boolean;
-  }
-> = ({ field, props: { otp, ...props } }) =>
-  otp ? (
-    <OtpField field={field} props={props} />
-  ) : (
-    <TextField field={field} props={props} />
-  );

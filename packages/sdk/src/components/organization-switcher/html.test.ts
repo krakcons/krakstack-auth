@@ -40,6 +40,15 @@ const fixture = (name: string, owner = true) => {
   const baseUrl = `https://${name}.example.invalid`;
   const calls: Array<{ path: string; body: unknown }> = [];
   let removed = false;
+  const sentInvitations: Array<{
+    id: string;
+    email: string;
+    role: string;
+    organizationId: string;
+    inviterId: string;
+    status: string;
+    expiresAt: string;
+  }> = [];
   registerAuthFixtureTransport(
     baseUrl,
     Object.assign(
@@ -67,9 +76,10 @@ const fixture = (name: string, owner = true) => {
               })),
             });
           case "GET /api/auth/organization/list-user-invitations":
-          case "GET /api/auth/organization/list-invitations":
           case "GET /api/auth/associated-projects":
             return Response.json([]);
+          case "GET /api/auth/organization/list-invitations":
+            return Response.json(sentInvitations);
           case "GET /api/auth/organization/list-members":
             return Response.json({
               members: organization.members.map((member) => ({
@@ -80,6 +90,19 @@ const fixture = (name: string, owner = true) => {
             });
           case "POST /api/auth/organization/update-member-role":
             return Response.json(organization.members[0]);
+          case "POST /api/auth/organization/invite-member": {
+            const invitation = {
+              id: "test-invitation",
+              email: "teammate@example.test",
+              role: "admin",
+              organizationId: organization.id,
+              inviterId: session.user.id,
+              status: "pending",
+              expiresAt: "2040-01-01T00:00:00.000Z",
+            };
+            sentInvitations.push(invitation);
+            return Response.json(invitation);
+          }
           case "POST /api/auth/image/upload":
             return Response.json({ url: "/organization-logo.png" });
           case "POST /api/auth/organization/update":
@@ -111,6 +134,30 @@ const fixture = (name: string, owner = true) => {
   );
   return { baseUrl, organization, calls };
 };
+
+it.effect("validates an invitation and refreshes the member view after sending", () =>
+  Effect.gen(function* () {
+    const { baseUrl, organization, calls } = fixture("org-invite");
+    const play = yield* HtmlPlay.make(Preview, { locale: "en", baseUrl });
+    yield* play.click(HtmlLocator.role("button", { name: `${organization.name} ${organization.slug}` }));
+    yield* play.click(HtmlLocator.role("menuitem", { name: "Members" }));
+    const invite = HtmlLocator.role("button", { name: "Invite a member" });
+    yield* play.click(invite);
+    yield* play.submit(invite);
+    yield* play.expect(HtmlLocator.role("alert")).toHaveCount(1);
+    expect(calls).toEqual([]);
+
+    yield* play.type(HtmlLocator.role("textbox", { name: "Email" }), " teammate@example.test ");
+    yield* play.click(HtmlLocator.role("combobox", { name: "Role" }));
+    yield* play.click(HtmlLocator.role("option", { name: "Admin" }));
+    yield* play.submit(invite);
+    expect(calls).toContainEqual({
+      path: "/api/auth/organization/invite-member",
+      body: { email: "teammate@example.test", role: "admin", organizationId: organization.id },
+    });
+    yield* play.expect(Locator.text("teammate@example.test")).toHaveCount(1);
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+);
 
 it.effect(
   "saves localized contacts and uploads a selected image only on submit",
@@ -180,6 +227,67 @@ it.effect(
     }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );
 
+it.effect("submits each social contact's platform independently", () =>
+  Effect.gen(function* () {
+    const { baseUrl, organization, calls } = fixture("org-profile-socials");
+    const play = yield* HtmlPlay.make(Preview, { locale: "en", baseUrl });
+    yield* play.click(
+      HtmlLocator.role("button", {
+        name: `${organization.name} ${organization.slug}`,
+      }),
+    );
+    yield* play.click(
+      HtmlLocator.role("menuitem", { name: "Manage organization" }),
+    );
+
+    const add = HtmlLocator.role("button", { name: "Add social profile" });
+    const platform = HtmlLocator.role("combobox", { name: "Platform" });
+    const remove = HtmlLocator.role("button", { name: "Remove contact method" });
+    const second = (locator: Locator.Locator) =>
+      Locator.make(`second ${locator.description}`, (root) =>
+        locator.all(root).slice(1, 2),
+      );
+
+    yield* play.click(add);
+    yield* play.type(
+      Locator.attr("name", "socials.0.url"),
+      "https://github.com/office",
+    );
+    yield* play.keydown(platform, "ArrowDown");
+    yield* play.click(HtmlLocator.role("option", { name: "github" }));
+    yield* play.expect(platform).toHaveAttribute("aria-expanded", "false");
+
+    yield* play.click(add);
+    yield* play.click(second(platform));
+    yield* play.click(HtmlLocator.role("option", { name: "instagram" }));
+    yield* play.expect(second(platform)).toHaveText("instagram");
+    yield* play.click(second(remove));
+    yield* play.click(add);
+    yield* play.expect(second(platform)).toHaveText("facebook");
+    yield* play.type(
+      Locator.attr("name", "socials.1.url"),
+      "https://facebook.com/office",
+    );
+
+    yield* play.submit(HtmlLocator.role("button", { name: "Save" }));
+    expect(calls).toMatchObject([
+      {
+        path: "/api/auth/organization/update",
+        body: {
+          data: {
+            metadata: {
+              socials: [
+                { platform: "github", url: "https://github.com/office" },
+                { platform: "facebook", url: "https://facebook.com/office" },
+              ],
+            },
+          },
+        },
+      },
+    ]);
+  }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
+);
+
 it.effect(
   "saves multiple member roles using the selected organization and member",
   () =>
@@ -198,9 +306,8 @@ it.effect(
         }),
       );
       yield* play.click(HtmlLocator.role("menuitem", { name: "Edit roles" }));
-      yield* play.change(HtmlLocator.role("checkbox", { name: "Admin" }), {
-        checked: true,
-      });
+      yield* play.click(HtmlLocator.role("combobox", { name: "Role" }));
+      yield* play.click(HtmlLocator.role("option", { name: "Admin" }));
       yield* play.submit(HtmlLocator.role("button", { name: "Save roles" }));
       expect(calls).toContainEqual({
         path: "/api/auth/organization/update-member-role",

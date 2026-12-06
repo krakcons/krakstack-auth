@@ -5,7 +5,7 @@ title: Signin
 description: Render the SDK’s sign-in form in an application-owned route.
 order: 102
 locale: en
-section: auth-pages
+section: components
 type: reference
 ---
 

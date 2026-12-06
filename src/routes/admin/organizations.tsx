@@ -8,6 +8,13 @@ import { useState } from "react";
 import { Query, QueryStandard } from "@krak-stack/registry/query";
 import { SidebarPageHeader } from "@krak-stack/registry/sidebar-layout";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { m } from "@/paraglide/messages";
 
 export const Route = createFileRoute("/admin/organizations")({
@@ -44,10 +51,20 @@ function OrganizationsPage() {
         }
       />
       {creatingOrganization ? (
-        <AdminOrganizationForm
-          onClose={() => setCreatingOrganization(false)}
-          onSaved={() => setReloadKey((current) => current + 1)}
-        />
+        <Dialog open onOpenChange={setCreatingOrganization}>
+          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>{m.admin_create_organization()}</DialogTitle>
+              <DialogDescription>
+                {m.admin_organizations_description()}
+              </DialogDescription>
+            </DialogHeader>
+            <AdminOrganizationForm
+              onClose={() => setCreatingOrganization(false)}
+              onSaved={() => setReloadKey((current) => current + 1)}
+            />
+          </DialogContent>
+        </Dialog>
       ) : null}
     </>
   );

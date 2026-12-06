@@ -19,7 +19,7 @@
         "@effect/sql-pg": "4.2.0",
         "@krak-stack/auth": "workspace:*",
         "@krak-stack/notifications": "0.4.0",
-        "@krak-stack/registry": "^0.11.9",
+        "@krak-stack/registry": "^0.11.10",
         "@lucas-barake/effect-form-react": "1.1.0",
         "@opentelemetry/api": "^1.9.1",
         "@opentelemetry/exporter-trace-otlp-http": "^0.219.0",
@@ -77,17 +77,13 @@
       "version": "0.6.3",
       "dependencies": {
         "@better-auth/core": "1.7.6",
-        "@effect/atom-react": "^4.2.0",
-        "@lucas-barake/effect-form-react": "1.1.0",
-        "qrcode-generator": "^2.0.4",
-        "react-qr-code": "^2.2.0",
       },
       "devDependencies": {
-        "@krak-stack/registry": "^0.11.9",
+        "@krak-stack/registry": "^0.11.10",
       },
       "peerDependencies": {
         "@base-ui/react": "^1.8.0",
-        "@krak-stack/registry": "^0.11.9",
+        "@krak-stack/registry": "^0.11.10",
         "@tanstack/react-router": "^1.170.15",
         "class-variance-authority": "^0.7.1",
         "cn": "^0.3.3",
@@ -387,7 +383,7 @@
 
     "@krak-stack/notifications": ["@krak-stack/notifications@0.4.0", "", { "dependencies": { "@effect/platform-node-shared": "4.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@effect/platform-node": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@krak-stack/registry": "^0.8.1", "effect": "^4.1.0", "nodemailer": "^9.0.6" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@effect/platform-node", "@krak-stack/registry", "nodemailer"] }, "sha512-NJ+tGsHpBaMMVvneZp2MUrDo3zTSbGe6HtRYXW0slX4OjIMwHDeQCaYDebx9nRvqUllEeZMd09WyKp5N5/SoJQ=="],
 
-    "@krak-stack/registry": ["@krak-stack/registry@0.11.9", "", { "dependencies": { "@oxlint/plugins": "1.78.0", "@tiptap/core": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "bowser": "^2.14.1", "lucide": "1.84.0", "parse5": "^8.0.1", "web-vitals": "^5.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@base-ui/react": "^1.5.0", "@effect/atom-react": "^4.1.0", "@effect/platform-browser": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@iconify/react": "^6.0.2", "@inlang/paraglide-js": "^2.19.0", "@lucas-barake/effect-form": "1.1.1", "@lucas-barake/effect-form-react": "1.1.0", "@react-email/editor": "^1.8.13", "@tanstack/form-core": "^1.33.0", "@tanstack/highlight": "^0.0.10", "@tanstack/react-form": "^1.33.0", "@tanstack/react-router": "^1.170.15", "@tanstack/react-virtual": "^3.14.5", "@tiptap/react": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@xberg-io/xberg": "1.0.14", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.3.0", "effect": "^4.2.0", "libphonenumber-js": "^1.13.16", "lucide-react": "^1.18.0", "react": "^19.2.0", "react-day-picker": "^10.0.2", "react-dom": "^19.2.0" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@base-ui/react", "@effect/atom-react", "@effect/platform-browser", "@effect/sql-pg", "@iconify/react", "@lucas-barake/effect-form", "@lucas-barake/effect-form-react", "@react-email/editor", "@tanstack/form-core", "@tanstack/highlight", "@tanstack/react-form", "@tanstack/react-router", "@tanstack/react-virtual", "@tiptap/react", "@tiptap/static-renderer", "@xberg-io/xberg", "cmdk", "libphonenumber-js", "lucide-react", "react", "react-day-picker", "react-dom"] }, "sha512-9TjvBzsOXoLIs19SCyJR8DxKE4EYrfD8evmnVich91a3cbSN6zYa+XVNPycEpLlp1Xb71hEhN8DyTUiklg7cjw=="],
+    "@krak-stack/registry": ["@krak-stack/registry@0.11.10", "", { "dependencies": { "@oxlint/plugins": "1.78.0", "@tiptap/core": "^3.35.1", "@tiptap/extension-mention": "^3.35.1", "@tiptap/pm": "^3.35.1", "@tiptap/starter-kit": "^3.35.1", "bowser": "^2.14.1", "lucide": "1.84.0", "parse5": "^8.0.1", "qrcode-generator": "^2.0.4", "web-vitals": "^5.1.0" }, "peerDependencies": { "@aws-sdk/client-sesv2": "^3.1068.0", "@base-ui/react": "^1.5.0", "@effect/atom-react": "^4.1.0", "@effect/platform-browser": "^4.1.0", "@effect/sql-pg": "^4.1.0", "@iconify/react": "^6.0.2", "@inlang/paraglide-js": "^2.19.0", "@lucas-barake/effect-form": "1.1.1", "@lucas-barake/effect-form-react": "1.1.0", "@react-email/editor": "^1.8.13", "@tanstack/form-core": "^1.33.0", "@tanstack/highlight": "^0.0.10", "@tanstack/react-form": "^1.33.0", "@tanstack/react-router": "^1.170.15", "@tanstack/react-virtual": "^3.14.5", "@tiptap/react": "^3.35.1", "@tiptap/static-renderer": "^3.35.1", "@xberg-io/xberg": "1.0.14", "class-variance-authority": "^0.7.1", "cmdk": "^1.1.1", "cn": "^0.3.0", "effect": "^4.2.0", "libphonenumber-js": "^1.13.16", "lucide-react": "^1.18.0", "react": "^19.2.0", "react-day-picker": "^10.0.2", "react-dom": "^19.2.0" }, "optionalPeers": ["@aws-sdk/client-sesv2", "@base-ui/react", "@effect/atom-react", "@effect/platform-browser", "@effect/sql-pg", "@iconify/react", "@lucas-barake/effect-form", "@lucas-barake/effect-form-react", "@react-email/editor", "@tanstack/form-core", "@tanstack/highlight", "@tanstack/react-form", "@tanstack/react-router", "@tanstack/react-virtual", "@tiptap/react", "@tiptap/static-renderer", "@xberg-io/xberg", "cmdk", "libphonenumber-js", "lucide-react", "react", "react-day-picker", "react-dom"] }, "sha512-xseBExRWdZsIqRGWFFdjJ7c+E2cI0vsvwznbggvqlPi7lOYuSxSsqGzi9nDehGREc/p66MWHLwo7HvYzyKeUTA=="],
 
     "@lix-js/sdk": ["@lix-js/sdk@0.19.0", "", { "dependencies": { "@bytecodealliance/jco-transpile": "0.13.0", "binaryen": "130.0.0", "fflate": "^0.8.3" } }, "sha512-ks7hKZdJGH0APlSLWtFYCXDO3yIoleoPqzLgkZYtMbaiWRN2Ih772tNGGBZFLKbutq6DuNRwcjNkG94KqWRbBA=="],
 
@@ -1377,8 +1373,6 @@
 
     "log-symbols": ["log-symbols@6.0.0", "", { "dependencies": { "chalk": "^5.3.0", "is-unicode-supported": "^1.3.0" } }, "sha512-i24m8rpwhmPIS4zscNzK6MSEhk0DUWa/8iYQWxhffV8jkI4Phvs3F+quL5xvS0gdQR0FyTCMMH33Y78dDTzzIw=="],
 
-    "loose-envify": ["loose-envify@1.4.0", "", { "dependencies": { "js-tokens": "^3.0.0 || ^4.0.0" }, "bin": { "loose-envify": "cli.js" } }, "sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q=="],
-
     "lru-cache": ["lru-cache@5.1.1", "", { "dependencies": { "yallist": "^3.0.2" } }, "sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w=="],
 
     "lucide": ["lucide@1.84.0", "", {}, "sha512-V3+9TKw/0DkvgvdNgm3pYg1utGXFKdnB5edmZ+y4EajFam5MwxHnZfsOsvm3VXVWKeroLISh3R2mFoFHBNfMvQ=="],
@@ -1533,8 +1527,6 @@
 
     "prompts": ["prompts@2.4.2", "", { "dependencies": { "kleur": "^3.0.3", "sisteransi": "^1.0.5" } }, "sha512-NxNv/kLguCA7p3jE8oL2aEBsrJWgAakBpgmgK6lpPWV+WuOmY6r2/zbAVnP+T8bQlA0nzHXSJSJW0Hq7ylaD2Q=="],
 
-    "prop-types": ["prop-types@15.8.1", "", { "dependencies": { "loose-envify": "^1.4.0", "object-assign": "^4.1.1", "react-is": "^16.13.1" } }, "sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg=="],
-
     "prosemirror-changeset": ["prosemirror-changeset@2.4.6", "", { "dependencies": { "prosemirror-transform": "^1.0.0" } }, "sha512-P0cY3DSLm4M2boUOCmHDyaID5o6HgWmb21Bvs9p8lLqfJjKBBEHG5Ma5qW5SCmwOYamtWOLf2k+yvt6077zlTg=="],
 
     "prosemirror-commands": ["prosemirror-commands@1.7.2", "", { "dependencies": { "prosemirror-model": "^1.0.0", "prosemirror-state": "^1.0.0", "prosemirror-transform": "^1.10.2" } }, "sha512-q6Q6szxqdu9Xd6EcdKsqXghu5nQdZTpB4Q9yd04WRc7/jt763e/rT60Owh0L1GYY+T46o5rD+9lEN36dZS43tw=="],
@@ -1580,10 +1572,6 @@
     "react-colorful": ["react-colorful@5.8.1", "", { "peerDependencies": { "react": ">=16.8.0", "react-dom": ">=16.8.0" } }, "sha512-oz68bhsnFWnpDf1ZR8daiQbYpXUnM2h2J6hl9Zg2rTpM/DU6vCqe1E+CpqmqLnJucMZetHZeifSAfJ+geN9lcA=="],
 
     "react-dom": ["react-dom@19.3.0", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.0" } }, "sha512-JDk8dgif51OjFoDE70+OT9ICyYr+69HlmihNwp1+Nsfbna3t5sIiCa9ZJktDmQ4/1b/rn26hIAR2uYXDMr5r0Q=="],
-
-    "react-is": ["react-is@16.13.1", "", {}, "sha512-24e6ynE2H+OKt4kqsOvNd8kBpV65zoxbA4BVsEOB3ARVWQki/DHzaUoC5KuON/BiccDaCCTZBuOcfZs70kR8bQ=="],
-
-    "react-qr-code": ["react-qr-code@2.2.0", "", { "dependencies": { "prop-types": "^15.8.1", "qrcode-generator": "^2.0.4" }, "peerDependencies": { "react": "*" } }, "sha512-e5nS0UUN22K3Nf8KBRUzemfdJ6OmnN5w+kbnj1lvJaol9RyVRFeGl05bCkxSN2ZegbLxjjYjX1+mmAoX9+fAhw=="],
 
     "react-remove-scroll": ["react-remove-scroll@2.7.2", "", { "dependencies": { "react-remove-scroll-bar": "^2.3.7", "react-style-singleton": "^2.2.3", "tslib": "^2.1.0", "use-callback-ref": "^1.3.3", "use-sidecar": "^1.1.3" }, "peerDependencies": { "@types/react": "*", "react": "^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0 || ^19.0.0-rc" }, "optionalPeers": ["@types/react"] }, "sha512-Iqb9NjCCTt6Hf+vOdNIZGdTiH1QSqr27H/Ek9sv/a97gfueI/5h1s3yRi1nngzMUaOOToin5dI1dXKdXiF+u0Q=="],
 

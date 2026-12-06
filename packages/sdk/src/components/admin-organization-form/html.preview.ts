@@ -1,5 +1,4 @@
 import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
-import { Button } from "@/components/effectcn/button";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,7 +10,9 @@ const Props = Schema.Struct({ locale: Schema.Literals(["en", "fr"]) }).annotate(
     identifier: "AdminOrganizationFormPreviewProps",
   },
 );
-const Message = UiSchema.TaggedEnum({ Open: {}, Close: {} }).annotate({
+const Message = UiSchema.TaggedEnum({
+  Saved: { name: Schema.String },
+}).annotate({
   identifier: "AdminOrganizationFormPreviewMessage",
 });
 const demo = {
@@ -22,27 +23,24 @@ const demo = {
 export const Preview = Html.component({
   name: "AdminOrganizationFormPreview",
   props: Props,
-  model: Schema.Boolean,
+  model: Schema.NullOr(Schema.String),
   message: Message,
   restore: false,
 }).make({
-  init: () => false,
-  update: { Open: () => true, Close: () => false },
-  view: (h, open) => {
+  init: () => null,
+  update: { Saved: (_, { name }) => name },
+  view: (h, saved) => {
     const example = demo[h.props.locale];
     return h.div.children(
-      Button(h, {
-        props: { type: "button" },
-        onPress: Message.Open(),
-      }).children(example.open),
-      open &&
-        AdminOrganizationFormLive(h, {
-          props: example.props,
-          onEmit: {
-            Closed: () => Message.Close(),
-            Saved: () => Message.Close(),
-          },
-        }),
+      AdminOrganizationFormLive(h, {
+        props: example.props,
+        onEmit: {
+          Closed: () => undefined,
+          Saved: ({ organization }) =>
+            Message.Saved({ name: organization.name }),
+        },
+      }),
+      saved && h.p.attr("role", "status").children(saved),
     );
   },
 });

@@ -1,82 +1,81 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { DataTableColDef } from "@krak-stack/registry/data-table";
-import { ErrorMessage } from "@krak-stack/registry/effect-form";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { FieldError } from "@/components/ui/field";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
+import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Query, type QueryType } from "@krak-stack/registry/query";
 import { Schema } from "effect";
-import { Atom } from "effect/reactivity";
-import { Component, View } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
 import { Ban, Loader2, ShieldOff, UserCog, UserIcon } from "lucide-react";
-import { useEffect, useState } from "react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-} from "@/components/ui/alert-dialog";
+import { useEffect, useMemo, useState } from "react";
 import type { AdminUser } from "../../admin/schema.js";
+import { AdminUserBanForm } from "../admin-user-ban-form/react.js";
+import { adminUserBanFormLabels } from "../admin-user-ban-form/index.js";
 import {
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
   AppBrand,
   DataTable,
 } from "../appearance.js";
-import { useAuth } from "../auth-provider/react.js";
 import { emailDescription } from "../email-description.js";
+import { useAuth } from "../auth-provider/react.js";
 import { assetUrl } from "../utils.js";
 import {
   adminUserRoles,
   adminUsersColumnLabels,
-  adminUsersFamilyKey,
   adminUsersLabels,
   adminUsersResult,
   adminUsersTableBehaviours,
+  adminUsersTableLayers,
   adminUsersTableOptions,
   AdminUsersTableMessage as Message,
   canRunAdminUserAction,
   initialAdminUsersSearch,
-  RunAdminUserAction,
-  usersAtom,
   type AdminUsersLabels,
 } from "./index.js";
 import type { AdminUserAction, AdminUsersTableProps } from "./schema.js";
 
-const AdminUsersModel = Component.define(adminUsersTableOptions)
-  .make({ ...adminUsersTableBehaviours, view: () => View.text("") })
-  .pipe(Component.provide(RunAdminUserAction.live));
-
-const makeTableAtoms = (initial: {
-  baseUrl?: string | undefined;
-  projectId?: string | null | undefined;
-  reloadKey: number;
-  search: QueryType;
-}) => {
-  const request = Atom.make(initial);
-  const result = Atom.optimistic(
-    Atom.make((get) => {
-      const { baseUrl, projectId, reloadKey, search } = get(request);
-      return get.result(
-        usersAtom(baseUrl)(adminUsersFamilyKey(search, projectId, reloadKey)),
-        { suspendOnWaiting: true },
-      );
-    }),
-  );
-  return { request, result };
-};
+const makeAdminUsersModel = () =>
+  React.component(adminUsersTableOptions)
+    .make(adminUsersTableBehaviours)
+    .pipe(Component.provide(adminUsersTableLayers));
+const AdminUsersModel = makeAdminUsersModel();
 
 export function AdminUsersTable({
   onSearchChange,
+  onTotalChange,
   ...input
 }: AdminUsersTableProps & {
   onSearchChange?: (search: QueryType) => void;
+  onTotalChange?: (total: number) => void;
 }) {
   const auth = useAuth();
   const baseUrl = input.baseUrl ?? auth?.baseUrl;
   const projectId =
-    input.projectId === undefined ? auth?.projectId : input.projectId;
-  const { search, reloadKey = 0, locale = auth?.locale } = input;
+    input.projectId === undefined && baseUrl === auth?.baseUrl
+      ? auth?.projectId
+      : input.projectId;
+  const { search, reloadKey = 0 } = input;
+  const locale = useKrakstackLocale(input.locale ?? auth?.locale);
+  return <ScopedAdminUsersTable
+    key={JSON.stringify([baseUrl, projectId])}
+    input={input}
+    scope={{ baseUrl, projectId, reloadKey, locale, search }}
+    onSearchChange={onSearchChange}
+    onTotalChange={onTotalChange}
+  />;
+}
+
+const ScopedAdminUsersTable = ({ input, scope, onSearchChange, onTotalChange }: {
+  input: AdminUsersTableProps;
+  scope: AdminUsersTableProps;
+  onSearchChange: ((search: QueryType) => void) | undefined;
+  onTotalChange: ((total: number) => void) | undefined;
+}) => {
+  const { baseUrl, locale, search } = scope;
   const m = adminUsersLabels(locale);
   // Without a callback, a supplied query seeds local search instead.
   const controlledSearch = onSearchChange ? search : undefined;
@@ -87,29 +86,11 @@ export function AdminUsersTable({
     if (search && !onSearchChange) setLocalSearch(search);
   }, [search, onSearchChange]);
   const currentSearch = controlledSearch ?? localSearch;
-  const [table] = useState(() =>
-    makeTableAtoms({
-      baseUrl,
-      projectId,
-      reloadKey,
-      search: currentSearch,
-    }),
-  );
-  const setRequest = useAtomSet(table.request);
-  const { model, send } = useModel(AdminUsersModel, { baseUrl });
-
-  const effectiveReloadKey = reloadKey + model.refreshKey;
-  useEffect(() => {
-    setRequest({
-      baseUrl,
-      projectId,
-      reloadKey: effectiveReloadKey,
-      search: currentSearch,
-    });
-  }, [baseUrl, projectId, effectiveReloadKey, currentSearch, setRequest]);
+  const { model, queries, send } = React.useView(AdminUsersModel, { ...scope, search: currentSearch });
   const { users, total, loading, failed } = adminUsersResult(
-    useAtomValue(table.result),
+    queries?.users ?? AsyncResult.initial(),
   );
+  useEffect(() => onTotalChange?.(total), [onTotalChange, total]);
   const act = (
     action: AdminUserAction,
     { id, name, email, banned }: AdminUser,
@@ -117,17 +98,14 @@ export function AdminUsersTable({
     send(
       Message.ActionRequested({ action, user: { id, name, email, banned } }),
     );
-  const confirm = model.confirmation;
-  const banning = confirm?.action === "ban";
-  const pending = model.pending !== null;
 
   return (
     <>
-      {failed ? <ErrorMessage text={m.admin_error_access_required} /> : null}
+      {failed ? <FieldError>{m.admin_error_access_required}</FieldError> : null}
       {model.impersonationError !== null ? (
-        <ErrorMessage
-          text={model.impersonationError || m.admin_error_impersonate}
-        />
+        <FieldError>
+          {model.impersonationError || m.admin_error_impersonate}
+        </FieldError>
       ) : null}
       <DataTable
         columnDefs={userColumns(m, baseUrl)}
@@ -143,12 +121,11 @@ export function AdminUsersTable({
             items: [
               {
                 name: m.admin_action_impersonate,
-                icon:
-                  model.pending === "impersonate" ? (
-                    <Loader2 className="size-4 animate-spin" />
-                  ) : (
-                    <UserCog className="size-4" />
-                  ),
+                icon: model.impersonating ? (
+                  <Loader2 className="size-4 animate-spin" />
+                ) : (
+                  <UserCog className="size-4" />
+                ),
                 onClick: (user) => act("impersonate", user),
                 visible: (user) => canRunAdminUserAction("impersonate", user),
               },
@@ -182,62 +159,52 @@ export function AdminUsersTable({
         }}
         status={{ loading }}
       />
-      {confirm ? (
+      {model.banSelection ? (
         <AlertDialog
           open
-          onOpenChange={(open) =>
-            !open && send(Message.ConfirmationDismissed())
-          }
+          onOpenChange={(open) => !open && send(Message.BanFormClosed())}
         >
           <AlertDialogContent>
             <AlertDialogHeader>
               <AlertDialogTitle>
-                {banning ? m.admin_ban_title : m.admin_unban_title}
+                {
+                  adminUserBanFormLabels(locale)[model.banSelection.action]
+                    .title
+                }
               </AlertDialogTitle>
               <AlertDialogDescription>
                 {emailDescription(
-                  banning ? m.admin_ban_description : m.admin_unban_description,
-                  confirm.user.email,
-                  confirm.user.name,
+                  adminUserBanFormLabels(locale)[model.banSelection.action]
+                    .description,
+                  model.banSelection.user.email,
+                  model.banSelection.user.name,
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
-            {model.confirmationError !== null ? (
-              <ErrorMessage
-                text={
-                  model.confirmationError ||
-                  (banning ? m.admin_error_ban : m.admin_error_unban)
-                }
-              />
-            ) : null}
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>
-                {m.form_cancel}
-              </AlertDialogCancel>
-              <AlertDialogAction
-                onClick={() => send(Message.ActionConfirmed())}
-                disabled={pending}
-              >
-                {pending ? (
-                  <Loader2 className="animate-spin" data-icon="inline-start" />
-                ) : null}
-                {banning ? m.admin_action_ban : m.admin_action_unban}
-              </AlertDialogAction>
-            </AlertDialogFooter>
+            <AdminUserBanForm
+              key={`${model.banSelection.action}:${model.banSelection.user.id}`}
+              {...model.banSelection}
+              baseUrl={baseUrl}
+              locale={locale}
+              onClose={() => send(Message.BanFormClosed())}
+              onSaved={() => send(Message.BanFormSaved())}
+            />
           </AlertDialogContent>
         </AlertDialog>
       ) : null}
     </>
   );
-}
+};
 
 export function useAdminUsersTotal(search: QueryType) {
   const auth = useAuth();
-  return adminUsersResult(
-    useAtomValue(
-      usersAtom(auth?.baseUrl)(adminUsersFamilyKey(search, auth?.projectId, 0)),
-    ),
-  ).total;
+  const baseUrl = auth?.baseUrl;
+  const projectId = auth?.projectId;
+  // A new component identity clears the old scope's snapshot before rendering.
+  const component = useMemo(makeAdminUsersModel, [baseUrl, projectId]);
+  const { queries } = React.useView(component, { baseUrl, projectId, search });
+  const result = queries?.users;
+  return result && AsyncResult.isSuccess(result) ? result.value.meta.total : 0;
 }
 
 const initials = (name: string) =>
@@ -286,7 +253,7 @@ const userColumns = (
       field: "email",
       headerName: headers.email,
       cellRenderer: ({ data }) => {
-        const image = assetUrl(data.image);
+        const image = assetUrl(data.image, baseUrl);
         return (
           <AppBrand
             label={data.email}

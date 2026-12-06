@@ -107,6 +107,12 @@ export class GetMemberAccess extends Query.Service<GetMemberAccess>()(
   static live = this.toLayer(fetchMemberAccess);
 }
 
+export const memberAccessQuery = {
+  query: GetMemberAccess,
+  restore: false,
+  dropPrevious: true,
+} as const;
+
 export const memberAccessDetails = (
   access: Exclude<MemberAccess, { allowed: true }>,
   organizationId: string,
@@ -259,6 +265,38 @@ export const memberRequiredOptions = {
   model: Model,
   restore: false,
 } as const;
+
+export const readMemberAccessOptions = {
+  name: "ReadMemberAccess",
+  props: MemberAccessScope,
+  model: Schema.Null,
+  message: MemberRequiredMessage,
+  queries: {
+    access: {
+      ...memberAccessQuery,
+      args: ({ props }: { props: MemberAccessScope }) => props,
+    },
+  },
+  restore: false,
+} as const;
+
+type AccessMessage = typeof MemberRequiredMessage.Type;
+const updateReadMemberAccess: (
+  context: Component.Update<null, AccessMessage, never, MemberAccessScope, {
+    access: Component.QueryOne<typeof GetMemberAccess>;
+  }>,
+  message: AccessMessage,
+) => null | Component.Step<null, AccessMessage, never, RefreshMemberAccess> =
+  Component.define(readMemberAccessOptions).update(($, message) =>
+    message._tag === "Refresh" ? $.run(RefreshMemberAccess.make({})) : $.model,
+  );
+
+export const readMemberAccessBehaviours = {
+  init: () => null,
+  update: updateReadMemberAccess,
+};
+
+export const readMemberAccessLayers = [GetMemberAccess.live, RefreshMemberAccess.live] as const;
 
 const sameScope = (
   a: MemberAccessScope | undefined,

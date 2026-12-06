@@ -59,7 +59,7 @@ it.effect("validates before saving and uploads a chosen logo in the create flow"
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );
 
-it.effect("clears a parent on edit, shows save failures, and emits close on dismissal", () =>
+it.effect("clears a parent on edit and keeps the form available when saving fails", () =>
   Effect.gen(function* () {
     const baseUrl = "https://organization-form-edit-test.example.invalid";
     const organization = {
@@ -98,7 +98,6 @@ it.effect("clears a parent on edit, shows save failures, and emits close on dism
       parentId: null,
     });
     yield* play.expect(HtmlLocator.role("alert")).toHaveText("Unable to update organization.");
-    yield* play.click(HtmlLocator.role("button", { name: "Close" }));
-    expect(play.root.emitted).toEqual([{ _tag: "Closed" }]);
+    expect(play.root.emitted).toEqual([]);
   }).pipe(Effect.scoped, Effect.provide(TestHost.layer())),
 );

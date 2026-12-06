@@ -5,7 +5,7 @@ title: OAuthConsent
 description: Let the user approve or deny a signed OAuth authorization request.
 order: 111
 locale: en
-section: auth-pages
+section: components
 type: reference
 ---
 

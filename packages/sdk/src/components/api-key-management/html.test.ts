@@ -7,6 +7,7 @@ import { vi } from "vitest";
 import { mockFetch } from "../../../test/fetch.js";
 import { registerAuthFixtureTransport } from "../auth-client-api.js";
 import { ApiKeyManagementPanel, managedApiKeyLayers } from "./html.js";
+import { subscribeManagedApiKeyChanges } from "./index.js";
 import { ApiKeyPanelModel } from "./schema.js";
 
 const button = (name: string) => HtmlLocator.role("button", { name });
@@ -44,6 +45,16 @@ it.effect(
       const secret = "fixture-create-response-only";
       const requests: Request[] = [];
       let copied: string | undefined;
+      const target = { baseUrl, scope: "user", ownerId: "fixture-user" } as const;
+      const refresh = vi.fn();
+      const unrelatedRefresh = vi.fn();
+      yield* Effect.acquireRelease(
+        Effect.sync(() => [
+          subscribeManagedApiKeyChanges(target, refresh),
+          subscribeManagedApiKeyChanges({ ...target, ownerId: "unrelated" }, unrelatedRefresh),
+        ]),
+        (subscriptions) => Effect.sync(() => subscriptions.forEach((unsubscribe) => unsubscribe())),
+      );
       registerAuthFixtureTransport(
         baseUrl,
         mockFetch(async (input, init) => {
@@ -66,9 +77,7 @@ it.effect(
         ),
         () => Effect.sync(() => vi.unstubAllGlobals()),
       );
-      const panel = ApiKeyManagementPanel.pipe(
-        Component.provide(managedApiKeyLayers),
-      );
+      const panel = ApiKeyManagementPanel.pipe(Component.provide(managedApiKeyLayers));
       const play = yield* HtmlPlay.make(panel, {
         baseUrl,
         scope: "user",
@@ -86,13 +95,12 @@ it.effect(
       yield* play.click(create);
       yield* play.expect(origins).toHaveAttribute("aria-invalid", "true");
       expect(requests.filter(({ method }) => method !== "GET")).toEqual([]);
-      yield* play.type(
-        origins,
-        "https://app.example.invalid/path, https://app.example.invalid",
-      );
+      yield* play.type(origins, "https://app.example.invalid/path, https://app.example.invalid");
       yield* play.click(button("Select all"));
       yield* play.click(create);
       yield* play.expect(Locator.text(secret)).toExist();
+      expect(refresh).toHaveBeenCalledOnce();
+      expect(unrelatedRefresh).not.toHaveBeenCalled();
       const request = requests.find(({ method }) => method === "POST")!;
       expect(new URL(request.url).pathname).toBe("/api/auth/create-api-key");
       expect(yield* Effect.promise(() => request.json())).toEqual({
@@ -101,15 +109,12 @@ it.effect(
         permissions: { demo: ["project:read"] },
         referrers: ["https://app.example.invalid"],
       });
-      expect(
-        new URL(requests[0]!.url).searchParams.get("organizationId"),
-      ).toBeNull();
+      expect(new URL(requests[0]!.url).searchParams.get("organizationId")).toBeNull();
       const model = play.root.model()!;
       expect(JSON.stringify(model)).not.toContain(secret);
-      expect(
-        Schema.encodeUnknownOption(Schema.toCodecJson(ApiKeyPanelModel))(model)
-          ._tag,
-      ).toBe("None");
+      expect(Schema.encodeUnknownOption(Schema.toCodecJson(ApiKeyPanelModel))(model)._tag).toBe(
+        "None",
+      );
       yield* play.click(button("Copy"));
       expect(copied).toBe(secret);
       yield* play.expect(Locator.text("Copied")).toExist();
@@ -151,38 +156,35 @@ it.effect(
               key: "fixture-org-one-time",
             });
           }
-          if (failDelete)
-            return Response.json({ message: "Forbidden" }, { status: 403 });
+          if (failDelete) return Response.json({ message: "Forbidden" }, { status: 403 });
           deleted = true;
           return Response.json({ success: true });
         }),
       );
-      const panel = ApiKeyManagementPanel.pipe(
-        Component.provide([...managedApiKeyLayers]),
-      );
+      const panel = ApiKeyManagementPanel.pipe(Component.provide([...managedApiKeyLayers]));
       const play = yield* HtmlPlay.make(panel, {
         baseUrl,
         scope: "organization",
         ownerId: "fixture-org",
         permissions: { demo: ["project:read"] },
       });
-      expect(
-        Object.fromEntries(new URL(requests[0]!.url).searchParams),
-      ).toEqual({
+      expect(Object.fromEntries(new URL(requests[0]!.url).searchParams)).toEqual({
         configId: "organization",
         organizationId: "fixture-org",
       });
       yield* play.click(button("Actions: Fixture key"));
       yield* play.click(HtmlLocator.role("menuitem", { name: "Edit API key" }));
       const name = field("Key name");
+      const enabled = HtmlLocator.role("checkbox", { name: "Enabled" });
       yield* play.expect(name).toHaveValue("Fixture key");
+      yield* play.expect(enabled).toHaveAttribute("aria-checked", "true");
       yield* play
         .expect(field("Allowed referrers (optional)"))
         .toHaveValue("https://existing.example.invalid");
       yield* play.click(button("Clear all"));
-      yield* play.change(HtmlLocator.role("checkbox", { name: "Enabled" }), {
-        checked: false,
-      });
+      yield* play.click(enabled);
+      yield* play.expect(enabled).toHaveAttribute("aria-checked", "false");
+      expect(requests.some(({ method }) => method === "PATCH")).toBe(false);
       yield* play.type(name, "Updated key");
       yield* play.submit(name);
       yield* play.expect(button("Actions: Updated key")).toExist();
@@ -197,10 +199,12 @@ it.effect(
       });
       expect(getCount).toBeGreaterThan(1);
       yield* play.click(button("Actions: Updated key"));
+      yield* play.click(HtmlLocator.role("menuitem", { name: "Edit API key" }));
+      yield* play.expect(enabled).toHaveAttribute("aria-checked", "false");
+      yield* play.click(button("Back"));
+      yield* play.click(button("Actions: Updated key"));
       yield* play.click(HtmlLocator.role("menuitem", { name: "Delete" }));
-      yield* play
-        .expect(HtmlLocator.role("alert"))
-        .toHaveText("Could not delete the API key.");
+      yield* play.expect(HtmlLocator.role("alert")).toHaveText("Could not delete the API key.");
       const remove = requests.find(({ method }) => method === "POST")!;
       expect(yield* Effect.promise(() => remove.json())).toEqual({
         configId: "organization",
@@ -212,13 +216,12 @@ it.effect(
       yield* play.expect(button("Actions: Updated key")).toBeAbsent();
 
       yield* play.click(button("Create API key"));
+      yield* play.expect(enabled).toBeAbsent();
       yield* play.type(name, "New fixture key");
       yield* play.click(button("Select all"));
       yield* play.submit(name);
       yield* play.expect(Locator.text("fixture-org-one-time")).toExist();
-      const create = requests.find(({ url }) =>
-        new URL(url).pathname.endsWith("/create-api-key"),
-      )!;
+      const create = requests.find(({ url }) => new URL(url).pathname.endsWith("/create-api-key"))!;
       expect(yield* Effect.promise(() => create.json())).toEqual({
         configId: "organization",
         organizationId: "fixture-org",

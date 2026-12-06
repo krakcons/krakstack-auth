@@ -1,7 +1,7 @@
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useRouterState } from "@tanstack/react-router";
 import { Redacted } from "effect";
-import { Component, View } from "effect/ui";
+import { Component } from "effect/ui";
 import {
   Bot,
   BookOpen,
@@ -50,11 +50,8 @@ import { consentClasses } from "./classes.js";
 
 export type { OAuthConsentMessages } from "./index.js";
 
-const ConsentModel = Component.define(oauthConsentOptions)
-  .make({
-    ...oauthConsentBehaviours,
-    view: () => View.text(""),
-  })
+const ConsentModel = React.component(oauthConsentOptions)
+  .make(oauthConsentBehaviours)
   .pipe(Component.provide(oauthConsentLayers));
 
 const scopeIcons: Readonly<Record<string, typeof KeyRound>> = {
@@ -104,7 +101,7 @@ export const OAuthConsent = ({
     locale: locale ?? auth?.locale ?? "en",
     messages: overrides,
   };
-  const { model, send } = useModel(ConsentModel, props, {
+  const { model, queries, send } = React.useView(ConsentModel, props, {
     onEmit: ({ url }) => window.location.assign(Redacted.value(url)),
   });
   const copy = resolveConsentMessages(
@@ -120,7 +117,7 @@ export const OAuthConsent = ({
     selectedOrganization,
     loading,
     pending,
-  } = consentState(model, props);
+  } = consentState(model, props, queries?.context);
   const id = useId();
   const email = context?.email;
   const clientName = context?.clientName ?? request?.clientId ?? "";

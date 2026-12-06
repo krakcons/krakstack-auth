@@ -179,6 +179,14 @@ export const AdminOrganizationFormMessage = UiSchema.TaggedEnum({
   SaveFailed: {},
 }).annotate({ identifier: "AdminOrganizationFormMessage" });
 
+export const organizationFormSubmission = (fields: {
+  name?: string | undefined;
+  slug?: string | undefined;
+}) =>
+  AdminOrganizationFormMessage.Submitted({
+    fields: Redacted.make({ name: fields.name ?? "", slug: fields.slug ?? "" }),
+  });
+
 const FormEvent = UiSchema.TaggedEnum({
   Closed: {},
   Saved: { organization: AdminOrganization },
@@ -228,15 +236,30 @@ export const adminOrganizationFormOptions = {
   model: OrganizationFormModel,
   message: AdminOrganizationFormMessage,
   events: FormEvent,
+  queries: {
+    parents: {
+      query: ListOrganizationParents,
+      args: ({ props }: { props: AdminOrganizationFormProps }) => ({ baseUrl: props.baseUrl }),
+      dropPrevious: true,
+      restore: false,
+    },
+  },
   restore: false,
 } as const;
+
+export const adminOrganizationFormLayers = [
+  ListOrganizationParents.live,
+  SaveAdminOrganization.live,
+] as const;
 
 type Model = typeof OrganizationFormModel.Type;
 type Message = typeof AdminOrganizationFormMessage.Type;
 type Event = typeof FormEvent.Type;
 
 const update: (
-  context: Component.Update<Model, Message, Event, AdminOrganizationFormProps>,
+  context: Component.Update<Model, Message, Event, AdminOrganizationFormProps, {
+    parents: Component.QueryOne<typeof ListOrganizationParents>;
+  }>,
   message: Message,
 ) => Model | Component.Step<Model, Message, Event, SaveAdminOrganization> = Component.define(
   adminOrganizationFormOptions,

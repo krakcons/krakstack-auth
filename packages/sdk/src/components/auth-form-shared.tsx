@@ -7,11 +7,8 @@ import { HttpClientError } from "effect/http";
 import { useEffect, useRef } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { ErrorMessage } from "@krak-stack/registry/effect-form";
-import {
-  type KrakstackAuthLocale,
-  useAuth,
-} from "./auth-provider/react.js";
+import { FieldError } from "@/components/ui/field";
+import { type KrakstackAuthLocale, useAuth } from "./auth-provider/react.js";
 import {
   AuthBadRequest,
   AuthInternalServerError,
@@ -42,8 +39,7 @@ const defaultMessages = {
       "Enter your email and we will send a reset link if an account exists.",
     forgot_password_error: "Unable to send password reset email.",
     forgot_password_submit: "Send reset link",
-    forgot_password_success:
-      "If an account exists for that email, a reset link has been sent.",
+    forgot_password_success: "If an account exists for that email, a reset link has been sent.",
     forgot_password_title: "Reset password",
     user_password_reset_title: "Check your email",
     user_password_reset_sending: "Sending reset email…",
@@ -51,14 +47,11 @@ const defaultMessages = {
     user_password_reset_countdown: "Resend in {seconds}s",
     forgot_password_success_email:
       "If an account exists for {email}, we’ve sent a password-reset link.",
-    error_network:
-      "We couldn't reach the server. Check your connection and try again.",
-    error_rate_limited:
-      "Too many attempts. Please wait a moment before trying again.",
+    error_network: "We couldn't reach the server. Check your connection and try again.",
+    error_rate_limited: "Too many attempts. Please wait a moment before trying again.",
     error_service_unavailable:
       "The authentication service is temporarily unavailable. Please try again.",
-    oauth_client_no_auth_methods:
-      "No authentication methods are enabled for this application.",
+    oauth_client_no_auth_methods: "No authentication methods are enabled for this application.",
     reset_password_description: "Enter a new password for your account.",
     reset_password_error: "Unable to reset password.",
     reset_password_missing_token: "The password reset link is missing a token.",
@@ -87,16 +80,13 @@ const defaultMessages = {
     two_factor_email_code: "Email verification code",
     two_factor_email_code_sent: "A verification code was sent to your email.",
     two_factor_send_email_code: "Send email code",
-    two_factor_send_email_code_error:
-      "Could not send an email verification code.",
+    two_factor_send_email_code_error: "Could not send an email verification code.",
     two_factor_title: "Two-factor verification",
     two_factor_trust_device: "Trust this device for 30 days",
     two_factor_use_backup_code: "Use a backup code",
     two_factor_use_totp: "Use authenticator code",
-    two_factor_verify_backup_description:
-      "Enter one of your backup codes to continue.",
-    two_factor_verify_description:
-      "Enter the code from your authenticator app to continue.",
+    two_factor_verify_backup_description: "Enter one of your backup codes to continue.",
+    two_factor_verify_description: "Enter the code from your authenticator app to continue.",
     two_factor_verify_email_description:
       "Enter the verification code sent to your email to continue.",
     two_factor_verify_error: "Could not verify the code.",
@@ -114,8 +104,7 @@ const defaultMessages = {
     forgot_password_change_email: "Modifier le courriel",
     forgot_password_description:
       "Saisissez votre courriel et nous enverrons un lien de réinitialisation si un compte existe.",
-    forgot_password_error:
-      "Impossible d'envoyer le courriel de réinitialisation.",
+    forgot_password_error: "Impossible d'envoyer le courriel de réinitialisation.",
     forgot_password_submit: "Envoyer le lien",
     forgot_password_success:
       "Si un compte existe pour ce courriel, un lien de réinitialisation a été envoyé.",
@@ -126,16 +115,13 @@ const defaultMessages = {
     user_password_reset_countdown: "Renvoyer dans {seconds} s",
     forgot_password_success_email:
       "Si un compte existe pour {email}, nous avons envoyé un lien de réinitialisation.",
-    error_network:
-      "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
-    error_rate_limited:
-      "Trop de tentatives. Veuillez patienter un moment avant de réessayer.",
+    error_network: "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+    error_rate_limited: "Trop de tentatives. Veuillez patienter un moment avant de réessayer.",
     error_service_unavailable:
       "Le service d'authentification est temporairement indisponible. Veuillez réessayer.",
     oauth_client_no_auth_methods:
       "Aucune méthode d'authentification n'est activée pour cette application.",
-    reset_password_description:
-      "Saisissez un nouveau mot de passe pour votre compte.",
+    reset_password_description: "Saisissez un nouveau mot de passe pour votre compte.",
     reset_password_error: "Impossible de réinitialiser le mot de passe.",
     reset_password_missing_token:
       "Le lien de réinitialisation du mot de passe ne contient pas de jeton.",
@@ -154,8 +140,7 @@ const defaultMessages = {
     sign_in_email_otp_send_error: "Impossible d'envoyer le code de connexion.",
     sign_in_email_otp_verify: "Vérifier le code",
     sign_in_error: "Impossible de se connecter.",
-    sign_in_invalid_credentials:
-      "Le courriel ou le mot de passe est incorrect.",
+    sign_in_invalid_credentials: "Le courriel ou le mot de passe est incorrect.",
     auth_invalid_code: "Le code est invalide ou a expiré.",
     sign_in_forgot_password: "Mot de passe oublié?",
     sign_in_method_email_code: "Code par courriel",
@@ -163,17 +148,14 @@ const defaultMessages = {
     two_factor_backup_code: "Code de secours",
     two_factor_code: "Code d'authentification",
     two_factor_email_code: "Code de vérification par courriel",
-    two_factor_email_code_sent:
-      "Un code de vérification a été envoyé à votre courriel.",
+    two_factor_email_code_sent: "Un code de vérification a été envoyé à votre courriel.",
     two_factor_send_email_code: "Envoyer un code par courriel",
-    two_factor_send_email_code_error:
-      "Impossible d'envoyer un code de vérification par courriel.",
+    two_factor_send_email_code_error: "Impossible d'envoyer un code de vérification par courriel.",
     two_factor_title: "Vérification à deux facteurs",
     two_factor_trust_device: "Faire confiance à cet appareil pendant 30 jours",
     two_factor_use_backup_code: "Utiliser un code de secours",
     two_factor_use_totp: "Utiliser le code d'authentification",
-    two_factor_verify_backup_description:
-      "Saisissez l'un de vos codes de secours pour continuer.",
+    two_factor_verify_backup_description: "Saisissez l'un de vos codes de secours pour continuer.",
     two_factor_verify_description:
       "Saisissez le code de votre application d'authentification pour continuer.",
     two_factor_verify_email_description:
@@ -229,15 +211,14 @@ export const AuthSubmitError = <A,>({
     message =
       error.reason._tag === "TransportError"
         ? m.error_network
-        : error.reason._tag === "StatusCodeError" &&
-            error.reason.response.status === 429
+        : error.reason._tag === "StatusCodeError" && error.reason.response.status === 429
           ? m.error_rate_limited
           : m.error_service_unavailable;
   } else if (Schema.isSchemaError(error)) {
     return null;
   }
 
-  return <ErrorMessage text={message} />;
+  return <FieldError>{message}</FieldError>;
 };
 
 export type AuthFormProps = {
@@ -280,10 +261,7 @@ const getOAuthAuthorizeTarget = (searchString: string) => {
   return query ? `/api/auth/oauth2/authorize?${query}` : null;
 };
 
-export const getRedirectTarget = (
-  searchString: string,
-  defaultRedirectTo = "/",
-) => {
+export const getRedirectTarget = (searchString: string, defaultRedirectTo = "/") => {
   const oauthTarget = getOAuthAuthorizeTarget(searchString);
   if (oauthTarget) return oauthTarget;
 
@@ -306,10 +284,7 @@ const getAuthRedirectParam = (searchString: string) => {
 export const getSearchParam = (searchString: string, key: string) =>
   new URLSearchParams(searchString).get(key);
 
-export const navigateTarget = (
-  target: string,
-  navigate: ReturnType<typeof useNavigate>,
-) => {
+export const navigateTarget = (target: string, navigate: ReturnType<typeof useNavigate>) => {
   // Return destinations are complete URLs, including any search and hash.
   // API callbacks must reach the server rather than the client route tree.
   if (target.startsWith("/api/") || URL.canParse(target)) {

@@ -5,7 +5,7 @@ title: VerifyEmail
 description: Vérifiez une adresse courriel à l’aide d’un code à usage unique.
 order: 103
 locale: fr
-section: auth-pages
+section: components
 type: reference
 ---
 

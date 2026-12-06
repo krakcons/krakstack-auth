@@ -1,7 +1,7 @@
 import { useRouterState } from "@tanstack/react-router";
 import { Cause, Effect, Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, View } from "effect/ui";
+import { Component } from "effect/ui";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider";
 import {
   createContext,
@@ -23,7 +23,7 @@ import type {
 } from "../../access.js";
 import { parseRoleList } from "../../roles.js";
 import { hasPermission } from "@krak-stack/registry/access";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import {
   type AuthProviderModel,
   AuthProviderMessage,
@@ -79,15 +79,12 @@ export const runRefreshAuthSession = (baseUrl?: string) =>
     Effect.ensuring(Effect.sync(notifyAuthChange)),
   );
 
-const AuthModel = Component.define(authProviderOptions)
-  .make({
-    ...authProviderBehaviours,
-    view: () => View.text(""),
-  })
+const AuthModel = React.component(authProviderOptions)
+  .make(authProviderBehaviours)
   .pipe(provideAuth);
 
 const useAuthModel = (props: typeof AuthProviderProps.Type) => {
-  const { model, send: sendLocal } = useModel(AuthModel, props);
+  const { model, send: sendLocal } = React.useView(AuthModel, props);
   const send = useCallback(
     (message: AuthProviderMessage) =>
       message._tag === "RefreshSession" && globalThis.window

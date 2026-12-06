@@ -1,13 +1,14 @@
 import { Schema } from "effect";
-import { Component, View } from "effect/ui";
+import { Component } from "effect/ui";
 import { LoaderCircle } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { PasswordInput } from "../password-input/react.js";
 import { Input } from "@/components/ui/input";
 import { BackButton } from "../back-button/react.js";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { passwordResetClasses } from "./classes.js";
 import {
   getPasswordResetForm,
@@ -20,8 +21,8 @@ import {
 import type { PasswordResetPageProps } from "./schema.js";
 
 export const makePasswordResetModel = (layer = RunPasswordReset.live) =>
-  Component.define(passwordResetOptions)
-    .make({ ...passwordResetBehaviours, view: () => View.text("") })
+  React.component(passwordResetOptions)
+    .make(passwordResetBehaviours)
     .pipe(Component.provide(layer));
 
 const liveModel = makePasswordResetModel();
@@ -39,7 +40,7 @@ export const PasswordResetForm = ({
   getRedirectTo,
   ...props
 }: ReactFormProps) => {
-  const { model, send } = useModel(component, props, onEmit ? { onEmit } : {});
+  const { model, send } = React.useView(component, props, onEmit ? { onEmit } : {});
   const lastSentAt = useRef(model.sentAt);
   useEffect(() => {
     if (model.sentAt === undefined || model.sentAt === lastSentAt.current) return;
@@ -98,24 +99,31 @@ export const PasswordResetForm = ({
               );
             }}
           >
-            {model.step !== "confirmation" && (
+            {model.step !== "confirmation" && (isPassword ? (
+              <PasswordInput
+                id={`${id}-input`}
+                name="password"
+                label={form.password}
+                autoComplete="new-password"
+                error={fieldError}
+                required
+              />
+            ) : (
               <Field data-invalid={Boolean(fieldError)}>
-                <FieldLabel htmlFor={`${id}-input`}>
-                  {isPassword ? form.password : form.email}
-                </FieldLabel>
+                <FieldLabel htmlFor={`${id}-input`}>{form.email}</FieldLabel>
                 <Input
                   id={`${id}-input`}
-                  name={isPassword ? "password" : "email"}
-                  type={isPassword ? "password" : "email"}
-                  autoComplete={isPassword ? "new-password" : "email"}
-                  defaultValue={isPassword ? undefined : props.initialEmail}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  defaultValue={props.initialEmail}
                   required
                   aria-invalid={Boolean(fieldError)}
                   aria-describedby={fieldError ? `${id}-error` : undefined}
                 />
                 {fieldError && <FieldError id={`${id}-error`}>{fieldError}</FieldError>}
               </Field>
-            )}
+            ))}
             {form.status && (
               <p role="status" className={classes.hint}>
                 {form.status}

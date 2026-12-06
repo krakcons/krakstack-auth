@@ -5,12 +5,29 @@ import {
 } from "@krak-stack/registry/data-table/html";
 import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
+import {
+  Building2,
+  Pencil,
+  Trash2,
+  UserCog,
+} from "@krak-stack/registry/lucide-effect";
 import { Redacted, Schema } from "effect";
-import { AsyncResult, AtomRegistry } from "effect/reactivity";
+import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { AlertDialog } from "effect/ui/kit";
+import {
+  AlertDialogBackdrop,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+  AlertDialogViewport,
+} from "@/components/effectcn/alert-dialog";
 import type { AdminOrganization } from "../../admin/schema.js";
+import { organizationFormCopy } from "../admin-organization-form/index.js";
+import { userPanel } from "../user-button/panel.html.js";
 import {
   AdminOrganizationForm,
   ListOrganizationParents,
@@ -30,12 +47,10 @@ import {
   memberItems,
   organizationDeleteDescription,
   organizationDisplay,
-  organizationRequestKey,
   organizationSearch,
   organizationTableResult,
   organizationType,
   organizationTypeOptions,
-  Organizations,
   type AdminOrganizationsMessages,
 } from "./index.js";
 import {
@@ -78,50 +93,75 @@ const ViewProps = Schema.Struct({
   locale: Schema.Literals(["en", "fr"]),
 }).annotate({ identifier: "AdminOrganizationsViewProps" });
 
+const memberActionIcons = {
+  impersonate: UserCog,
+  "impersonate-as-organization": Building2,
+};
+
 const columns = (
   m: AdminOrganizationsMessages,
   pending: boolean,
   actorUserId?: string,
-): DataTableColumn[] => [
-  { id: "name", headerName: m.admin_column_organization, type: "reference" },
-  {
-    id: "memberCount",
-    headerName: m.admin_column_members,
-    type: "list",
-    display: "icon",
-    emptyLabel: "0",
-    filterable: false,
-    actionsLabel: m.admin_column_members,
-    itemActions: [
-      {
-        id: "impersonate",
-        name: m.organization_impersonate_member,
-        disabled: pending,
-      },
-      {
-        id: "impersonate-as-organization",
-        name: m.organization_impersonate_member_as_organization,
-        disabled: pending || !actorUserId,
-      },
-    ],
-  },
-  {
-    id: "userId",
-    headerName: m.organization_type,
-    type: "list",
-    display: "list",
-    filterOptions: organizationTypeOptions(m),
-  },
-  {
-    id: "projects",
-    headerName: m.admin_column_projects,
-    type: "list",
-    display: "icon",
-    emptyLabel: "-",
-    filterable: false,
-  },
-  { id: "createdAt", headerName: m.admin_column_created, type: "date" },
-];
+  organizationIds: readonly string[] = [],
+): DataTableColumn[] => {
+  const resource = {
+    imageVariant: "square" as const,
+    appearance: "resource" as const,
+    fallbackIcons: Object.fromEntries(
+      organizationIds.map((id) => [id, Building2]),
+    ),
+  };
+  const itemActions = [
+    {
+      id: "impersonate",
+      name: m.organization_impersonate_member,
+      disabled: pending,
+    },
+    {
+      id: "impersonate-as-organization",
+      name: m.organization_impersonate_member_as_organization,
+      disabled: pending || !actorUserId,
+    },
+  ];
+  const members = {
+    ...({
+      id: "memberCount",
+      headerName: m.admin_column_members,
+      type: "list",
+      display: "icon",
+      emptyLabel: "0",
+      filterable: false,
+      actionsLabel: m.admin_column_members,
+      itemActions,
+    } satisfies DataTableColumn),
+    itemActionIcons: memberActionIcons,
+  };
+  return [
+    {
+      id: "name",
+      headerName: m.admin_column_organization,
+      type: "reference",
+      typeOptions: resource,
+    },
+    members,
+    {
+      id: "userId",
+      headerName: m.organization_type,
+      type: "list",
+      display: "list",
+      filterOptions: organizationTypeOptions(m),
+    },
+    {
+      id: "projects",
+      headerName: m.admin_column_projects,
+      type: "list",
+      display: "icon",
+      emptyLabel: "-",
+      filterable: false,
+    },
+    { id: "createdAt", headerName: m.admin_column_created, type: "date" },
+  ];
+};
 
 const tableRow = (
   row: AdminOrganization,
@@ -159,12 +199,13 @@ const tableRow = (
       createdAt: row.createdAt.toISOString(),
     },
     actions: [
-      { id: "edit", name: m.organization_action_edit },
+      { id: "edit", name: m.organization_action_edit, icon: Pencil },
       ...(canDeleteOrganization(row)
         ? [
             {
               id: "delete",
               name: m.organization_action_delete,
+              icon: Trash2,
               variant: "destructive" as const,
             },
           ]
@@ -173,20 +214,14 @@ const tableRow = (
   };
 };
 
-const Table = Html.component({
-  ...adminOrganizationsOptions,
-  props: ViewProps,
-  reads: {
-    organizations: { owner: Organizations, select: organizationRequestKey },
-  },
-})
+const Table = Html.component(adminOrganizationsOptions)
   .make({
     ...adminOrganizationsBehaviours,
     view: (h, model) => {
-      const { locale, baseUrl, actorUserId } = h.props;
+      const { locale = "en", baseUrl, actorUserId } = h.props;
       const m = adminOrganizationsMessages(locale, h.props.messages);
       const { organizations, total, error, isLoading } =
-        organizationTableResult(h.reads.organizations, m);
+        organizationTableResult(h.queries.organizations, m);
       const errorText = (text: string) =>
         h.p
           .attr("role", "alert")
@@ -205,8 +240,13 @@ const Table = Html.component({
               // Text list cells skip the table's regular cell padding.
               cellContent: "min-w-0 wrap-anywhere [&>span.truncate]:ps-3",
             },
-            columnDefs: columns(m, model.impersonationPending, actorUserId),
-            rowData: organizations.map((row) => tableRow(row, m, h.props)),
+            columnDefs: columns(
+              m,
+              model.impersonationPending,
+              actorUserId,
+              organizations.map(({ id }) => id),
+            ),
+            rowData: organizations.map((row) => tableRow(row, m, { ...h.props, locale })),
             locale,
             state: organizationSearch(model, h.props.search),
             sortMode: "server",
@@ -254,15 +294,25 @@ const Table = Html.component({
           },
         }),
         model.editing &&
-          AdminOrganizationForm(h, {
-            key: model.editing.id,
-            props: { organization: model.editing, baseUrl, locale },
-            onEmit: {
-              Closed: () => Message.EditClosed(),
-              Saved: () => Message.EditSaved(),
-            },
+          userPanel(h, {
+            key: `edit:${model.editing.id}`,
+            ...organizationFormCopy({ organization: model.editing, locale }),
+            closeLabel: organizationFormCopy({
+              organization: model.editing,
+              locale,
+            }).close,
+            close: Message.EditClosed(),
+            children: AdminOrganizationForm(h, {
+              key: model.editing.id,
+              props: { organization: model.editing, baseUrl, locale },
+              onEmit: {
+                Closed: () => Message.EditClosed(),
+                Saved: () => Message.EditSaved(),
+              },
+            }),
           }),
         AlertDialog(h, {
+          key: "delete",
           props: { open: Boolean(model.deleting) },
           onEmit: (event) =>
             event._tag === "RequestedClose" && !model.deletePending
@@ -273,92 +323,72 @@ const Table = Html.component({
             return (
               (row &&
                 dialog.portal(h.div)?.children(
-                  dialog.backdrop(h.div.class("fixed inset-0 bg-black/50")),
-                  dialog
-                    .viewport(
-                      h.div.class("fixed inset-0 grid place-items-center p-4"),
-                    )
-                    .children(
-                      dialog
-                        .popup(
-                          h.div.class(
-                            "bg-popover text-popover-foreground grid max-h-[85vh] w-full max-w-xl gap-4 overflow-y-auto rounded-lg border p-6 shadow-lg",
-                          ),
-                        )
-                        .children(
-                          h.header
-                            .class("grid gap-1.5")
-                            .children(
-                              dialog
-                                .title(h.h2.class("font-semibold"))
-                                .children(m.organization_delete_title),
-                              dialog
-                                .description(
-                                  h.p.class("text-muted-foreground text-sm"),
-                                )
-                                .children(
-                                  organizationDeleteDescription(row, m),
-                                ),
-                            ),
-                          Boolean(row.projects?.length) &&
-                            h.section.class("space-y-2").children(
-                              h.h3
-                                .class(
-                                  "text-muted-foreground text-xs font-medium",
-                                )
-                                .children(
-                                  m.admin_column_projects,
-                                  " ",
-                                  h.span
-                                    .class("ml-1 tabular-nums")
-                                    .children(String(row.projects?.length)),
-                                ),
-                              h.ul.class("grid gap-2").children(
-                                row.projects?.map((project) => {
-                                  const logo = assetUrl(project.logo, baseUrl);
-                                  return h.li
-                                    .key(project.id)
-                                    .class(
-                                      "flex items-center gap-2 rounded-md border p-2",
-                                    )
-                                    .children(
-                                      logo &&
-                                        h.img
-                                          .class("size-6 rounded object-cover")
-                                          .attrs({ src: logo, alt: "" }),
-                                      project.name,
-                                    );
-                                }),
-                              ),
-                            ),
-                          model.deleteError !== undefined &&
-                            errorText(
-                              model.deleteError || m.organization_delete_error,
-                            ),
-                          h.div
-                            .class("flex flex-wrap justify-end gap-2")
-                            .children(
-                              Button(h, {
-                                element: dialog.initialFocus(
-                                  dialog.close(h.button),
-                                ),
-                                variant: "outline",
-                                props: {
-                                  type: "button",
-                                  disabled: model.deletePending,
-                                },
-                              }).children(m.organization_delete_cancel),
-                              Button(h, {
-                                variant: "destructive",
-                                props: {
-                                  type: "button",
-                                  disabled: model.deletePending,
-                                },
-                                onPress: Message.DeleteConfirmed(),
-                              }).children(m.organization_delete_confirm),
-                            ),
+                  AlertDialogBackdrop(h, dialog, { class: "z-50" }),
+                  AlertDialogViewport(h, dialog, { class: "z-50" }).children(
+                    AlertDialogPopup(h, dialog, {
+                      class: "max-h-[85vh] max-w-xl overflow-y-auto",
+                    }).children(
+                      AlertDialogHeader(h).children(
+                        AlertDialogTitle(h, dialog).children(
+                          m.organization_delete_title,
                         ),
+                        AlertDialogDescription(h, dialog).children(
+                          organizationDeleteDescription(row, m),
+                        ),
+                      ),
+                      Boolean(row.projects?.length) &&
+                        h.section.class("space-y-2").children(
+                          h.h3
+                            .class("text-muted-foreground text-xs font-medium")
+                            .children(
+                              m.admin_column_projects,
+                              " ",
+                              h.span
+                                .class("ml-1 tabular-nums")
+                                .children(String(row.projects?.length)),
+                            ),
+                          h.ul.class("grid gap-2").children(
+                            row.projects?.map((project) => {
+                              const logo = assetUrl(project.logo, baseUrl);
+                              return h.li
+                                .key(project.id)
+                                .class(
+                                  "flex items-center gap-2 rounded-md border p-2",
+                                )
+                                .children(
+                                  logo &&
+                                    h.img
+                                      .class("size-6 rounded object-cover")
+                                      .attrs({ src: logo, alt: "" }),
+                                  project.name,
+                                );
+                            }),
+                          ),
+                        ),
+                      model.deleteError !== undefined &&
+                        errorText(
+                          model.deleteError || m.organization_delete_error,
+                        ),
+                      AlertDialogFooter(h).children(
+                        Button(h, {
+                          element: dialog.initialFocus(dialog.close(h.button)),
+                          variant: "outline",
+                          props: {
+                            type: "button",
+                            disabled: model.deletePending,
+                          },
+                        }).children(m.organization_delete_cancel),
+                        Button(h, {
+                          variant: "destructive",
+                          props: {
+                            type: "button",
+                            disabled: model.deletePending,
+                          },
+                          onPress: Message.DeleteConfirmed(),
+                        }).children(m.organization_delete_confirm),
+                      ),
                     ),
+                  ),
                 )) ??
               h.div
             );
@@ -369,7 +399,6 @@ const Table = Html.component({
   })
   .pipe(
     Component.provide([
-      AtomRegistry.layer,
       ListOrganizationParents.live,
       SaveAdminOrganization.live,
       ...adminOrganizationsLayers,
@@ -393,7 +422,9 @@ export const AdminOrganizationsTable = Html.component({
   view: (h) => {
     const auth = h.reads.auth;
     const session = auth && AsyncResult.getOrElse(auth.session, () => null);
+    const actorUserId = session ? Redacted.value(session)?.user.id : undefined;
     return Table(h, {
+      key: JSON.stringify([auth?.baseUrl, auth?.projectId, actorUserId]),
       props: {
         ...h.props,
         baseUrl: auth?.baseUrl,
@@ -401,7 +432,7 @@ export const AdminOrganizationsTable = Html.component({
         locale: resolveKrakstackAuthLocale(
           auth?.locale ?? h.reads.locale?.locale,
         ),
-        actorUserId: session ? Redacted.value(session)?.user.id : undefined,
+        actorUserId,
       },
       onEmit: {
         SearchChanged: (event) =>

@@ -5,7 +5,7 @@ title: TwoFactor
 description: Terminez la deuxième étape de vérification lors de la connexion.
 order: 106
 locale: fr
-section: auth-pages
+section: components
 type: reference
 ---
 

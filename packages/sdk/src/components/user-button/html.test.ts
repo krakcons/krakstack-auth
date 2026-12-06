@@ -131,10 +131,12 @@ const fixturePage = TestPage.pipe(
       Effect.succeed(Redacted.make(previewSession("en"))),
     ),
     GetUserButtonProjects.toLayer(() => Effect.succeed([])),
-    GetUserButtonAccounts.toLayer(() =>
-      Effect.succeed([
-        { id: "credential", accountId: "user", providerId: "credential" },
-      ]),
+    GetUserButtonAccounts.toLayer(({ baseUrl }) =>
+      Effect.succeed(
+        baseUrl === "https://user-button-no-password.example.invalid"
+          ? []
+          : [{ id: "credential", accountId: "user", providerId: "credential" }],
+      ),
     ),
     GetUserButtonDeletionPlan.toLayer(({ baseUrl }) =>
       Effect.succeed({
@@ -175,17 +177,49 @@ it.effect(
       yield* play
         .expect(HtmlLocator.role("button", { name: "Open user menu" }))
         .toBeAbsent();
+      yield* play.type(HtmlLocator.label("Name"), "   ");
+      yield* play.click(HtmlLocator.role("button", { name: "Submit" }));
+      yield* play.expect(HtmlLocator.role("alert")).toHaveText("Enter a name.");
+      expect(updates).toEqual([]);
       yield* play.click(HtmlLocator.role("button", { name: "Add website" }));
       yield* play.type(HtmlLocator.label("URL"), "https://example.com");
       yield* play.type(HtmlLocator.label("Label"), "My site");
+      yield* play.click(
+        HtmlLocator.role("button", { name: "Add social profile" }),
+      );
+      const platform = HtmlLocator.role("combobox", { name: "Platform" });
+      yield* play.expect(platform).toHaveText("linkedin");
+      yield* play.keydown(platform, "ArrowDown");
+      yield* play.click(HtmlLocator.role("option", { name: "github" }));
+      yield* play.expect(platform).toHaveAttribute("aria-expanded", "false");
+      yield* play.type(
+        Locator.and(
+          HtmlLocator.label("URL"),
+          Locator.attr("name", /^socials-/),
+        ),
+        "https://github.com/example",
+      );
+      yield* play.type(
+        Locator.and(
+          HtmlLocator.label("Label"),
+          Locator.attr("name", /^socials-/),
+        ),
+        "My code",
+      );
       yield* play.type(HtmlLocator.label("Name"), "New Name");
       yield* play.click(HtmlLocator.role("button", { name: "Submit" }));
       yield* play
         .expect(HtmlLocator.role("alert"))
         .toHaveText("Update rejected for this account.");
       yield* play.expect(HtmlLocator.label("Name")).toHaveValue("New Name");
+      yield* play.expect(platform).toHaveText("github");
       yield* play
-        .expect(HtmlLocator.label("URL"))
+        .expect(
+          Locator.and(
+            HtmlLocator.label("URL"),
+            Locator.attr("name", /^websites-/),
+          ),
+        )
         .toHaveAttribute("value", "https://example.com");
       expect(updates).toEqual([
         expect.objectContaining({
@@ -197,9 +231,47 @@ it.effect(
                 translations: [{ locale: "en", label: "My site" }],
               },
             ],
+            socials: [
+              {
+                url: "https://github.com/example",
+                platform: "github",
+                translations: [{ locale: "en", label: "My code" }],
+              },
+            ],
           }),
         }),
       ]);
+    }).pipe(
+      Effect.scoped,
+      Effect.provide(TestHost.layer()),
+      TestClock.withLive,
+    ),
+);
+
+it.effect(
+  "shows the new password form as soon as the Password panel opens",
+  () =>
+    Effect.gen(function* () {
+      const play = yield* HtmlPlay.make(fixturePage, {
+        baseUrl: "https://user-button-no-password.example.invalid",
+        defaultDialog: "security",
+        hideTrigger: true,
+      });
+      yield* play.click(
+        HtmlLocator.role("button", {
+          name: "Password: Not connected",
+          expanded: false,
+        }),
+      );
+      yield* play
+        .expect(HtmlLocator.role("button", { name: "Set password" }))
+        .toExist();
+      yield* play.fire(HtmlLocator.label("New password"), "submit", {
+        fields: { password: "" },
+      });
+      yield* play
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText("Could not set your password.");
     }).pipe(
       Effect.scoped,
       Effect.provide(TestHost.layer()),
@@ -235,6 +307,9 @@ it.effect(
         defaultDialog: "security",
         hideTrigger: true,
       });
+      yield* play.click(
+        HtmlLocator.role("button", { name: /^Password\b/, expanded: false }),
+      );
       yield* play.click(HtmlLocator.role("button", { name: /^Change$/ }));
       yield* play.fire(HtmlLocator.label("Current password"), "submit", {
         fields: { current: "old-password", next: "new-password" },
@@ -284,7 +359,19 @@ it.effect(
         defaultDialog: "security",
         hideTrigger: true,
       });
+      const twoFactor = HtmlLocator.role("button", {
+        name: /^Authenticator app\b/,
+        expanded: false,
+      });
+      yield* play.click(twoFactor);
       yield* play.click(HtmlLocator.role("button", { name: "Enable" }));
+      yield* play.fire(HtmlLocator.label("Password"), "submit", {
+        fields: { password: "" },
+      });
+      yield* play
+        .expect(HtmlLocator.role("alert"))
+        .toHaveText("Could not start two-factor setup.");
+      expect(requests).toEqual([]);
       yield* play.fire(HtmlLocator.label("Password"), "submit", {
         fields: { password: "current-password" },
       });
@@ -294,12 +381,28 @@ it.effect(
       yield* play
         .expect(HtmlLocator.role("listitem"))
         .toHaveText("example-backup");
+      yield* play.click(
+        HtmlLocator.role("button", { name: /^Password\b/, expanded: false }),
+      );
+      yield* play
+        .expect(HtmlLocator.role("img", { hidden: true }))
+        .toBeAbsent();
+      yield* play
+        .expect(HtmlLocator.role("listitem", { hidden: true }))
+        .toBeAbsent();
+      yield* play.click(twoFactor);
+      yield* play.expect(HtmlLocator.label("Authentication code")).toBeAbsent();
+      yield* play.click(HtmlLocator.role("button", { name: "Enable" }));
+      yield* play.fire(HtmlLocator.label("Password"), "submit", {
+        fields: { password: "current-password" },
+      });
       yield* play.fire(HtmlLocator.label("Authentication code"), "submit", {
         fields: { code: "123456" },
       });
       yield* play.expect(HtmlLocator.role("img")).toBeAbsent();
       yield* play.expect(HtmlLocator.role("listitem")).toBeAbsent();
       expect(requests).toEqual([
+        { password: "current-password" },
         { password: "current-password" },
         { code: "123456" },
       ]);

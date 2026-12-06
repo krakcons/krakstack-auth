@@ -1,5 +1,5 @@
 import { Effect, Option, Schema } from "effect";
-import { Command, Component, Query, UiSchema, View } from "effect/ui";
+import { Command, Component, Query, UiSchema } from "effect/ui";
 import type { AuthSessionResponse } from "../../auth/schema.js";
 import { ExtraAssociatedProjects } from "../../extra/schema.js";
 import {
@@ -230,6 +230,7 @@ export class GetUserButtonProjects extends Query.Service<GetUserButtonProjects>(
 const Model = Schema.Struct({
   dialog: Schema.NullOr(UserButtonDialogSchema),
   menuOpen: Schema.Boolean,
+  profilePending: Schema.optionalKey(Schema.Boolean),
   pendingAction: Schema.optional(AuthAction),
   failedAction: Schema.optional(AuthAction),
 }).annotate({ identifier: "UserButtonModel" });
@@ -239,6 +240,7 @@ export const UserButtonMessage = UiSchema.TaggedEnum({
   MenuChanged: { open: Schema.Boolean },
   DataChanged: {},
   DialogRequested: { dialog: Schema.NullOr(UserButtonDialogSchema) },
+  ProfilePendingChanged: { pending: Schema.Boolean },
   ActionRequested: { action: AuthAction, baseUrl: UserButtonPropsSchema.fields.baseUrl },
   ActionFailed: { action: AuthAction },
   ActionSucceeded: { action: AuthAction },
@@ -268,12 +270,16 @@ const updateUserButton: (
   Component.define(userButtonOptions).update({
     DataChanged: ($) => $.model,
     MenuChanged: ($, { open }) => ({ ...$.model, menuOpen: open }),
-    DialogRequested: ($, { dialog }) =>
-      getUserButtonDialog($.props, $.model.dialog) === dialog
-        ? $.model
-        : $.set($.props.dialog === undefined ? { ...$.model, dialog } : $.model).emit(
-            UserButtonEvent.DialogChanged({ dialog }),
-          ),
+    ProfilePendingChanged: ($, { pending }) => ({ ...$.model, profilePending: pending }),
+    DialogRequested: ($, { dialog }) => {
+      const current = getUserButtonDialog($.props, $.model.dialog);
+      if (current === dialog || (current === "account" && $.model.profilePending && dialog === null)) return $.model;
+      return $.set({
+        ...$.model,
+        profilePending: false,
+        ...($.props.dialog === undefined ? { dialog } : {}),
+      }).emit(UserButtonEvent.DialogChanged({ dialog }));
+    },
     ActionRequested: ($, { action, baseUrl }) =>
       $.model.pendingAction
         ? $.model
@@ -317,9 +323,7 @@ export const userButtonBehaviours = {
   update: updateUserButton,
 };
 
-export const UserButtonModel = Component.define(userButtonOptions)
-  .make({
-    ...userButtonBehaviours,
-    view: () => View.text(""),
-  })
-  .pipe(Component.provide([RunUserButtonAction.live, FinishUserButtonDeletion.live]));
+export const userButtonActionLayers = [
+  RunUserButtonAction.live,
+  FinishUserButtonDeletion.live,
+] as const;

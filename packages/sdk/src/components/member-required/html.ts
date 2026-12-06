@@ -23,6 +23,7 @@ import {
   GetMemberAccess,
   invitationExpiry,
   makeMemberAccessScope,
+  memberAccessQuery,
   memberAccessDetails,
   memberInvitationExpired,
   memberInvitationStatus,
@@ -64,7 +65,7 @@ export const MemberRequiredView = Html.component({
   slots: ["content"],
   queries: {
     access: {
-      query: GetMemberAccess,
+      ...memberAccessQuery,
       args: ({ props, reads }) => {
         const auth = reads.auth;
         return auth &&
@@ -79,8 +80,6 @@ export const MemberRequiredView = Html.component({
             )
           : undefined;
       },
-      dropPrevious: true,
-      restore: false,
     },
   },
 }).make({

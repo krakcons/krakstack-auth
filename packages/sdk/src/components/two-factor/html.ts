@@ -1,4 +1,8 @@
 import { Button } from "@/components/effectcn/button";
+import {
+  CheckboxIndicator,
+  CheckboxRoot,
+} from "@/components/effectcn/checkbox";
 import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
 import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
@@ -6,7 +10,7 @@ import { Redacted } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Checkbox, Field } from "effect/ui/kit";
-import { Check, LoaderCircle } from "@krak-stack/registry/lucide-effect";
+import { LoaderCircle } from "@krak-stack/registry/lucide-effect";
 import { AuthCodeInput } from "../auth-code-input/html.js";
 import { BackButton } from "../back-button/html.js";
 import { backToSignIn } from "../back-button/index.js";
@@ -109,18 +113,9 @@ export const TwoFactor = Html.component({
                 h.label
                   .class("flex items-center gap-2 text-sm")
                   .children(
-                    checkbox
-                      .root(
-                        h.button.class(
-                          "inline-flex size-4 items-center justify-center rounded-sm border border-input focus-visible:ring-2 focus-visible:ring-ring data-checked:bg-primary data-checked:text-primary-foreground",
-                        ),
-                      )
-                      .children(
-                        checkbox.checked &&
-                          checkbox
-                            .indicator(h.span)
-                            .children(Check(h, { size: 16 })),
-                      ),
+                    CheckboxRoot(h, checkbox).children(
+                      CheckboxIndicator(h, checkbox),
+                    ),
                     copy.trust,
                   ),
             }),

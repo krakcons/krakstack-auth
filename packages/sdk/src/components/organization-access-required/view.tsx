@@ -1,9 +1,8 @@
-import { useAtomSet, useAtomValue } from "@effect/atom-react";
 import { CopyValue } from "@krak-stack/registry/copy-value";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
-import { Effect } from "effect";
-import { Component, View } from "effect/ui";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { Schema } from "effect";
+import { Command, Component, UiSchema } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
 import { Mail, ShieldAlert } from "lucide-react";
 import { useId, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
@@ -15,8 +14,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { notifyAuthChange } from "../auth-provider/events.js";
-import { authClientApi, authHttpClient } from "../auth-client-api.js";
+import { SignOut } from "../auth-provider/index.js";
+import { AuthProviderProps } from "../auth-provider/schema.js";
 import { useAuth, useSession } from "../auth-provider/react.js";
 import { emailDescription } from "../email-description.js";
 import type { MemberRequiredMessages } from "../member-required/messages.js";
@@ -24,12 +23,10 @@ import { organizationAccessClasses as classes } from "./classes.js";
 import {
   organizationAccessCopy,
   organizationAccountSwitchTarget,
-  organizationAccessRequiredOptions,
-  organizationAccessRequiredBehaviours,
-  OrganizationAccessMessage,
+  OrganizationAccessStatus,
   type organizationAccessViewProps,
 } from "./index.js";
-import { useModel } from "@krak-stack/registry/effect-ui-adapter/react";
+import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import type { OrganizationAccessRequiredSharedProps } from "./schema.js";
 
 export type OrganizationAccessRequiredProps = Omit<
@@ -41,19 +38,44 @@ export type OrganizationAccessRequiredProps = Omit<
   actions?: ReactNode;
 };
 
-const switchAccountAtom = Atom.family((baseUrl?: string) =>
-  authClientApi(baseUrl).runtime.fn((onSignedOut: () => void) =>
-    authHttpClient(baseUrl).pipe(
-      Effect.flatMap((client) => client.auth.signOut({ payload: {} })),
-      Effect.tap(() => Effect.sync(onSignedOut)),
-    ),
-  ),
-);
-
-const AccessModel = Component.define(organizationAccessRequiredOptions).make({
-  ...organizationAccessRequiredBehaviours,
-  view: () => View.text(""),
-});
+const SwitchMessage = UiSchema.TaggedEnum({
+  Requested: { signInHref: Schema.String },
+  Succeeded: { signInHref: Schema.String },
+  Failed: {},
+}).annotate({ identifier: "OrganizationAccessSwitchMessage" });
+const SwitchEvent = UiSchema.TaggedEnum({
+  SignedOut: { signInHref: Schema.String },
+}).annotate({ identifier: "OrganizationAccessSwitchEvent" });
+const AccessModel = React.component({
+  name: "OrganizationAccessSwitch",
+  props: Schema.Struct({ baseUrl: AuthProviderProps.fields.baseUrl }).annotate({
+    identifier: "OrganizationAccessSwitchProps",
+  }),
+  model: OrganizationAccessStatus,
+  message: SwitchMessage,
+  events: SwitchEvent,
+  restore: false,
+})
+  .make({
+    init: (): typeof OrganizationAccessStatus.Type => "idle",
+    update: {
+      Requested: ($, { signInHref }) =>
+        $.model === "pending"
+          ? $.model
+          : $.set("pending").run(
+              SignOut.make({ baseUrl: $.props.baseUrl }).pipe(
+                Command.match({
+                  onSuccess: () => SwitchMessage.Succeeded({ signInHref }),
+                  onFailure: () => SwitchMessage.Failed(),
+                }),
+              ),
+            ),
+      Succeeded: ($, { signInHref }) =>
+        $.set("idle").emit(SwitchEvent.SignedOut({ signInHref })),
+      Failed: () => "failed",
+    },
+  })
+  .pipe(Component.provide(SignOut.live));
 
 export const OrganizationAccessRequired = (
   props: OrganizationAccessRequiredProps,
@@ -61,7 +83,6 @@ export const OrganizationAccessRequired = (
   <OrganizationAccessRequiredView
     {...props}
     onSignedOut={(href) => {
-      notifyAuthChange();
       window.location.replace(href);
     }}
   />
@@ -84,14 +105,13 @@ export const OrganizationAccessRequiredView = ({
   const m = organizationAccessCopy({ organizationName, messages }, locale);
   const session = useSession();
   const accountEmail = AsyncResult.getOrElse(session, () => null)?.user.email;
-  const mutation = switchAccountAtom(auth?.baseUrl);
-  const switchAccount = useAtomSet(mutation);
-  const result = useAtomValue(mutation);
-  const switchStatus = result.waiting
-    ? "pending"
-    : AsyncResult.isFailure(result)
-      ? "failed"
-      : "idle";
+  const { model: switchStatus, send } = React.useView(
+    AccessModel,
+    { baseUrl: auth?.baseUrl },
+    {
+      onEmit: ({ signInHref }) => onSignedOut(signInHref),
+    },
+  );
   const modelProps: typeof organizationAccessViewProps.Type = {
     organizationName,
     accountEmail,
@@ -99,9 +119,6 @@ export const OrganizationAccessRequiredView = ({
     switchStatus,
   };
   const switchTarget = organizationAccountSwitchTarget(modelProps);
-  const { send } = useModel(AccessModel, modelProps, {
-    onEmit: ({ signInHref }) => switchAccount(() => onSignedOut(signInHref)),
-  });
 
   return (
     <section className={classes.root} aria-labelledby={titleId}>
@@ -145,11 +162,7 @@ export const OrganizationAccessRequiredView = ({
               disabled={!switchTarget}
               onClick={() => {
                 if (switchTarget)
-                  send(
-                    OrganizationAccessMessage.SwitchPressed({
-                      hasAccount: true,
-                    }),
-                  );
+                  send(SwitchMessage.Requested({ signInHref: switchTarget }));
               }}
             >
               {m.member_required_switch_account}

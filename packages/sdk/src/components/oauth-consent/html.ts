@@ -66,7 +66,7 @@ export const OAuthConsent = Html.component({
       selectedOrganization,
       loading,
       pending,
-    } = consentState(model, h.props, locale);
+    } = consentState(model, h.props, h.queries.context, locale);
     const email = context?.email;
     const description = copy.description({
       clientName: context?.clientName ?? request?.clientId ?? "",

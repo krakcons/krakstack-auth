@@ -1,13 +1,13 @@
 import { Cause, Effect, Schema } from "effect";
-import { Atom, AsyncResult } from "effect/reactivity";
-import { Command, Component, UiAtom } from "effect/ui";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Query as UiQuery } from "effect/ui";
 import { Query, type QueryType } from "@krak-stack/registry/query";
-import type {
-  AdminOrganization,
+import {
+  type AdminOrganization,
   PaginatedAdminOrganizations,
 } from "../../admin/schema.js";
 import { normalizeOrganizationRoles } from "../../roles.js";
-import { authClientApi, authHttpClient } from "../auth-client-api.js";
+import { authHttpClient } from "../auth-client-api.js";
 import {
   notifyAuthChange,
   reloadAfterImpersonation,
@@ -199,25 +199,18 @@ export const organizationRequestKey = (
   });
 };
 
-export const organizationsAtom = Atom.family((key: string) => {
-  const { baseUrl, query, reloadKey, refreshKey } = Schema.decodeSync(
-    AdminOrganizationsFamilyKey,
-  )(key);
-  return authClientApi(baseUrl).query("admin", "listOrganizations", {
-    query,
-    timeToLive: "1 minute",
-    reactivityKeys: [
-      "organizations",
-      ...(query.projectId ? [`project:${query.projectId}`] : []),
-    ],
-    serializationKey: `organizations:${reloadKey}:${refreshKey}:${JSON.stringify(query)}`,
-  });
-});
-
-export const Organizations = UiAtom.family(
-  Atom.family((key: string) => Atom.optimistic(organizationsAtom(key))),
-  { name: "AdminOrganizations" },
-);
+export class ListAdminOrganizations extends UiQuery.Service<ListAdminOrganizations>()(
+  "auth/ListAdminOrganizations",
+  { args: { key: Schema.String }, success: PaginatedAdminOrganizations, error: Schema.Defect(), persist: false, staleTime: "1 minute" },
+) {
+  static live = this.toLayer(({ key }) =>
+    Schema.decodeEffect(AdminOrganizationsFamilyKey)(key).pipe(
+      Effect.flatMap(({ baseUrl, query }) =>
+        authHttpClient(baseUrl).pipe(Effect.flatMap((client) => client.admin.listOrganizations({ query }))),
+      ),
+    ),
+  );
+}
 
 const ImpersonationArgs = {
   baseUrl: AdminOrganizationsModelProps.fields.baseUrl,
@@ -304,6 +297,13 @@ export const adminOrganizationsOptions = {
   model: AdminOrganizationsModel,
   message: Message,
   events: AdminOrganizationsEvent,
+  queries: {
+    organizations: {
+      query: ListAdminOrganizations,
+      args: ({ model, props }: { model: Model; props: Props }) => ({ key: organizationRequestKey(model, props) }),
+      restore: false,
+    },
+  },
   restore: false,
 } as const;
 
@@ -311,7 +311,7 @@ type Msg = typeof Message.Type;
 type Event = typeof AdminOrganizationsEvent.Type;
 type Commands = ImpersonateOrganizationMember | DeleteAdminOrganization;
 const update: (
-  context: Component.Update<Model, Msg, Event, Props>,
+  context: Component.Update<Model, Msg, Event, Props, { organizations: Component.QueryOne<typeof ListAdminOrganizations> }>,
   message: Msg,
 ) => Model | Component.Step<Model, Msg, Event, Commands> = Component.define(
   adminOrganizationsOptions,
@@ -394,6 +394,7 @@ export const adminOrganizationsBehaviours = {
 };
 
 export const adminOrganizationsLayers = [
+  ListAdminOrganizations.live,
   DeleteAdminOrganization.live,
   ImpersonateOrganizationMember.live,
 ];

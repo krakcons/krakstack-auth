@@ -5,7 +5,7 @@ title: ResetPassword
 description: Gérez les demandes et les liens de réinitialisation de mot de passe.
 order: 105
 locale: fr
-section: auth-pages
+section: components
 type: reference
 ---
 

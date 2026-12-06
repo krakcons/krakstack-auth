@@ -1,5 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Effect, Schema } from "effect";
+import { Component, View } from "effect/ui";
+import { Story } from "effect/ui/testing";
 
 import {
   UserContactEmailsForm,
@@ -10,11 +12,32 @@ import {
 import { previewSession } from "../auth-preview-data.fixture.js";
 import {
   getUserButtonDialog,
+  userButtonBehaviours,
   userButtonCapabilities,
   userButtonMenuGroups,
+  userButtonOptions,
+  UserButtonEvent,
+  UserButtonMessage,
   userContactEmailDefaults,
   userMetadataFromForm,
 } from "./index.js";
+
+it.effect("keeps the account dialog open until a profile save settles", () =>
+  Effect.gen(function* () {
+    const model = Component.define(userButtonOptions).make({
+      ...userButtonBehaviours,
+      view: () => View.text(""),
+    });
+    const story = yield* Story.make(model, { defaultDialog: "account" });
+    story.send(UserButtonMessage.ProfilePendingChanged({ pending: true }));
+    story.send(UserButtonMessage.DialogRequested({ dialog: null }));
+    expect(story.model.dialog).toBe("account");
+    story.send(UserButtonMessage.ProfilePendingChanged({ pending: false }));
+    story.send(UserButtonMessage.DialogRequested({ dialog: null }))
+      .emitted(UserButtonEvent.DialogChanged({ dialog: null }));
+    expect(story.model.dialog).toBeNull();
+  }).pipe(Effect.scoped),
+);
 
 describe("user button policy", () => {
   it("offers admin settings only outside organization impersonation", () => {

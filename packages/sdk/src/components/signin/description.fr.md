@@ -5,7 +5,7 @@ title: Signin
 description: Affichez le formulaire de connexion du SDK dans une route de votre application.
 order: 102
 locale: fr
-section: auth-pages
+section: components
 type: reference
 ---
 

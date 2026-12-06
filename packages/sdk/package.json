@@ -39,6 +39,8 @@
       "types": "./dist/access.d.ts",
       "default": "./dist/access.js"
     },
+    "./api-key-management/react": null,
+    "./api-key-management/html": null,
     "./*/react": {
       "types": "./dist/components/*/react.d.ts",
       "default": "./dist/components/*/react.js"
@@ -79,18 +81,14 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.6",
-    "@effect/atom-react": "^4.2.0",
-    "@lucas-barake/effect-form-react": "1.1.0",
-    "qrcode-generator": "^2.0.4",
-    "react-qr-code": "^2.2.0"
+    "@better-auth/core": "1.7.6"
   },
   "devDependencies": {
-    "@krak-stack/registry": "^0.11.9"
+    "@krak-stack/registry": "^0.11.10"
   },
   "peerDependencies": {
     "@base-ui/react": "^1.8.0",
-    "@krak-stack/registry": "^0.11.9",
+    "@krak-stack/registry": "^0.11.10",
     "@tanstack/react-router": "^1.170.15",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.3",

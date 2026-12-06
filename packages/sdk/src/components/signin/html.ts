@@ -23,7 +23,7 @@ import {
   readAccountSwitch,
   shouldSwitchAccount,
 } from "../login-hint.js";
-import { PasswordField } from "../password-field/html.js";
+import { PasswordInput } from "../password-input/html.js";
 import { googleLogoPaths } from "../google-logo.js";
 import { signinClasses as classes } from "./classes.js";
 import {
@@ -352,7 +352,7 @@ export const Signin = Html.component({
                       ),
                   }),
                 control?.kind === "password" &&
-                  PasswordField(h, {
+                   PasswordInput(h, {
                     props: {
                       name: "password",
                       label: control.label,

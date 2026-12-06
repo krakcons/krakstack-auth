@@ -1,23 +1,12 @@
 import { Button } from "@/components/effectcn/button";
-import { FieldError, FieldLabel, FieldRoot } from "@/components/effectcn/field";
-import { inputVariants } from "@/components/effectcn/input";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
-import { associatedProjects } from "../associated-projects.html.js";
+import { AssociatedProjectsNotice } from "../associated-projects-notice/html.js";
+import { associatedProjectsNoticeLayers } from "../associated-projects-notice/index.js";
 import {
   DataTable as RegistryDataTable,
   type DataTableColumn,
-  type DataTableRow,
 } from "@krak-stack/registry/data-table/html";
-import { CopyValue } from "@krak-stack/registry/copy-value/html";
-import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/html";
-import { FileInput } from "@krak-stack/registry/file-input/html";
-import {
-  AddContactMethod,
-  ContactMethodRow,
-  ContactMethodsGroup,
-  ContactMethodsSection,
-} from "../contact-methods/html.js";
 import {
   Building2,
   ChevronsUpDown,
@@ -34,7 +23,7 @@ import { Effect, Redacted, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, Subscription, UiSchema, View } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { Dialog, Field, Menu } from "effect/ui/kit";
+import { Dialog, Menu } from "effect/ui/kit";
 import {
   DialogBackdrop,
   DialogCloseIcon,
@@ -53,11 +42,9 @@ import {
 } from "@/components/effectcn/menu";
 import {
   normalizeOrganizationRole,
-  normalizeOrganizationRoles,
   organizationRoles,
 } from "../../roles.js";
-import { SocialPlatform } from "../../schema.js";
-import { assetUrl, cn } from "../utils.js";
+import { cn } from "../utils.js";
 import { organizationSwitcherClasses as classes } from "./classes.js";
 import {
   AuthProviderState,
@@ -75,14 +62,18 @@ import {
   isInvitationExpired,
   nextInvitationExpiration,
 } from "../invitation-expiration.js";
-import { organizationSsoMessages } from "../organization-sso-messages.js";
-import { profileImageSizes } from "../profile-image.js";
-import { m as translationsCopy } from "@/paraglide/messages";
+import { OrganizationSecuritySettings } from "../organization-security-settings/html.js";
+import { ssoCopy } from "../organization-security-settings/index.js";
+import { OrganizationMemberInviteForm } from "../organization-member-invite-form/html.js";
+import { OrganizationMemberRoleForm } from "../organization-member-role-form/html.js";
+import { OrganizationMembersTable } from "../organization-members-table/html.js";
+import { OrganizationInvitationsTable } from "../organization-invitations-table/html.js";
+import { OrganizationCreateForm } from "../organization-create-form/html.js";
+import { OrganizationProfileForm } from "../organization-profile-form/html.js";
 import { OrganizationAction, RunOrganizationAction } from "./actions.js";
 import {
   organizationDisplay,
   organizationSwitcherSubtitle,
-  parseOrganizationMetadata,
 } from "./display.js";
 import {
   currentDialog,
@@ -91,28 +82,18 @@ import {
   organizationSwitcherBehaviours,
   organizationSwitcherOptions,
   pendingInvitations,
-  profileAction,
   visibleOrganizations,
 } from "./index.js";
 import {
   organizationMessageFns,
   organizationSwitcherMessages,
 } from "./messages.js";
-import {
-  GetOrganizationSecurity,
-  ListOrganizationMembers,
-  ListOrganizationProjects,
-  ListSentOrganizationInvitations,
-} from "./queries.js";
+import { ListOrganizationMembers } from "./queries.js";
 import type {
   OrganizationSummary,
   OrganizationSwitcherDialog,
 } from "./schema.js";
 import {
-  OrganizationMemberRoles,
-  OrganizationProfileImageField,
-  OrganizationProfileInput,
-  type OrganizationContactGroup,
 } from "./schema.js";
 
 export type {
@@ -125,7 +106,6 @@ export { RunOrganizationAction } from "./actions.js";
 
 const contentClass = "grid gap-3";
 const dataChanged = () => Message.DataChanged();
-
 // The registry's HTML table provides its own commands.
 type SelfContained<T> =
   T extends Component.Component<
@@ -255,73 +235,9 @@ const Switcher = Html.component({
       restore: false,
       dropPrevious: true,
     },
-    security: {
-      query: GetOrganizationSecurity,
-      args: ({ props, reads, model, queries }) => {
-        const baseUrl = props.baseUrl ?? reads.auth?.baseUrl;
-        const provider =
-          reads.auth?.baseUrl === baseUrl ? reads.auth : undefined;
-        const active = AsyncResult.getOrElse(
-          provider?.loadActiveOrganization && !provider.organizationId
-            ? provider.activeOrganization
-            : queries.active,
-          () => null,
-        );
-        const session = AsyncResult.getOrElse(
-          AsyncResult.map(
-            provider && provider.loadSession !== false
-              ? provider.session
-              : queries.session,
-            Redacted.value,
-          ),
-          () => null,
-        );
-        const canManage =
-          session &&
-          organizationCapabilities(
-            active,
-            session.user.id,
-            Boolean(
-              session.session.impersonatedBy ||
-              session.session.impersonatedByOrganizationId,
-            ),
-          ).canManageSecurity;
-        return currentDialog(props, model) === "security" && active && canManage
-          ? {
-              baseUrl,
-              organizationId: active.id,
-            }
-          : undefined;
-      },
-      onChange: dataChanged,
-      restore: false,
-      dropPrevious: true,
-    },
     members: {
       query: ListOrganizationMembers,
       args: memberDirectoryArgs,
-      onChange: dataChanged,
-      restore: false,
-      dropPrevious: true,
-    },
-    sentInvitations: {
-      query: ListSentOrganizationInvitations,
-      args: memberDirectoryArgs,
-      onChange: dataChanged,
-      restore: false,
-      dropPrevious: true,
-    },
-    projects: {
-      query: ListOrganizationProjects,
-      args: ({ props, reads, model, queries }) => {
-        const active = AsyncResult.getOrElse(queries.active, () => null);
-        return active && (model.menuOpen || model.deleting)
-          ? {
-              baseUrl: props.baseUrl ?? reads.auth?.baseUrl,
-              organizationId: active.id,
-            }
-          : undefined;
-      },
       onChange: dataChanged,
       restore: false,
       dropPrevious: true,
@@ -352,7 +268,7 @@ const Switcher = Html.component({
     const m = organizationMessageFns(
       organizationSwitcherMessages(h.props.messages, locale),
     );
-    const security = organizationSsoMessages[locale];
+    const security = ssoCopy({ locale, messages: h.props.messages });
     const activeResult =
       provider?.loadActiveOrganization && !provider.organizationId
         ? provider.activeOrganization
@@ -366,10 +282,6 @@ const Switcher = Html.component({
     const active = AsyncResult.getOrElse(activeResult, () => null);
     const memberRows =
       AsyncResult.getOrElse(h.queries.members, () => null)?.members ?? [];
-    const sentInvitations = pendingInvitations(
-      AsyncResult.getOrElse(h.queries.sentInvitations, () => []),
-    );
-    const projects = AsyncResult.getOrElse(h.queries.projects, () => []);
     const activeDisplay = organizationDisplay(active, m, baseUrl, locale);
     const capabilities = organizationCapabilities(
       active,
@@ -390,7 +302,7 @@ const Switcher = Html.component({
       AsyncResult.getOrElse(invitationsResult, () => []),
     );
     const expiresAt = nextInvitationExpiration(
-      [...invitations, ...sentInvitations],
+      invitations,
       Math.max(model.invitationNow ?? 0, Date.now()),
     );
     const invitationClock =
@@ -631,12 +543,16 @@ const Switcher = Html.component({
               MenuPositioner(h, menu, { class: "z-50" }).children(
                 MenuPopup(h, menu, { class: classes.menu }).children(
                   brand(active, "header"),
-                  associatedProjects(
-                    h,
-                    projects,
-                    m.organization_projects_summary({ count: projects.length }),
-                    m.organization_projects_view(),
-                  ),
+                  model.menuOpen && active &&
+                    AssociatedProjectsNotice(h, {
+                      key: JSON.stringify(["menu", baseUrl, active.id]),
+                      props: {
+                        baseUrl,
+                        target: { kind: "organization", organizationId: active.id },
+                        summary: m.organization_projects_summary(),
+                        viewLabel: m.organization_projects_view(),
+                      },
+                    }),
                   h.slots.menuActions,
                   capabilities.canSwitch && MenuSeparator(h, menu),
                   capabilities.canSwitch &&
@@ -706,6 +622,10 @@ const Switcher = Html.component({
     if (!deleting && (!dialog || !enabled[dialog]))
       return h.div.children(trigger, invitationClock);
 
+    const close = deleting
+      ? Message.DeletionRequested({ open: false })
+      : open(null);
+
     const button = (
       label: string,
       message: typeof Message.Type,
@@ -720,416 +640,12 @@ const Switcher = Html.component({
     const issueLabels = {
       Switch: "",
       Copy: "",
-      Create:
-        issue === "slugConflict"
-          ? m.organization_create_slug_conflict()
-          : issue === "imageUpload"
-            ? m.organization_logo_upload_error()
-            : m.organization_create_error(),
-      Manage:
-        issue === "imageUpload"
-          ? m.organization_logo_upload_error()
-          : m.organization_update_error(),
       Accept: m.organization_invitation_accept_error(),
       Reject: m.organization_invitation_reject_error(),
       Cancel: m.organization_invitation_cancel_error(),
-      Invite: m.organization_invite_error(),
       RemoveMember: m.organization_member_remove_error(),
-      UpdateMemberRoles: m.organization_member_role_error(),
       Leave: m.organization_member_leave_error(),
       Delete: m.organization_delete_error(),
-      SaveSso: security.sso_action_error(),
-      VerifySso: security.sso_action_error(),
-      EnableSso: security.sso_action_error(),
-      RemoveSso: security.sso_action_error(),
-    };
-    const editingLocale = model.editingLocale ?? locale;
-    const showEditingLocale =
-      !deleting && (dialog === "create" || dialog === "manage");
-    const profile = (organization?: OrganizationSummary) => {
-      const metadata = parseOrganizationMetadata(organization?.metadata);
-      const { translations } = metadata;
-      const field = (
-        name: string,
-        label: string,
-        value: string,
-        error?: string,
-        type = "text",
-      ) =>
-        Field(h, {
-          key: name,
-          props: { invalid: Boolean(error), disabled: model.pending },
-          view: (field) =>
-            FieldRoot(h, field).children(
-              FieldLabel(h, field).children(label),
-              field.control(
-                h.input
-                  .class(inputVariants())
-                  .attrs({ name, value, type })
-                  .on("input", dataChanged),
-              ),
-              error && FieldError(h, field)?.children(error),
-            ),
-        });
-      const image = (
-        name: typeof OrganizationProfileImageField.Type,
-        label: string,
-        stored: string | null | undefined,
-      ) => {
-        const draft = model.profileImages?.[name];
-        const source = draft === undefined ? assetUrl(stored, baseUrl) : "";
-        const size = name.endsWith("Logo")
-          ? profileImageSizes.logo
-          : profileImageSizes.icon;
-        return h.fieldset
-          .key(name)
-          .attrs({ disabled: model.pending ? "" : undefined })
-          .children(
-            h.label
-              .class("mb-2 block text-sm font-medium")
-              .attr("for", h.id(name))
-              .children(label),
-            FileInput(h, {
-              key: name,
-              props: {
-                id: h.id(name),
-                name,
-                title: label,
-                accept: "image/*",
-                canClear: !model.pending,
-                file: draft ? Redacted.value(draft) : undefined,
-                image: {
-                  alt: "",
-                  width: size.width,
-                  height: size.height,
-                  src: source || undefined,
-                },
-                locale,
-              },
-              onEmit: (event) => {
-                if (model.pending) return;
-                if (event._tag === "Change")
-                  return Message.ProfileImageChanged({
-                    field: name,
-                    file: event.file,
-                  });
-                if (event._tag === "Clear")
-                  return Message.ProfileImageChanged({
-                    field: name,
-                    file: null,
-                  });
-              },
-            }),
-            h.p.class("text-muted-foreground mt-2 text-xs").children(
-              translationsCopy.profile_image_size_hint(
-                {
-                  width: String(size.suggestedWidth),
-                  height: String(size.suggestedHeight),
-                },
-                { locale },
-              ),
-            ),
-          );
-      };
-      const emails = [...(metadata.emails ?? [])];
-      for (const translation of translations) {
-        if (
-          translation.contactEmail &&
-          !emails.some(({ email }) => email === translation.contactEmail)
-        )
-          emails.push({
-            email: translation.contactEmail,
-            translations: [
-              {
-                locale: translation.locale,
-                label: m.organization_contact_email_type(),
-              },
-            ],
-          });
-      }
-      const defaults = { ...metadata, emails };
-      const specs = {
-        emails: [
-          m.organization_contact_add_email(),
-          { email: m.organization_contact_email_type() },
-        ],
-        phones: [
-          m.organization_contact_add_phone(),
-          {
-            number: m.organization_contact_phone_type(),
-            extension: m.organization_contact_extension(),
-          },
-        ],
-        websites: [
-          m.organization_contact_add_website(),
-          { url: m.organization_contact_url() },
-        ],
-        socials: [
-          m.organization_contact_add_social(),
-          {
-            url: m.organization_contact_url(),
-            platform: m.organization_contact_platform(),
-          },
-        ],
-        addresses: [
-          m.organization_address_add(),
-          {
-            streetAddress: m.organization_address_street(),
-            locality: m.organization_address_locality(),
-            region: m.organization_address_region(),
-            postalCode: m.organization_address_postal_code(),
-            country: m.organization_address_country(),
-          },
-        ],
-      } as const;
-      const groups = [
-        "emails",
-        "phones",
-        "websites",
-        "socials",
-        "addresses",
-      ] as const;
-      const rows = (group: typeof OrganizationContactGroup.Type) =>
-        model.contacts?.[group] ??
-        defaults[group]?.map((_, index) => index) ??
-        [];
-      const fieldName = (
-        group: typeof OrganizationContactGroup.Type,
-        row: number,
-        key: string,
-      ) => `${group}.${row}.${key}`;
-      const languages = ["en", "fr"] as const;
-      const contactRows = (group: typeof OrganizationContactGroup.Type) => {
-        const [addLabel, attributes] = specs[group];
-        const existing = rows(group);
-        const next = Math.max(
-          defaults[group]?.length ?? 0,
-          ...existing.map((id) => id + 1),
-        );
-        const titles = {
-          emails: m.organization_contact_email_type(),
-          phones: m.organization_contact_phone_type(),
-          websites: m.organization_contact_website_type(),
-          socials: m.organization_contact_social_type(),
-          addresses: undefined,
-        };
-        return ContactMethodsGroup(
-          h,
-          titles[group],
-          ...existing.map((row) => {
-            const initial = defaults[group]?.[row];
-            const values = Schema.decodeUnknownOption(
-              Schema.Record(Schema.String, Schema.Unknown),
-            )(initial);
-            return ContactMethodRow(
-              h,
-              {
-                key: `${group}-${row}`,
-                removeLabel: m.organization_contact_remove(),
-                remove: Message.ContactRowChanged({
-                  group,
-                  row,
-                  existing,
-                  remove: true,
-                }),
-                disabled: model.pending,
-              },
-              ...Object.entries(attributes).map(([key, label]) => {
-                const name = fieldName(group, row, key);
-                const raw =
-                  values._tag === "Some" ? values.value[key] : undefined;
-                const value = Schema.is(Schema.String)(raw) ? raw : "";
-                return key === "platform"
-                  ? Field(h, {
-                      key: name,
-                      props: { disabled: model.pending },
-                      view: (parts) =>
-                        FieldRoot(h, parts).children(
-                          FieldLabel(h, parts).children(label),
-                          parts.control(
-                            h.select
-                              .class(inputVariants())
-                              .attr("name", name)
-                              .children(
-                                SocialPlatform.literals.map((platform) =>
-                                  h.option
-                                    .attrs({
-                                      value: platform,
-                                      selected:
-                                        platform === (value || "facebook")
-                                          ? ""
-                                          : undefined,
-                                    })
-                                    .children(platform),
-                                ),
-                              ),
-                          ),
-                        ),
-                    })
-                  : field(
-                      name,
-                      label,
-                      value,
-                      undefined,
-                      key === "email"
-                        ? "email"
-                        : key === "url"
-                          ? "url"
-                          : "text",
-                    );
-              }),
-              ...languages.map((language) =>
-                h.div
-                  .key(language)
-                  .class(language === editingLocale ? "contents" : "hidden")
-                  .children(
-                    field(
-                      fieldName(group, row, language),
-                      m.organization_contact_label(),
-                      initial?.translations.find(
-                        ({ locale }) => locale === language,
-                      )?.label ?? "",
-                    ),
-                  ),
-              ),
-            );
-          }),
-          AddContactMethod(h, {
-            label: addLabel,
-            add: Message.ContactRowChanged({
-              group,
-              row: next,
-              existing,
-              remove: false,
-            }),
-            disabled: model.pending,
-          }),
-        ).key(group);
-      };
-      return h.form
-        .class(contentClass)
-        .attr("novalidate", "")
-        .on("submit", ({ fields }) => {
-          const contactValues = (group: typeof OrganizationContactGroup.Type) =>
-            rows(group).flatMap((row) => {
-              const [addLabel, attributes] = specs[group];
-              const values = Object.fromEntries(
-                Object.keys(attributes).flatMap((key) => {
-                  const value = fields[fieldName(group, row, key)]?.trim();
-                  return value ? [[key, value]] : [];
-                }),
-              );
-              if (
-                !Object.keys(values).some(
-                  (key) => key !== "platform" && key !== "extension",
-                )
-              )
-                return [];
-              const translations = languages.flatMap((language) => {
-                const label = fields[fieldName(group, row, language)]?.trim();
-                return label ? [{ locale: language, label }] : [];
-              });
-              return [
-                {
-                  ...values,
-                  translations: translations.length
-                    ? translations
-                    : [{ locale, label: addLabel }],
-                },
-              ];
-            });
-          const decoded = Schema.decodeUnknownOption(OrganizationProfileInput)({
-            enName: fields.enName ?? "",
-            frName: fields.frName ?? "",
-            slug: fields.slug ?? "",
-            ...Object.fromEntries(
-              groups.map((group) => [group, contactValues(group)]),
-            ),
-          });
-          if (decoded._tag === "None")
-            return Message.InvalidProfile({ field: "contacts" });
-          const prepared = profileAction(
-            decoded.value,
-            locale,
-            organization,
-            model.profileImages,
-          );
-          return prepared._tag === "InvalidProfile"
-            ? prepared
-            : action(prepared);
-        })
-        .children(
-          h.div
-            .class("grid gap-1.5")
-            .children(
-              h.h3.class("font-medium").children(m.organization_profile()),
-              h.p
-                .class("text-muted-foreground text-sm")
-                .children(m.organization_translation_description()),
-            ),
-          // Hidden fields stay mounted and enabled so both language drafts are submitted.
-          languages.map((language) => {
-            const translation = translations.find(
-              ({ locale }) => locale === language,
-            );
-            return h.fieldset
-              .key(language)
-              .class(language === editingLocale ? "contents" : "hidden")
-              .children(
-                field(
-                  `${language}Name`,
-                  m.organization_translation_name(),
-                  translation?.name ??
-                    (language === "en" ? (organization?.name ?? "") : ""),
-                  language === "en" && model.invalidName
-                    ? m.organization_name_required()
-                    : undefined,
-                ),
-                image(
-                  `${language}Logo`,
-                  m.organization_logo(),
-                  translation?.logo,
-                ),
-                image(
-                  `${language}Icon`,
-                  m.organization_icon(),
-                  translation?.icon,
-                ),
-              );
-          }),
-          h.hr.class("my-2 border-border"),
-          field(
-            "slug",
-            m.organization_slug(),
-            organization?.slug ?? "",
-            model.invalidSlug ? m.organization_slug_required() : undefined,
-          ),
-          h.hr.class("my-2 border-border"),
-          ContactMethodsSection(
-            h,
-            { title: m.organization_contact() },
-            ...groups.filter((group) => group !== "addresses").map(contactRows),
-          ),
-          h.hr.class("my-2 border-border"),
-          ContactMethodsSection(
-            h,
-            { title: m.organization_address() },
-            contactRows("addresses"),
-          ),
-          model.invalidContacts &&
-            h.p
-              .attr("role", "alert")
-              .class("text-destructive text-sm")
-              .children(m.organization_contact_invalid()),
-          Button(h, {
-            props: { type: "submit", disabled: model.pending },
-            loading: model.pending,
-          }).children(
-            organization
-              ? m.organization_save()
-              : m.organization_create_title(),
-          ),
-        );
     };
     const roleLabel = (role: (typeof organizationRoles)[number]) =>
       ({
@@ -1265,337 +781,71 @@ const Switcher = Html.component({
     const memberRoleEditor = () =>
       active &&
       editingMember &&
-      h.form
-        .class(contentClass)
-        .on("submit", ({ entries }) => {
-          const roles = Schema.decodeUnknownOption(OrganizationMemberRoles)(
-            entries
-              .filter(([name]) => name === "roles")
-              .map(([, role]) => role),
-          );
-          return roles._tag === "Some"
-            ? action(
-                OrganizationAction.UpdateMemberRoles({
-                  organizationId: active.id,
-                  memberId: editingMember.id,
-                  roles: roles.value,
-                }),
-              )
-            : Message.InvalidRoles();
-        })
-        .children(
-          h.fieldset.class(contentClass).children(
-            h.legend
-              .class("font-medium")
-              .children(m.organization_member_role()),
-            organizationRoles.map((role) =>
-              Field(h, {
-                key: role,
-                props: { disabled: model.pending },
-                view: (field) =>
-                  FieldRoot(h, field).children(
-                    field.control(
-                      h.input
-                        .attrs({
-                          type: "checkbox",
-                          name: "roles",
-                          value: role,
-                          checked: normalizeOrganizationRoles(
-                            editingMember.role,
-                          ).includes(role)
-                            ? ""
-                            : undefined,
-                        })
-                        .on("change", dataChanged),
-                    ),
-                    FieldLabel(h, field).children(roleLabel(role)),
-                  ),
-              }),
-            ),
-          ),
-          model.invalidRoles &&
-            h.p
-              .attr("role", "alert")
-              .class("text-destructive text-sm")
-              .children(m.organization_member_role_error()),
-          h.div.class("flex justify-end gap-2").children(
-            button(
-              m.organization_back(),
-              Message.MemberRoleEditorRequested({
-                organizationId: active.id,
-              }),
-            ),
-            Button(h, {
-              props: { type: "submit", disabled: model.pending },
-              loading: model.pending,
-            }).children(m.organization_member_role_save()),
-          ),
-        );
+      OrganizationMemberRoleForm(h, {
+        key: `${active.id}:${editingMember.id}`,
+        props: {
+          organizationId: active.id,
+          memberId: editingMember.id,
+          role: editingMember.role,
+          baseUrl,
+          locale,
+          messages: h.props.messages,
+          showBack: true,
+        },
+        onEmit: () => Message.MemberRoleEditorRequested({ organizationId: active.id }),
+      });
     const inviting =
       dialog === "members" && capabilities.canUpdate && model.inviting;
     const members = () =>
       active &&
       (inviting
         ? inviteForm(active)
-        : h.div.class(contentClass).children(
-            h.h3
-              .class("font-medium")
-              .children(m.organization_members_heading()),
-            h.p
-              .class("text-muted-foreground text-sm")
-              .children(m.organization_members_description()),
-            DataTable(h, {
-              key: `members:${active.id}`,
-              props: {
-                label: m.organization_members_heading(),
-                locale,
-                columnDefs: [
-                  {
-                    id: "user",
-                    type: "reference",
-                    headerName: m.organization_member_user(),
-                  },
-                  {
-                    id: "roles",
-                    type: "list",
-                    headerName: m.organization_member_role(),
-                  },
-                  {
-                    id: "joined",
-                    type: "date",
-                    headerName: m.organization_member_joined(),
-                  },
-                ],
-                rowData: memberRows.map((member): DataTableRow => {
-                  const roles = normalizeOrganizationRoles(member.role);
-                  return {
-                    id: member.id,
-                    label: member.user.name,
-                    cells: {
-                      user: {
-                        label: member.user.name,
-                        description: member.user.email,
-                        imageSrc:
-                          assetUrl(member.user.image, baseUrl) || undefined,
-                      },
-                      roles: roles.map((role) => ({
-                        value: role,
-                        label: roleLabel(role),
-                      })),
-                      joined: member.createdAt.toISOString(),
-                    },
-                    actions: [
-                      ...(capabilities.canUpdate
-                        ? [
-                            {
-                              id: "roles",
-                              name: m.organization_member_role_edit(),
-                              disabled: model.pending,
-                            },
-                          ]
-                        : []),
-                      ...(member.userId === session.user.id
-                        ? [
-                            {
-                              id: "leave",
-                              name: m.organization_member_leave(),
-                              variant: "destructive" as const,
-                              disabled: model.pending,
-                            },
-                          ]
-                        : capabilities.canUpdate && !roles.includes("owner")
-                          ? [
-                              {
-                                id: "remove",
-                                name: m.organization_member_remove(),
-                                variant: "destructive" as const,
-                                disabled: model.pending,
-                              },
-                            ]
-                          : []),
-                    ],
-                  };
-                }),
-                features: { export: { baseName: `${active.slug}-members` } },
-                status: {
-                  empty: m.organization_members_empty(),
-                  loading: h.queries.members._tag === "Initial",
-                  error: AsyncResult.isFailure(h.queries.members)
-                    ? m.organization_members_load_error()
-                    : undefined,
-                },
-              },
-              onEmit: (event) => {
-                if (model.pending || event._tag !== "RowActionRequested")
-                  return;
-                const member = memberRows.find(({ id }) => id === event.rowId);
-                if (!member) return;
-                if (event.actionId === "roles" && capabilities.canUpdate)
-                  return Message.MemberRoleEditorRequested({
-                    organizationId: active.id,
-                    memberId: member.id,
-                  });
-                if (
-                  event.actionId === "leave" &&
-                  member.userId === session.user.id
-                )
-                  return action(
-                    OrganizationAction.Leave({ organizationId: active.id }),
-                  );
-                if (
-                  event.actionId === "remove" &&
-                  capabilities.canUpdate &&
-                  member.userId !== session.user.id &&
-                  !normalizeOrganizationRoles(member.role).includes("owner")
-                )
-                  return action(
-                    OrganizationAction.RemoveMember({
-                      organizationId: active.id,
-                      memberId: member.id,
-                    }),
-                  );
-              },
-            }),
-            h.h3
-              .class("font-medium")
-              .children(m.organization_invitations_heading()),
-            h.p
-              .class("text-muted-foreground text-sm")
-              .children(m.organization_invitations_description()),
-            DataTable(h, {
-              key: `sent-invitations:${active.id}`,
-              props: {
-                label: m.organization_invitations_heading(),
-                locale,
-                columnDefs: [
-                  {
-                    id: "email",
-                    type: "text",
-                    headerName: m.organization_member_email(),
-                  },
-                  ...invitationColumns,
-                ],
-                rowData: sentInvitations.map((invitation) => ({
-                  id: invitation.id,
-                  label: invitation.email,
-                  cells: {
-                    email: invitation.email,
-                    ...invitationCells(invitation),
-                  },
-                  actions:
-                    capabilities.canUpdate &&
-                    invitation.status === "pending" &&
-                    !isInvitationExpired(invitation)
-                      ? [
-                          {
-                            id: "cancel",
-                            name: m.organization_invitation_cancel(),
-                            disabled: model.pending,
-                          },
-                        ]
-                      : [],
-                })),
-                features: {
-                  export: { baseName: `${active.slug}-invitations` },
-                },
-                status: {
-                  empty: m.organization_invitations_empty(),
-                  loading: h.queries.sentInvitations._tag === "Initial",
-                  error: AsyncResult.isFailure(h.queries.sentInvitations)
-                    ? m.organization_invitations_load_error()
-                    : undefined,
-                },
-              },
-              onEmit: (event) => {
-                if (
-                  model.pending ||
-                  !capabilities.canUpdate ||
-                  event._tag !== "RowActionRequested" ||
-                  event.actionId !== "cancel"
-                )
-                  return;
-                const invitation = sentInvitations.find(
-                  ({ id }) => id === event.rowId,
-                );
-                if (
-                  invitation?.status === "pending" &&
-                  !isInvitationExpired(invitation)
-                )
-                  return action(
-                    OrganizationAction.Cancel({
-                      invitationId: invitation.id,
-                      organizationId: active.id,
-                    }),
-                  );
-              },
-            }),
-          ));
+        : h.div.class("grid gap-5").children(OrganizationMembersTable(h, {
+            key: active.id,
+            props: {
+              organizationId: active.id,
+              organizationSlug: active.slug,
+              baseUrl,
+              locale,
+              messages: h.props.messages,
+              currentUserId: session.user.id,
+              canManageMembers: capabilities.canUpdate,
+              pending: model.pending,
+            },
+            onEmit: {
+              EditRoles: ({ organizationId, memberId }) =>
+                Message.MemberRoleEditorRequested({ organizationId, memberId }),
+              Leave: ({ organizationId }) =>
+                action(OrganizationAction.Leave({ organizationId })),
+              Remove: ({ organizationId, memberId }) =>
+                action(OrganizationAction.RemoveMember({ organizationId, memberId })),
+            },
+          }),
+          OrganizationInvitationsTable(h, {
+            key: active.id,
+            props: {
+              organizationId: active.id,
+              organizationSlug: active.slug,
+              baseUrl,
+              locale,
+              canManageMembers: capabilities.canUpdate,
+              messages: h.props.messages,
+              pending: model.pending,
+            },
+            onEmit: {
+              CancelInvitation: ({ organizationId, invitationId }) =>
+                capabilities.canUpdate && organizationId === active.id
+                  ? action(OrganizationAction.Cancel({ organizationId, invitationId }))
+                  : undefined,
+            },
+          }),
+        ));
     const inviteForm = (organization: OrganizationSummary) =>
-      h.form
-        .class(
-          "grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end",
-        )
-        .on("submit", ({ fields }) =>
-          fields.email?.trim()
-            ? action(
-                OrganizationAction.Invite({
-                  organizationId: organization.id,
-                  email: fields.email.trim(),
-                  role:
-                    fields.role === "support"
-                      ? "member"
-                      : normalizeOrganizationRole(fields.role),
-                }),
-              )
-            : undefined,
-        )
-        .children(
-          Field(h, {
-            key: "invite-email",
-            props: { disabled: model.pending },
-            view: (field) =>
-              FieldRoot(h, field).children(
-                FieldLabel(h, field).children(m.organization_member_email()),
-                field.control(
-                  h.input.class(inputVariants()).attrs({
-                    name: "email",
-                    type: "email",
-                    required: "",
-                    placeholder: "teammate@example.com",
-                  }),
-                ),
-              ),
-          }),
-          Field(h, {
-            key: "invite-role",
-            props: { disabled: model.pending },
-            view: (field) =>
-              FieldRoot(h, field).children(
-                FieldLabel(h, field).children(m.organization_member_role()),
-                field.control(
-                  h.select
-                    .class(inputVariants())
-                    .attr("name", "role")
-                    .children(
-                      organizationRoles.map((role) =>
-                        h.option
-                          .attrs({
-                            value: role,
-                            selected: role === "member" ? "" : undefined,
-                          })
-                          .children(roleLabel(role)),
-                      ),
-                    ),
-                ),
-              ),
-          }),
-          Button(h, {
-            props: { type: "submit", disabled: model.pending },
-          }).children(m.organization_invite_member_title()),
-        );
-    const close = deleting
-      ? Message.DeletionRequested({ open: false })
-      : open(null);
+      OrganizationMemberInviteForm(h, {
+        key: organization.id,
+        props: { organizationId: organization.id, baseUrl, locale, messages: h.props.messages },
+        onEmit: { Sent: () => Message.InviteFormRequested({ open: false }) },
+      });
     const keyHeaderIds =
       !deleting && dialog === "apiKeys"
         ? { title: h.id("keys-title"), description: h.id("keys-description") }
@@ -1619,204 +869,6 @@ const Switcher = Html.component({
           messages: h.props.messages,
         },
       });
-    const sso = () =>
-      active &&
-      AsyncResult.match(h.queries.security, {
-        onInitial: () =>
-          h.p.attr("role", "status").children(security.sso_loading()),
-        onFailure: () =>
-          h.p.attr("role", "alert").children(security.sso_load_error()),
-        onSuccess: ({ value }) => {
-          const organizationId = active.id;
-          if (value && model.confirmingSsoRemoval === organizationId)
-            return h.div
-              .class(contentClass)
-              .children(
-                h.p.children(security.sso_remove_warning()),
-                h.div
-                  .class("flex justify-end gap-2")
-                  .children(
-                    button(
-                      security.sso_cancel(),
-                      Message.SsoRemovalRequested({}),
-                    ),
-                    button(
-                      security.sso_remove_confirm(),
-                      action(OrganizationAction.RemoveSso({ organizationId })),
-                      "destructive",
-                    ),
-                  ),
-              );
-          const textField = (
-            name: string,
-            label: string,
-            currentValue?: string,
-            type = "text",
-            locked = false,
-          ) =>
-            Field(h, {
-              key:
-                name === "clientSecret"
-                  ? `${name}:${model.ssoSaveVersion ?? 0}`
-                  : name,
-              props: { disabled: model.pending || locked },
-              view: (field) =>
-                FieldRoot(h, field).children(
-                  FieldLabel(h, field).children(label),
-                  field.control(
-                    h.input.class(inputVariants()).attrs({
-                      name,
-                      value: currentValue,
-                      type,
-                      required:
-                        name === "clientSecret" && Boolean(value)
-                          ? undefined
-                          : "",
-                      autocomplete:
-                        name === "clientSecret" ? "new-password" : "off",
-                    }),
-                  ),
-                ),
-            });
-          return h.div.class(contentClass).children(
-            h.h3.class("font-medium").children(security.sso_settings_title()),
-            value &&
-              h.p
-                .attr("role", "status")
-                .children(
-                  value.enabled
-                    ? security.sso_status_enabled()
-                    : security.sso_status_disabled(),
-                ),
-            h.p
-              .class("text-muted-foreground text-sm")
-              .children(security.sso_settings_description()),
-            h.form
-              .class(contentClass)
-              .on("submit", ({ fields }) => {
-                const issuer = value?.issuer ?? fields.issuer?.trim();
-                const domain = value?.domain ?? fields.domain?.trim();
-                const clientId = fields.clientId?.trim();
-                return issuer && domain && clientId
-                  ? action(
-                      OrganizationAction.SaveSso({
-                        settings: Redacted.make({
-                          organizationId,
-                          issuer,
-                          domain,
-                          clientId,
-                          clientSecret: fields.clientSecret || undefined,
-                        }),
-                      }),
-                    )
-                  : undefined;
-              })
-              .children(
-                textField(
-                  "issuer",
-                  security.sso_issuer(),
-                  value?.issuer,
-                  "url",
-                  Boolean(value),
-                ),
-                textField(
-                  "domain",
-                  security.sso_domain(),
-                  value?.domain,
-                  "text",
-                  Boolean(value),
-                ),
-                textField(
-                  "clientId",
-                  security.sso_client_id(),
-                  value?.clientId,
-                ),
-                textField(
-                  "clientSecret",
-                  security.sso_client_secret(),
-                  undefined,
-                  "password",
-                ),
-                h.p
-                  .class("text-muted-foreground text-sm")
-                  .children(
-                    value
-                      ? security.sso_update_help()
-                      : security.sso_save_help(),
-                  ),
-                Button(h, {
-                  props: { type: "submit", disabled: model.pending },
-                }).children(security.sso_save()),
-              ),
-            value &&
-              h.div.class(contentClass).children(
-                value.callbackURL &&
-                  h.div.class(contentClass).children(
-                    CopyValue(h, {
-                      key: "sso-callback",
-                      props: {
-                        value: Redacted.make(value.callbackURL),
-                        label: security.sso_callback(),
-                        locale,
-                      },
-                    }),
-                  ),
-                h.p.children(
-                  value.domainVerified
-                    ? security.sso_verified()
-                    : security.sso_unverified(),
-                ),
-                value.verificationToken &&
-                  h.dl.children(
-                    h.div.children(
-                      CopyValue(h, {
-                        key: "sso-dns-name",
-                        props: {
-                          value: Redacted.make(value.verificationName),
-                          label: security.sso_dns_name(),
-                          locale,
-                        },
-                      }),
-                    ),
-                    h.div.children(
-                      CopyValue(h, {
-                        key: "sso-dns-token",
-                        props: {
-                          value: Redacted.make(value.verificationToken),
-                          label: security.sso_dns_value(),
-                          locale,
-                        },
-                      }),
-                    ),
-                  ),
-                h.div.class("flex flex-wrap gap-2").children(
-                  !value.domainVerified &&
-                    button(
-                      security.sso_verify(),
-                      action(OrganizationAction.VerifySso({ organizationId })),
-                    ),
-                  value.domainVerified &&
-                    button(
-                      value.enabled
-                        ? security.sso_disable()
-                        : security.sso_enable(),
-                      action(
-                        OrganizationAction.EnableSso({
-                          organizationId,
-                          enabled: !value.enabled,
-                        }),
-                      ),
-                    ),
-                  button(
-                    security.sso_remove(),
-                    Message.SsoRemovalRequested({ organizationId }),
-                    "destructive",
-                  ),
-                ),
-              ),
-          );
-        },
-      });
     const [title, description] = deleting
       ? [
           m.organization_delete_title(),
@@ -1829,13 +881,6 @@ const Switcher = Html.component({
               name: editingMember.user.name,
             }),
           ]
-        : dialog === "security" &&
-            active &&
-            model.confirmingSsoRemoval === active.id
-          ? [
-              security.sso_remove_title(),
-              security.organization_security_description(),
-            ]
           : inviting
             ? [
                 m.organization_invite_member_title(),
@@ -1846,10 +891,16 @@ const Switcher = Html.component({
       ? h.div
           .class(contentClass)
           .children(
-            projects.length > 0 &&
-              h.ul
-                .class("text-muted-foreground text-sm")
-                .children(projects.map(({ name }) => h.li.children(name))),
+            active && AssociatedProjectsNotice(h, {
+              key: JSON.stringify(["deletion", baseUrl, active.id]),
+              props: {
+                baseUrl,
+                target: { kind: "organization", organizationId: active.id },
+                expanded: true,
+                summary: m.organization_projects_summary(),
+                viewLabel: m.organization_projects_view(),
+              },
+            }),
             h.div
               .class("flex justify-end gap-2")
               .children(
@@ -1867,17 +918,33 @@ const Switcher = Html.component({
               ),
           )
       : dialog === "create"
-        ? profile()
+        ? OrganizationCreateForm(h, {
+            props: { baseUrl, locale, messages: h.props.messages, activateOnCreate: true },
+            onEmit: {
+              Closed: () => close,
+              PendingChanged: ({ pending }) => Message.ProfilePendingChanged({ pending }),
+              Saved: ({ organization }) => Message.OrganizationCreated({ organization }),
+            },
+          })
         : dialog === "manage" && active
-          ? profile(active)
-          : dialog === "members"
+          ? OrganizationProfileForm(h, {
+              props: { baseUrl, locale, messages: h.props.messages, organization: active },
+              onEmit: {
+                Closed: () => close,
+                PendingChanged: ({ pending }) => Message.ProfilePendingChanged({ pending }),
+                Saved: dataChanged,
+              },
+            })
+      : dialog === "members"
             ? editingMember
               ? memberRoleEditor()
               : members()
             : dialog === "invitations"
               ? invitationContent()
-              : dialog === "security"
-                ? sso()
+              : dialog === "security" && active
+                ? OrganizationSecuritySettings(h, {
+                    props: { baseUrl, organizationId: active.id, locale, messages: h.props.messages },
+                  })
                 : keys();
     return h.div.children(
       trigger,
@@ -1907,7 +974,7 @@ const Switcher = Html.component({
                 .children(
                   DialogCloseIcon(h, parts, {
                     label: m.organization_close(),
-                    disabled: model.pending,
+                    disabled: model.pending || ((dialog === "create" || dialog === "manage") && model.profilePending === true),
                   }),
                   !keyHeaderIds &&
                     DialogHeader(h, { class: dialogHeaderDivider }).children(
@@ -1920,21 +987,6 @@ const Switcher = Html.component({
                               DialogTitle(h, parts).children(title),
                               DialogDescription(h, parts).children(description),
                             ),
-                          showEditingLocale &&
-                            EditingLocaleSwitcher(h, {
-                              props: {
-                                value: editingLocale,
-                                locales: ["en", "fr"],
-                                locale,
-                              },
-                              onEmit: ({ value }) =>
-                                !model.pending &&
-                                (value === "en" || value === "fr")
-                                  ? Message.EditingLocaleChanged({
-                                      locale: value,
-                                    })
-                                  : undefined,
-                            }),
                           !deleting &&
                             dialog === "members" &&
                             !editingMember &&
@@ -1955,7 +1007,7 @@ const Switcher = Html.component({
                     h.p
                       .attr("role", "alert")
                       .class("text-destructive text-sm")
-                      .children(issueLabels[model.result.kind]),
+                       .children(issueLabels[model.result.kind]),
                 ),
             ),
           ) ?? h.div,
@@ -1970,10 +1022,8 @@ export const OrganizationSwitcher = Switcher.pipe(
     GetAuthOrganizations.live,
     GetActiveAuthOrganization.live,
     GetAuthInvitations.live,
-    GetOrganizationSecurity.live,
     ListOrganizationMembers.live,
-    ListSentOrganizationInvitations.live,
-    ListOrganizationProjects.live,
+    ...associatedProjectsNoticeLayers,
     RunOrganizationAction.live,
   ]),
 );

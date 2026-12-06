@@ -1,18 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-test("HTML password setup returns to the security overview", async ({
+test("HTML password setup opens and closes inline in security settings", async ({
   page,
 }) => {
   await page.goto("/e2e/fixtures/auth-settings.html?platform=html");
   await page.getByRole("button", { name: "Open user menu" }).click();
   await page.getByRole("menuitem", { name: "Security", exact: true }).click();
   const security = page.getByRole("dialog", { name: "Security", exact: true });
-  await security.getByRole("button", { name: "Set up", exact: true }).click();
-  const setup = page.getByRole("dialog", { name: "Set password", exact: true });
-  await setup.getByRole("button", { name: "Back", exact: true }).press("Enter");
-  await expect(
-    security.getByRole("button", { name: "Set up", exact: true }),
-  ).toBeVisible();
+  const password = security.getByRole("button", { name: /^Password:/ });
+  const field = security.getByLabel("New password", { exact: true });
+  await password.press("Enter");
+  await expect(field).toBeVisible();
+  await password.press("Enter");
+  await expect(field).toBeHidden();
 });
 
 test("HTML menus and selects keep their native popover wrappers transparent in dark mode", async ({

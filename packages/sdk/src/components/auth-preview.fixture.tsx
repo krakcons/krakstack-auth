@@ -1,4 +1,3 @@
-import { RegistryContext } from "@effect/atom-react";
 import { KrakstackProvider } from "@krak-stack/registry/krakstack-provider";
 import {
   ClientOnly,
@@ -9,7 +8,6 @@ import {
   RouterProvider,
   Outlet,
 } from "@tanstack/react-router";
-import { AtomRegistry } from "effect/reactivity";
 import { Suspense, useState, type ReactNode } from "react";
 import { registerAuthFixtureTransport } from "./auth-client-api.js";
 import { AuthProviderView } from "./auth-provider/view.js";
@@ -250,7 +248,6 @@ const AuthPreviewSandbox = ({
   path = "/demo",
   children,
 }: SandboxProps) => {
-  const [registry] = useState(() => AtomRegistry.make());
   const [router] = useState(() => {
     const url = registerAuthPreview(locale, signedIn, allowSignOut, google);
     const root = createRootRoute({
@@ -276,7 +273,7 @@ const AuthPreviewSandbox = ({
     });
   });
   return (
-    <RegistryContext.Provider value={registry}>
+    <>
       <KrakstackProvider locale={locale} locales={["en", "fr"]}>
         <Suspense
           fallback={
@@ -289,6 +286,6 @@ const AuthPreviewSandbox = ({
       <p className="text-muted-foreground mt-3 text-xs">
         {m.component_docs_demo_note({}, { locale })}
       </p>
-    </RegistryContext.Provider>
+    </>
   );
 };
