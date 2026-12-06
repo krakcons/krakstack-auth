@@ -5,6 +5,7 @@ export const signinClasses = {
   description: "text-muted-foreground text-sm",
   form: "flex flex-col gap-4",
   methods: "flex flex-col gap-3",
+  resend: "self-start px-0",
   divider:
     "text-muted-foreground flex items-center gap-3 text-xs before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border",
   error: "text-destructive text-sm",

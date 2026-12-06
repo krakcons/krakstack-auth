@@ -18,6 +18,8 @@ import { setLocale } from "@/paraglide/runtime";
 import "../../src/styles.css";
 
 await setLocale("en", { reload: false });
+const search = new URLSearchParams(window.location.search);
+const emailHint = search.get("login_hint");
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -31,11 +33,15 @@ const completeRoute = createRoute({
 });
 const router = createRouter({
   routeTree: rootRoute.addChildren([signInRoute, completeRoute]),
-  history: createMemoryHistory({ initialEntries: ["/sign-in"] }),
+  history: createMemoryHistory({
+    initialEntries: [
+      emailHint ? `/sign-in?${new URLSearchParams({ login_hint: emailHint })}` : "/sign-in",
+    ],
+  }),
 });
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing fixture root");
-if (new URLSearchParams(window.location.search).get("renderer") === "html") {
+if (search.get("renderer") === "html") {
   Effect.runFork(
     Layer.launch(
       BrowserHost.mount(
@@ -43,7 +49,8 @@ if (new URLSearchParams(window.location.search).get("renderer") === "html") {
         {
           baseUrl: window.location.origin,
           locale: "en",
-          methods: { emailPassword: true, emailOtp: true, google: false },
+          initialEmail: emailHint ?? undefined,
+          methods: { emailPassword: true, emailOtp: true, google: true },
         },
         root,
       ),

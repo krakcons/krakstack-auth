@@ -254,19 +254,25 @@ export const Signin = Html.component({
     const methods =
       h.props.methods ?? AsyncResult.getOrElse(result, () => null);
     const form = methods && getSigninForm(model, methods, h.props, locale);
-    const button = ({
-      intent,
-      label,
-      variant,
-      disabled,
-      lastUsed,
-    }: SigninAction) =>
-      Button(h, {
+    const submit = (fields: Readonly<Record<string, unknown>>) =>
+      form
+        ? signinSubmission(form, fields, locale, h.props.baseUrl ?? auth?.baseUrl)
+        : undefined;
+    const button = (
+      { intent, label, variant, disabled, lastUsed }: SigninAction,
+      primary = false,
+    ) => {
+      const element = Button(h, {
         variant,
-        props: { type: "submit", disabled },
-        class: lastUsed ? classes.lastUsedButton : undefined,
-      })
-        .attrs({ name: "intent", value: intent })
+        props: { type: primary ? "submit" : "button", disabled },
+        class:
+          intent === "resendCode"
+            ? classes.resend
+            : lastUsed
+              ? classes.lastUsedButton
+              : undefined,
+      });
+      return (primary ? element : element.on("click", () => submit({ intent })))
         .children(
           (intent === "sendCode" ||
             intent === "choosePassword" ||
@@ -284,6 +290,7 @@ export const Signin = Html.component({
           lastUsed && " ",
           lastUsed && h.span.class(classes.lastUsed).children(copy.lastUsed),
         );
+    };
     const control = form && form.control;
     return h.section
       .class(classes.root)
@@ -324,14 +331,7 @@ export const Signin = Html.component({
                 novalidate: "",
                 "aria-busy": model.pending ? "true" : "false",
               })
-              .on("submit", ({ fields }) =>
-                signinSubmission(
-                  form,
-                  fields,
-                  locale,
-                  h.props.baseUrl ?? auth?.baseUrl,
-                ),
-              )
+              .on("submit", ({ fields }) => submit(fields))
               .children(
                 control?.kind === "email" &&
                   Field(h, {
@@ -352,7 +352,7 @@ export const Signin = Html.component({
                       ),
                   }),
                 control?.kind === "password" &&
-                   PasswordInput(h, {
+                  PasswordInput(h, {
                     props: {
                       name: "password",
                       label: control.label,
@@ -365,12 +365,7 @@ export const Signin = Html.component({
                     },
                     onEmit: {
                       RecoveryRequested: () =>
-                        signinSubmission(
-                          form,
-                          { intent: control.action.intent },
-                          locale,
-                          h.props.baseUrl ?? auth?.baseUrl,
-                        ),
+                        submit({ intent: control.action.intent }),
                     },
                   }),
                 control?.kind === "code" &&
@@ -380,32 +375,20 @@ export const Signin = Html.component({
                       props: { name: "otp", label: control.label },
                     }),
                     h.p.class(classes.description).children(control.hint),
-                    Button(h, {
-                      variant: control.action.variant,
-                      props: { type: "button", disabled: control.action.disabled },
-                    })
-                      .on("click", () =>
-                        signinSubmission(
-                          form,
-                          { intent: control.action.intent },
-                          locale,
-                          h.props.baseUrl ?? auth?.baseUrl,
-                        ),
-                      )
-                      .children(control.action.label),
+                    button(control.action),
                   ),
                 form.error &&
                   h.p
                     .attr("role", "alert")
                     .class(classes.error)
                     .children(form.error),
-                form.primary && h.div.children(button(form.primary)),
+                form.primary && h.div.children(button(form.primary, true)),
                 form.separator &&
                   h.div.class(classes.divider).children(form.separator),
                 form.choices.length > 0 &&
                   h.div
                     .class(classes.methods)
-                    .children(form.choices.map(button)),
+                    .children(form.choices.map((choice) => button(choice))),
                 form.noMethods &&
                   h.p.class(classes.description).children(copy.noMethods),
               ),

@@ -115,7 +115,7 @@ export const ResetPassword = Html.component({
                       .children(form.error),
                   Button(h, {
                     props: { type: "submit", disabled: form.disabled },
-                    class: reset ? "w-full" : classes.action,
+                    class: classes.action,
                   }).children(
                     model.pending &&
                       LoaderCircle(h, { size: 16, className: classes.spinner }),

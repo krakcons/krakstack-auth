@@ -152,6 +152,22 @@ test("highlights the last-used password without opening the password form or hid
 });
 
 for (const renderer of ["react", "html"]) {
+  test(`${renderer}: Enter continues on first render with a prefilled email`, async ({
+    page,
+  }) => {
+    const requests = await mockSignIn(page, true, true);
+    const address = "employee@example.com";
+    const search = new URLSearchParams({ renderer, login_hint: address });
+    await page.goto(`/e2e/fixtures/sso-sign-in.html?${search}`);
+
+    const email = page.getByRole("textbox", { name: "Email", exact: true });
+    await expect(email).toHaveValue(address);
+    await expect(page.getByRole("button", { name: "Continue with Google" })).toBeVisible();
+    await email.press("Enter");
+    await expect(page.getByRole("button", { name: "Password", exact: true })).toBeVisible();
+    expect(requests.discoveredEmails).toEqual([address]);
+  });
+
   test(`${renderer}: Enter submits the password, not password recovery`, async ({
     page,
   }) => {
@@ -221,6 +237,20 @@ for (const renderer of ["react", "html"]) {
     expect(requests.otp).toBe(1);
   });
 }
+
+test("React sign-in submits a newly typed email with Enter", async ({
+  page,
+}) => {
+  const requests = await mockSignIn(page, true, true);
+  await page.goto("/e2e/fixtures/sso-sign-in.html");
+  const email = page.getByRole("textbox", { name: "Email", exact: true });
+  const address = "employee@example.com";
+  await email.fill(address);
+
+  await email.press("Enter");
+  await expect(page.getByRole("button", { name: "Password", exact: true })).toBeVisible();
+  expect(requests.discoveredEmails).toEqual([address]);
+});
 
 test("keeps Google available alongside company SSO when email methods are disabled", async ({
   page,

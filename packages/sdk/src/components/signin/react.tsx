@@ -383,17 +383,10 @@ const SigninForm = (
     const message = signinSubmission(form, fields, locale);
     if (message) send(message);
   };
-  const secondaryAction = (action: SigninAction) => (
-    <Button
-      type="button"
-      variant={action.variant}
-      disabled={action.disabled}
-      onClick={() => submit({ intent: action.intent })}
-    >
-      {action.label}
-    </Button>
-  );
-  const button = ({ intent, label, variant, disabled, lastUsed }: SigninAction) => {
+  const button = (
+    { intent, label, variant, disabled, lastUsed }: SigninAction,
+    primary = false,
+  ) => {
     const Icon =
       intent === "sendCode"
         ? Mail
@@ -405,12 +398,17 @@ const SigninForm = (
     return (
       <Button
         key={intent}
-        type="submit"
-        name="intent"
-        value={intent}
+        type={primary ? "submit" : "button"}
         variant={variant}
         disabled={disabled}
-        className={lastUsed ? classes.lastUsedButton : undefined}
+        className={
+          intent === "resendCode"
+            ? classes.resend
+            : lastUsed
+              ? classes.lastUsedButton
+              : undefined
+        }
+        onClick={primary ? undefined : () => submit({ intent })}
       >
         {Icon && <Icon aria-hidden="true" />}
         {intent === "google" && (
@@ -455,11 +453,7 @@ const SigninForm = (
         aria-busy={model.pending}
         onSubmit={(event) => {
           event.preventDefault();
-          const data = new FormData(
-            event.currentTarget,
-            event.nativeEvent.submitter,
-          );
-          submit(Object.fromEntries(data));
+          submit(Object.fromEntries(new FormData(event.currentTarget)));
         }}
       >
         {control?.kind === "email" && (
@@ -496,7 +490,7 @@ const SigninForm = (
               label={control.label}
             />
             <p className={classes.description}>{control.hint}</p>
-            {secondaryAction(control.action)}
+            {button(control.action)}
           </div>
         )}
         {form.error && (
@@ -504,7 +498,7 @@ const SigninForm = (
             {form.error}
           </p>
         )}
-        {form.primary && <div>{button(form.primary)}</div>}
+        {form.primary && <div>{button(form.primary, true)}</div>}
         {form.separator && (
           <div className={classes.divider}>{form.separator}</div>
         )}

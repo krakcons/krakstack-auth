@@ -137,7 +137,7 @@ export const PasswordResetForm = ({
             <Button
               type="submit"
               disabled={form.disabled}
-              className={isPassword ? undefined : classes.action}
+              className={classes.action}
             >
               {model.pending && <LoaderCircle aria-hidden="true" className={classes.spinner} />}
               {form.button}
