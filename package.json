@@ -43,7 +43,7 @@
     "@effect/sql-pg": "4.2.0",
     "@krak-stack/auth": "workspace:*",
     "@krak-stack/notifications": "0.4.0",
-    "@krak-stack/registry": "^0.11.8",
+    "@krak-stack/registry": "^0.11.9",
     "@lucas-barake/effect-form-react": "1.1.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.219.0",
@@ -96,7 +96,6 @@
     "vitest": "^5.0.3"
   },
   "overrides": {
-    "@krak-stack/registry": "file:./tmp/krak-stack-registry-permissions-picker.tgz",
     "@effect/platform-node-shared": "4.2.0"
   },
   "packageManager": "bun@1.4.4"
