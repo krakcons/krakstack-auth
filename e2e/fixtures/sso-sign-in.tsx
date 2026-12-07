@@ -20,11 +20,12 @@ import "../../src/styles.css";
 await setLocale("en", { reload: false });
 const search = new URLSearchParams(window.location.search);
 const emailHint = search.get("login_hint");
+const signInPath = search.has("customPath") ? "/organization/login" : undefined;
 const rootRoute = createRootRoute({ component: () => <Outlet /> });
 const signInRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: "/sign-in",
-  component: () => <Signin baseUrl="http://127.0.0.1:4179" />,
+  path: signInPath ?? "/sign-in",
+  component: () => <Signin baseUrl="http://127.0.0.1:4179" signInPath={signInPath} />,
 });
 const completeRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -35,7 +36,7 @@ const router = createRouter({
   routeTree: rootRoute.addChildren([signInRoute, completeRoute]),
   history: createMemoryHistory({
     initialEntries: [
-      emailHint ? `/sign-in?${new URLSearchParams({ login_hint: emailHint })}` : "/sign-in",
+      (signInPath ?? "/sign-in") + (emailHint ? `?${new URLSearchParams({ login_hint: emailHint })}` : ""),
     ],
   }),
 });

@@ -238,6 +238,22 @@ for (const renderer of ["react", "html"]) {
   });
 }
 
+test("React sign-in keeps password, Back and email code steps on a custom page", async ({ page }) => {
+  await mockSignIn(page);
+  await page.goto("/e2e/fixtures/sso-sign-in.html?customPath");
+  const email = page.getByRole("textbox", { name: "Email", exact: true });
+  await email.fill("learner@other.example");
+  await email.press("Enter");
+  await page.getByRole("button", { name: "Password", exact: true }).click();
+  await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect(email).toBeVisible();
+  await email.fill("learner@other.example");
+  await email.press("Enter");
+  await page.getByRole("button", { name: "Email code", exact: true }).click();
+  await expect(page.getByLabel("Email code", { exact: true })).toBeVisible();
+});
+
 test("React sign-in submits a newly typed email with Enter", async ({
   page,
 }) => {

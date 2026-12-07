@@ -64,7 +64,10 @@ const SigninModel = React.component(signinOptions)
   .make(signinBehaviours)
   .pipe(Component.provide(RunSignin.live));
 
-type SigninProps = AuthFormProps & { sso?: boolean | { label?: string } };
+type SigninProps = AuthFormProps & {
+  signInPath?: string | undefined;
+  sso?: boolean | { label?: string };
+};
 
 export const authMethodSearch = (
   searchString: string,
@@ -359,7 +362,7 @@ const SigninForm = (
     onEmit: (event) => {
       if (event._tag === "StepChanged") {
         void navigate({
-          to: "/sign-in",
+          to: props.signInPath ?? "/sign-in",
           search: authMethodSearch(search, event.method, event.email),
           replace: true,
         });
