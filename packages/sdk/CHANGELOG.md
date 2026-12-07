@@ -1,5 +1,11 @@
 # @krak-stack/auth
 
+## 0.8.0
+
+### Minor Changes
+
+- 2aa75e9: Allow React sign-in steps to use a custom `signInPath`. The default remains `/sign-in`.
+
 ## 0.7.0
 
 ### Minor Changes
