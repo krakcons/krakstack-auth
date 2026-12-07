@@ -11,7 +11,7 @@ export const AccountPreview = ({ locale, example }: Props) => (
     {example === "profile" ? (
       <UserProfileForm />
     ) : (
-      <UserSecuritySettings onClose={() => {}} />
+      <UserSecuritySettings />
     )}
   </AuthPreview>
 );

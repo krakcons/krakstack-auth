@@ -159,6 +159,8 @@ Use Effect durable workflows for operations that must survive interruption, retr
 
 KrakStack examples are the canonical architecture reference for this project. Prefer the configured `krakstack` project reference. If it is unavailable, use `https://github.com/krakcons/krakstack/tree/main/src/agent-examples`.
 
+For SDK components with React and Effect UI HTML renderers, see [Agent references](docs/agents.md).
+
 Before implementing or substantially refactoring one of the areas below, read the corresponding KrakStack example and the nearest equivalent implementation in this repository.
 
 | Task                  | Required KrakStack reference                |

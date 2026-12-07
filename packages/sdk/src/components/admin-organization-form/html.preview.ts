@@ -35,8 +35,7 @@ export const Preview = Html.component({
       AdminOrganizationFormLive(h, {
         props: example.props,
         onEmit: {
-          Closed: () => undefined,
-          Saved: ({ organization }) =>
+          Submit: ({ organization }) =>
             Message.Saved({ name: organization.name }),
         },
       }),

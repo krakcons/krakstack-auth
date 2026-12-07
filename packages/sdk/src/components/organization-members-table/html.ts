@@ -1,26 +1,22 @@
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
-import {
-  DataTable as RegistryDataTable,
-  type DataTableRow,
-} from "@krak-stack/registry/data-table/html";
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { normalizeOrganizationRoles } from "../../roles.js";
 import {
   AuthProviderState,
   resolveKrakstackAuthLocale,
   type AuthProviderSharedState,
 } from "../auth-provider/index.js";
+import { MembersTable } from "../members-table/html.js";
 import { organizationSwitcherMessages } from "../organization-switcher/messages.js";
 import {
-  memberRoleItems,
   memberTableScope,
-  memberUserCell,
+  organizationMemberRows,
   organizationMembersTableBehaviours,
   organizationMembersTableLayers,
   organizationMembersTableOptions,
+  organizationMemberTableCopy,
 } from "./index.js";
 import {
   OrganizationMembersTableEvent,
@@ -32,23 +28,6 @@ import {
 export type { OrganizationMembersTableProps } from "./schema.js";
 export { OrganizationMembersTableEvent } from "./schema.js";
 
-// The registry table provides its own commands.
-type SelfContained<T> =
-  T extends Component.Component<
-    infer N,
-    infer P,
-    infer M,
-    infer Msg,
-    infer E,
-    infer _R,
-    infer H,
-    infer Q,
-    infer S
-  >
-    ? Component.Component<N, P, M, Msg, E, never, H, Q, S>
-    : never;
-const DataTable = RegistryDataTable as SelfContained<typeof RegistryDataTable>;
-
 const organizationContext = (
   props: OrganizationMembersTableProps,
   auth?: AuthProviderSharedState,
@@ -58,14 +37,8 @@ const organizationContext = (
     auth
       ? {
           baseUrl: auth.baseUrl,
-          session: AsyncResult.getOrElse(
-            AsyncResult.map(auth.session, Redacted.value),
-            () => null,
-          ),
-          organization: AsyncResult.getOrElse(
-            auth.activeOrganization,
-            () => null,
-          ),
+          session: AsyncResult.getOrElse(AsyncResult.map(auth.session, Redacted.value), () => null),
+          organization: AsyncResult.getOrElse(auth.activeOrganization, () => null),
         }
       : undefined,
   );
@@ -74,127 +47,34 @@ const ScopedMembersTable = Html.component(organizationMembersTableOptions)
   .make({
     ...organizationMembersTableBehaviours,
     view: (h) => {
-      const {
-        organizationId,
-        organizationSlug,
-        baseUrl,
-        currentUserId,
-        canManageMembers,
-        pending,
-      } = h.props;
+      const { organizationId, organizationSlug, pending } = h.props;
       const locale = resolveKrakstackAuthLocale(h.props.locale);
       const m = organizationSwitcherMessages(h.props.messages, locale);
-      const members =
-        AsyncResult.getOrElse(h.queries.members, () => null)?.members ?? [];
-      const emit = (event: typeof OrganizationMembersTableEvent.Type) =>
-        Message.ActionRequested({ event });
-      return h.section.class("grid gap-3").children(
-        h.h3.class("font-medium").children(m.organization_members_heading),
-        h.p
-          .class("text-muted-foreground text-sm")
-          .children(m.organization_members_description),
-        DataTable(h, {
-          key: JSON.stringify([baseUrl, organizationId, currentUserId]),
-          props: {
-            label: m.organization_members_heading,
-            locale,
-            columnDefs: [
-              {
-                id: "user",
-                type: "reference",
-                headerName: m.organization_member_user,
-              },
-              {
-                id: "role",
-                type: "list",
-                display: "list",
-                emptyLabel: m.organization_role_member,
-                headerName: m.organization_member_role,
-              },
-              {
-                id: "joined",
-                type: "date",
-                headerName: m.organization_member_joined,
-              },
-            ],
-            rowData: members.map((member): DataTableRow => {
-              const user = memberUserCell(member, baseUrl);
-              const roles = memberRoleItems(member, m);
-              const self = member.userId === currentUserId;
-              return {
-                id: member.id,
-                label: user.label,
-                cells: {
-                  user,
-                  role: roles,
-                  joined: member.createdAt.toISOString(),
-                },
-                actions: [
-                  ...(canManageMembers
-                    ? [
-                        {
-                          id: "roles",
-                          name: m.organization_member_role_edit,
-                          disabled: pending,
-                        },
-                      ]
-                    : []),
-                  ...(self
-                    ? [
-                        {
-                          id: "leave",
-                          name: m.organization_member_leave,
-                          variant: "destructive" as const,
-                          disabled: pending,
-                        },
-                      ]
-                    : canManageMembers &&
-                        !roles.some(({ value }) => value === "owner")
-                      ? [
-                          {
-                            id: "remove",
-                            name: m.organization_member_remove,
-                            variant: "destructive" as const,
-                            disabled: pending,
-                          },
-                        ]
-                      : []),
-                ],
-              };
-            }),
-            features: {
-              export: {
-                baseName: `${organizationSlug}-members`,
-              },
-            },
-            status: {
-              empty: m.organization_members_empty,
-              loading: AsyncResult.isInitial(h.queries.members),
-              error: AsyncResult.isFailure(h.queries.members)
-                ? m.organization_members_load_error
-                : undefined,
-            },
-          },
-          onEmit: (event) => {
-            if (pending || event._tag !== "RowActionRequested") return;
-            const member = members.find(({ id }) => id === event.rowId);
-            if (!member) return;
-            const target = { organizationId, memberId: member.id };
-            const self = member.userId === currentUserId;
-            if (event.actionId === "roles" && canManageMembers)
-              return emit(OrganizationMembersTableEvent.EditRoles(target));
-            if (event.actionId === "leave" && self)
-              return emit(OrganizationMembersTableEvent.Leave(target));
-            if (
-              event.actionId === "remove" &&
-              canManageMembers &&
-              !self &&
-              !normalizeOrganizationRoles(member.role).includes("owner")
-            )
-              return emit(OrganizationMembersTableEvent.Remove(target));
-          },
-        }),
-      );
+      const result = h.queries.members;
+      const members = AsyncResult.getOrElse(result, () => null)?.members ?? [];
+      return MembersTable(h, {
+        props: {
+          ...organizationMemberTableCopy(m),
+          members: organizationMemberRows(members, h.props, m),
+          exportName: `${organizationSlug}-members`,
+          locale,
+          pending,
+          loading: AsyncResult.isInitial(result),
+          error: AsyncResult.isFailure(result) ? m.organization_members_load_error : undefined,
+        },
+        onEmit: ({ memberId, actionId }) => {
+          const target = { organizationId, memberId };
+          const event =
+            actionId === "roles"
+              ? OrganizationMembersTableEvent.EditRoles(target)
+              : actionId === "leave"
+                ? OrganizationMembersTableEvent.Leave(target)
+                : actionId === "remove"
+                  ? OrganizationMembersTableEvent.Remove(target)
+                  : undefined;
+          if (event) return Message.ActionRequested({ event });
+        },
+      });
     },
   })
   .pipe(Component.provide(organizationMembersTableLayers));

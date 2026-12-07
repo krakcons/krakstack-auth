@@ -65,7 +65,7 @@ import {
 import { OrganizationSecuritySettings } from "../organization-security-settings/html.js";
 import { ssoCopy } from "../organization-security-settings/index.js";
 import { OrganizationMemberInviteForm } from "../organization-member-invite-form/html.js";
-import { OrganizationMemberRoleForm } from "../organization-member-role-form/html.js";
+import { OrganizationMemberRolesForm } from "../organization-member-roles-form/html.js";
 import { OrganizationMembersTable } from "../organization-members-table/html.js";
 import { OrganizationInvitationsTable } from "../organization-invitations-table/html.js";
 import { OrganizationCreateForm } from "../organization-create-form/html.js";
@@ -781,19 +781,25 @@ const Switcher = Html.component({
     const memberRoleEditor = () =>
       active &&
       editingMember &&
-      OrganizationMemberRoleForm(h, {
-        key: `${active.id}:${editingMember.id}`,
-        props: {
-          organizationId: active.id,
-          memberId: editingMember.id,
-          role: editingMember.role,
-          baseUrl,
-          locale,
-          messages: h.props.messages,
-          showBack: true,
-        },
-        onEmit: () => Message.MemberRoleEditorRequested({ organizationId: active.id }),
-      });
+      h.div.class("grid gap-4").children(
+        Button(h, {
+          props: { type: "button" },
+          variant: "outline",
+          onPress: Message.MemberRoleEditorRequested({ organizationId: active.id }),
+        }).class("justify-self-start").children(m.organization_back()),
+        OrganizationMemberRolesForm(h, {
+          key: `${active.id}:${editingMember.id}`,
+          props: {
+            organizationId: active.id,
+            memberId: editingMember.id,
+            role: editingMember.role,
+            baseUrl,
+            locale,
+            messages: h.props.messages,
+          },
+          onEmit: () => Message.MemberRoleEditorRequested({ organizationId: active.id }),
+        }),
+      );
     const inviting =
       dialog === "members" && capabilities.canUpdate && model.inviting;
     const members = () =>
@@ -844,7 +850,7 @@ const Switcher = Html.component({
       OrganizationMemberInviteForm(h, {
         key: organization.id,
         props: { organizationId: organization.id, baseUrl, locale, messages: h.props.messages },
-        onEmit: { Sent: () => Message.InviteFormRequested({ open: false }) },
+        onEmit: { Submit: () => Message.InviteFormRequested({ open: false }) },
       });
     const keyHeaderIds =
       !deleting && dialog === "apiKeys"
@@ -921,18 +927,16 @@ const Switcher = Html.component({
         ? OrganizationCreateForm(h, {
             props: { baseUrl, locale, messages: h.props.messages, activateOnCreate: true },
             onEmit: {
-              Closed: () => close,
               PendingChanged: ({ pending }) => Message.ProfilePendingChanged({ pending }),
-              Saved: ({ organization }) => Message.OrganizationCreated({ organization }),
+              Submit: ({ organization }) => Message.OrganizationCreated({ organization }),
             },
           })
         : dialog === "manage" && active
           ? OrganizationProfileForm(h, {
               props: { baseUrl, locale, messages: h.props.messages, organization: active },
               onEmit: {
-                Closed: () => close,
                 PendingChanged: ({ pending }) => Message.ProfilePendingChanged({ pending }),
-                Saved: dataChanged,
+                Submit: dataChanged,
               },
             })
       : dialog === "members"

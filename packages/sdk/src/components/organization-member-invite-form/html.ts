@@ -118,7 +118,7 @@ const InviteForm = Html.component(organizationMemberInviteFormOptions)
               loading: pending,
             })
               .class("sm:mt-6")
-              .children(m.organization_invite_member_title),
+              .children(m.organization_invite_submit),
           ),
         model.status === "failed" &&
           h.p

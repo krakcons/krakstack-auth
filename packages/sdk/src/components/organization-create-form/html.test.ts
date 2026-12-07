@@ -47,7 +47,7 @@ it.effect("validates and creates an organization without the switcher", () =>
       { _tag: "PendingChanged", pending: true },
       { _tag: "PendingChanged", pending: false },
       expect.objectContaining({
-        _tag: "Saved",
+        _tag: "Submit",
         organization: expect.objectContaining({ id: "studio" }),
       }),
     ]);

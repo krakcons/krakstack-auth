@@ -47,23 +47,17 @@ const readSecret = (data: FormData, name: string) => {
   return Redacted.make(Schema.is(Schema.String)(value) ? value : "");
 };
 
-export const UserSecuritySettings = ({
-  onClose,
-  ...props
-}: UserSecuritySettingsProps & { onClose: () => void }) => {
+export const UserSecuritySettings = (props: UserSecuritySettingsProps) => {
   const identity = useSelfServiceIdentity(props);
   if (!identity) return null;
   const { key, ...dialogProps } = identity;
   return (
-    <UserSecuritySettingsFields key={key} {...dialogProps} onClose={onClose} />
+    <UserSecuritySettingsFields key={key} {...dialogProps} />
   );
 };
 
-export const UserSecuritySettingsFields = ({
-  onClose,
-  ...props
-}: UserSecuritySettingsDialogProps & { onClose: () => void }) => {
-  const { model, queries, send } = React.useView(SecurityModel, props, { onEmit: onClose });
+export const UserSecuritySettingsFields = (props: UserSecuritySettingsDialogProps) => {
+  const { model, queries, send } = React.useView(SecurityModel, props);
   const result = queries?.accounts ?? AsyncResult.initial();
   const accounts = AsyncResult.getOrElse(result, () => undefined);
   const accountsFailed = AsyncResult.isFailure(result);

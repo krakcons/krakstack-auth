@@ -15,8 +15,8 @@ export const ApiKeyPreview = ({ locale, example }: AuthPreviewProps & {
   if (example === "table") return <ApiKeysTable {...props} />;
   return (
     <>
-      <ApiKeyForm {...props} onEvent={(event) => {
-        if (event._tag === "Created") setSaved(true);
+      <ApiKeyForm {...props} onSubmit={(event) => {
+        if (event.secret) setSaved(true);
       }} />
       {saved && <p role="status">{m.audit_event_api_key_created({}, { locale })}</p>}
     </>

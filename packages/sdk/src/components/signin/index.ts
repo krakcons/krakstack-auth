@@ -338,8 +338,9 @@ export class RunSignin extends Command.Service<RunSignin>()("auth/RunSignin", {
               provider: "google",
               callbackURL: socialCallbackURL ?? callbackURL,
               errorCallbackURL,
-              oauth_query: signed,
-              ...(signed ? { additionalData: { query: signed } } : {}),
+              ...(signed
+                ? { oauth_query: signed, additionalData: { query: signed } }
+                : {}),
             },
           });
           return result.url

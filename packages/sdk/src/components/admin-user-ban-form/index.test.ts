@@ -39,8 +39,7 @@ it.effect(
       story.send(Message.Submitted()).expectExact(command);
       story
         .keepPending(SaveAdminUserBan)
-        .send(Message.Submitted())
-        .send(Message.Dismissed());
+        .send(Message.Submitted());
       expect(story.model.pending).toBe(true);
       story.resolve(SaveAdminUserBan, Message.Failed({ error: "Denied" }));
       expect(story.model).toEqual({ pending: false, error: "Denied" });
@@ -48,8 +47,7 @@ it.effect(
       expect(story.model).toEqual({ pending: true, error: null });
       story
         .resolve(SaveAdminUserBan, Message.Succeeded())
-        .emitted(Events.Saved());
+        .emitted(Events.Submit());
       expect(story.model).toEqual({ pending: false, error: null });
-      story.send(Message.Dismissed()).emitted(Events.Closed());
     }).pipe(Effect.scoped),
 );

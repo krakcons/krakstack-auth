@@ -226,7 +226,6 @@ const Model = Schema.Struct({
   twoFactorEnabled: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "UserSecuritySettingsModel" });
 export const Message = UiSchema.TaggedEnum({
-  Close: {},
   Back: {},
   SectionToggled: { section: Section, open: Schema.Boolean },
   Open: { page: Page, account: Schema.optional(Account) },
@@ -235,7 +234,6 @@ export const Message = UiSchema.TaggedEnum({
   Failed: { issue: Failure },
   Tick: { now: Schema.Finite },
 });
-const Events = UiSchema.TaggedEnum({ Closed: {} });
 const tick = Subscription.make(
   "auth/UserButtonPasswordResetClock",
   Stream.fromEffectRepeat(
@@ -251,7 +249,6 @@ export const userSecuritySettingsOptions = {
   props: UserSecuritySettingsDialogPropsSchema,
   model: Model,
   message: Message,
-  events: Events,
   queries: {
     accounts: {
       query: GetUserButtonAccounts,
@@ -268,7 +265,7 @@ export const userSecuritySettingsOptions = {
 
 type SecurityModel = typeof Model.Type;
 type SecurityMessage = typeof Message.Type;
-type SecurityEvent = typeof Events.Type;
+type SecurityEvent = never;
 type SecurityBehaviours = {
   init: () => SecurityModel;
   subscriptions: (context: {
@@ -311,8 +308,6 @@ export const userSecuritySettingsBehaviours: SecurityBehaviours = {
   update: Component.define(userSecuritySettingsOptions).update(($, message) => {
     const model = $.model;
     switch (message._tag) {
-      case "Close":
-        return model.pending ? model : $.emit(Events.Closed());
       case "SectionToggled": {
         if (
           model.pending ||

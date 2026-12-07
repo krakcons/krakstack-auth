@@ -11,8 +11,7 @@ const OrganizationFormDemo = ({ locale }: AuthPreviewProps) => {
     <>
       <AdminOrganizationForm
         {...demo.props}
-        onClose={() => {}}
-        onSaved={({ name }) => setSaved(name)}
+        onSubmit={({ name }) => setSaved(name)}
       />
       {saved && <p role="status">{saved}</p>}
     </>

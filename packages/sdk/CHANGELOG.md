@@ -1,5 +1,21 @@
 # @krak-stack/auth
 
+## 0.8.2
+
+### Patch Changes
+
+- Add reusable `MembersTable` and `MemberRolesForm` components for React and Effect UI HTML. Let hosts supply their own headings and handle dismissal.
+
+  Standardize reusable form completion on React `onSubmit` and Effect UI HTML `Submit`. Move dismissal to the host.
+
+  Rename `OrganizationMemberRoleForm` to `OrganizationMemberRolesForm`. Import it from `@krak-stack/auth/organization-member-roles-form/react` or `@krak-stack/auth/organization-member-roles-form/html`.
+
+## 0.8.1
+
+### Patch Changes
+
+- Keep regular Google sign-in on the shared Auth callback by omitting OAuth continuation fields when there is no signed authorization request.
+
 ## 0.8.0
 
 ### Minor Changes

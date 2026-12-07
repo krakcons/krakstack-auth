@@ -19,4 +19,4 @@ Both renderers support editing localized organization profiles and contact detai
 
 To create or edit an organization outside the switcher, use [OrganizationCreateForm](/docs/organization-create-form) or [OrganizationProfileForm](/docs/organization-profile-form). The profile form edits the active organization by default.
 
-To build a standalone membership page, compose [OrganizationMembersTable](/docs/organization-members), [OrganizationInvitationsTable](/docs/organization-invitations), [OrganizationMemberInviteForm](/docs/organization-member-invite), and [OrganizationMemberRoleForm](/docs/organization-member-role-editor) without the switcher.
+To build a standalone membership page, compose [OrganizationMembersTable](/docs/organization-members), [OrganizationInvitationsTable](/docs/organization-invitations), [OrganizationMemberInviteForm](/docs/organization-member-invite), and [OrganizationMemberRolesForm](/docs/organization-member-role-editor) without the switcher.

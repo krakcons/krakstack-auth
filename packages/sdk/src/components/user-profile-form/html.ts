@@ -13,7 +13,7 @@ import {
 import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/html";
 import { FileInput } from "@krak-stack/registry/file-input/html";
 import { Redacted, Schema } from "effect";
-import { Component, UiSchema, View } from "effect/ui";
+import { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Select } from "effect/ui/kit";
 import { SocialPlatform } from "../../schema.js";
@@ -39,6 +39,7 @@ import {
   Group,
   Message,
   SaveUserButtonProfile,
+  UserProfileFormEvent,
   contactLimit,
   socialPlatforms,
   userProfileCopy,
@@ -259,21 +260,18 @@ export const UserProfileFormFields = Html.component(userProfileFormOptions).make
   },
 });
 
-const Events = UiSchema.TaggedEnum({ Closed: {} });
-const HostMessage = UiSchema.TaggedEnum({ Close: {} });
-
 export const UserProfileForm = Html.component({
   name: "SignedInUserProfileForm",
   props: UserProfileFormPropsSchema,
   model: Schema.Null,
-  message: HostMessage,
-  events: Events,
+  message: UserProfileFormEvent,
+  events: UserProfileFormEvent,
   reads: selfServiceReads,
   queries: selfServiceQueries,
 })
   .make({
     init: () => null,
-    update: ($) => $.emit(Events.Closed()),
+    update: ($, event) => $.emit(event),
     view: (h) => {
       const identity = selfServiceHtmlIdentity(h.props, h.reads, h.queries.session);
       if (!identity) return View.text("");
@@ -281,7 +279,7 @@ export const UserProfileForm = Html.component({
       return UserProfileFormFields(h, {
         key,
         props,
-        onEmit: (event) => event._tag === "Closed" ? HostMessage.Close() : undefined,
+        onEmit: (event) => event,
       });
     },
   })

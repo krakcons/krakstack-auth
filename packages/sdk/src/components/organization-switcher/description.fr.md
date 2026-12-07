@@ -19,4 +19,4 @@ Les deux rendus permettent de modifier le profil et les coordonnées de l’orga
 
 Pour créer ou modifier une organisation sans le sélecteur, utilisez [OrganizationCreateForm](/docs/organization-create-form) ou [OrganizationProfileForm](/docs/organization-profile-form). Le formulaire de profil modifie par défaut l’organisation active.
 
-Pour créer une page de gestion des membres indépendante, combinez [OrganizationMembersTable](/docs/organization-members), [OrganizationInvitationsTable](/docs/organization-invitations), [OrganizationMemberInviteForm](/docs/organization-member-invite) et [OrganizationMemberRoleForm](/docs/organization-member-role-editor) sans le sélecteur.
+Pour créer une page de gestion des membres indépendante, combinez [OrganizationMembersTable](/docs/organization-members), [OrganizationInvitationsTable](/docs/organization-invitations), [OrganizationMemberInviteForm](/docs/organization-member-invite) et [OrganizationMemberRolesForm](/docs/organization-member-role-editor) sans le sélecteur.

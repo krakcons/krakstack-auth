@@ -188,7 +188,7 @@ export const UserButton = Html.component({
                   metadata: session.user.metadata,
                 },
                 onEmit: {
-                  Closed: () => close,
+                  Submit: () => close,
                   PendingChanged: ({ pending }) => UserButtonMessage.ProfilePendingChanged({ pending }),
                 },
               }),
@@ -215,7 +215,6 @@ export const UserButton = Html.component({
                     true,
                   twoFactorEnabled: session.user.twoFactorEnabled ?? false,
                 },
-                onEmit: { Closed: () => close },
               }),
             })
           );

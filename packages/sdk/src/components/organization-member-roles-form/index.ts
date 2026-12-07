@@ -16,49 +16,53 @@ import {
   ScopedRoleProps,
   OrganizationMemberRoleSelection,
   OrganizationMemberRoles,
-  type OrganizationMemberRoleFormProps,
+  type OrganizationMemberRolesFormProps,
 } from "./schema.js";
 
-export const roleEditorCopy = (
-  props: OrganizationMemberRoleFormProps,
-  fallback?: string,
-) => {
-  const language = (props.locale ?? fallback)
-    ?.trim()
-    .toLowerCase()
-    .split("-")[0];
+export const roleEditorCopy = (props: OrganizationMemberRolesFormProps, model: Model) => {
+  const language = props.locale?.trim().toLowerCase().split("-")[0];
   const locale = language === "fr" ? "fr" : "en";
-  const labels = organizationSwitcherMessages(props.messages, locale);
+  const m = organizationSwitcherMessages(props.messages, locale);
+  const invalid = model.status === "invalid";
   return {
-    ...labels,
+    messages: {
+      roles: m.organization_member_role,
+      submit: m.organization_member_role_save,
+    },
     roles: organizationRoles.map((value) => ({
       value,
-      label: labels[`organization_role_${value}`],
+      label: m[`organization_role_${value}`],
     })),
+    invalid,
+    error:
+      invalid || model.status === "failed"
+        ? (model.error ?? m.organization_member_role_error)
+        : undefined,
   };
 };
 
 const Model = Schema.Struct({
   initialRoles: OrganizationMemberRoleSelection,
   roles: OrganizationMemberRoleSelection,
-  rolesOpen: Schema.Boolean,
   status: Schema.Literals(["idle", "invalid", "pending", "failed"]),
   error: Schema.optionalKey(Schema.String),
-}).annotate({ identifier: "OrganizationMemberRoleEditorModel" });
+}).annotate({ identifier: "OrganizationMemberRolesFormModel" });
 
 export const RoleEditorMessage = UiSchema.TaggedEnum({
-  RolesOpenChanged: { open: Schema.Boolean },
   Changed: { roles: OrganizationMemberRoleSelection },
   Submitted: { baseUrl: Schema.optional(Schema.String) },
   Saved: {},
   Failed: { error: Schema.optionalKey(Schema.String) },
-  BackRequested: {},
-}).annotate({ identifier: "OrganizationMemberRoleFormMessage" });
+}).annotate({ identifier: "OrganizationMemberRolesFormMessage" });
+
+export const roleEditorSelectionChanged = (roles: readonly string[]) =>
+  Schema.is(OrganizationMemberRoleSelection)(roles)
+    ? RoleEditorMessage.Changed({ roles })
+    : undefined;
 
 export const RoleEditorEvent = UiSchema.TaggedEnum({
-  Saved: {},
-  BackRequested: {},
-}).annotate({ identifier: "OrganizationMemberRoleFormEvent" });
+  Submit: { roles: OrganizationMemberRoleSelection },
+}).annotate({ identifier: "OrganizationMemberRolesFormEvent" });
 
 export class SaveOrganizationMemberRoles extends Command.Service<SaveOrganizationMemberRoles>()(
   "auth/SaveOrganizationMemberRoles",
@@ -94,9 +98,7 @@ export class SaveOrganizationMemberRoles extends Command.Service<SaveOrganizatio
       Effect.catch((error) =>
         Effect.succeed(
           RoleEditorMessage.Failed(
-            Schema.is(MemberRoleFailure)(error) && error.message
-              ? { error: error.message }
-              : {},
+            Schema.is(MemberRoleFailure)(error) && error.message ? { error: error.message } : {},
           ),
         ),
       ),
@@ -104,8 +106,8 @@ export class SaveOrganizationMemberRoles extends Command.Service<SaveOrganizatio
   );
 }
 
-export const organizationMemberRoleFormOptions = {
-  name: "OrganizationMemberRoleForm",
+export const organizationMemberFormOptions = {
+  name: "OrganizationMemberRolesForm",
   props: ScopedRoleProps,
   model: Model,
   message: RoleEditorMessage,
@@ -118,41 +120,33 @@ type Message = typeof RoleEditorMessage.Type;
 type Event = typeof RoleEditorEvent.Type;
 
 export const roleEditorDirty = ({ roles, initialRoles }: Model) =>
-  roles.length !== initialRoles.length ||
-  roles.some((role) => !initialRoles.includes(role));
+  roles.length !== initialRoles.length || roles.some((role) => !initialRoles.includes(role));
 
 type Behaviours = {
   init: (context: { props: ScopedRoleProps }) => Model;
   update: (
     context: Component.Update<Model, Message, Event, ScopedRoleProps>,
     message: Message,
-  ) =>
-    Model | Component.Step<Model, Message, Event, SaveOrganizationMemberRoles>;
+  ) => Model | Component.Step<Model, Message, Event, SaveOrganizationMemberRoles>;
 };
 
-export const organizationMemberRoleFormBehaviours: Behaviours = {
+export const organizationMemberFormBehaviours: Behaviours = {
   init: ({ props }) => {
     const roles = normalizeOrganizationRoles(props.role);
-    return { initialRoles: roles, roles, rolesOpen: false, status: "idle" };
+    return { initialRoles: roles, roles, status: "idle" };
   },
-  update: Component.define(organizationMemberRoleFormOptions).update({
-    RolesOpenChanged: ($, { open }) =>
-      $.evolve({ rolesOpen: open && $.model.status !== "pending" }),
+  update: Component.define(organizationMemberFormOptions).update({
     Changed: ($, { roles }) =>
       $.model.status === "pending"
         ? $.model
         : $.evolve({ roles, status: "idle", error: undefined }),
     Submitted: ($, { baseUrl }) => {
-      if ($.model.status === "pending" || !roleEditorDirty($.model))
-        return $.model;
-      const decoded = Schema.decodeOption(OrganizationMemberRoles)(
-        $.model.roles,
-      );
+      if ($.model.status === "pending" || !roleEditorDirty($.model)) return $.model;
+      const decoded = Schema.decodeOption(OrganizationMemberRoles)($.model.roles);
       return Option.isNone(decoded)
-        ? $.evolve({ status: "invalid", rolesOpen: false })
+        ? $.evolve({ status: "invalid" })
         : $.evolve({
             status: "pending",
-            rolesOpen: false,
             error: undefined,
           }).run(
             SaveOrganizationMemberRoles.make({
@@ -165,17 +159,8 @@ export const organizationMemberRoleFormBehaviours: Behaviours = {
     },
     Saved: ($) =>
       $.evolve({ initialRoles: $.model.roles, status: "idle" }).emit(
-        RoleEditorEvent.Saved(),
+        RoleEditorEvent.Submit({ roles: $.model.roles }),
       ),
     Failed: ($, { error }) => $.evolve({ status: "failed", error }),
-    BackRequested: ($) =>
-      $.model.status === "pending"
-        ? $.model
-        : $.evolve({
-            roles: $.model.initialRoles,
-            rolesOpen: false,
-            status: "idle",
-            error: undefined,
-          }).emit(RoleEditorEvent.BackRequested()),
   }),
 };

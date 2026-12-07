@@ -39,12 +39,10 @@ const OrganizationFormModel = React.component(adminOrganizationFormOptions)
 const isText = Schema.is(Schema.String);
 
 export function AdminOrganizationForm({
-  onClose,
-  onSaved,
+  onSubmit,
   ...props
 }: AdminOrganizationFormProps & {
-  onClose: () => void;
-  onSaved: (organization: AdminOrganization) => void;
+  onSubmit?: (organization: AdminOrganization) => void;
 }) {
   const auth = useAuth();
   const locale = useKrakstackLocale(props.locale ?? auth?.locale);
@@ -54,10 +52,7 @@ export function AdminOrganizationForm({
   const appearance = useAuthUIStyles();
   const modelProps = { ...props, baseUrl };
   const { model, queries, send } = React.useView(OrganizationFormModel, modelProps, {
-    onEmit: (event) => {
-      if (event._tag === "Saved") onSaved(event.organization);
-      onClose();
-    },
+    onEmit: ({ organization }) => onSubmit?.(organization),
   });
   const organizations = AsyncResult.getOrElse(queries?.parents ?? AsyncResult.initial(), () => []);
   const defaults = organizationFormDefaults(modelProps);

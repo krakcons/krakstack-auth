@@ -15,6 +15,7 @@ import { Schema } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { AlertDialog } from "effect/ui/kit";
+import { Button } from "@/components/effectcn/button";
 import {
   AlertDialogBackdrop,
   AlertDialogDescription,
@@ -266,6 +267,11 @@ const Table = Html.component(adminUsersTableOptions).make({
                           .replace("{email}", () => email),
                       ),
                     ),
+                    Button(h, {
+                      variant: "outline",
+                      props: { type: "button" },
+                      onPress: Message.BanFormClosed(),
+                    }).children(adminUserBanFormLabels(h.props.locale).cancel),
                     AdminUserBanForm(h, {
                       key: `${banSelection.action}:${banSelection.user.id}`,
                       props: {
@@ -274,8 +280,7 @@ const Table = Html.component(adminUsersTableOptions).make({
                         locale: h.props.locale,
                       },
                       onEmit: {
-                        Closed: () => Message.BanFormClosed(),
-                        Saved: () => Message.BanFormSaved(),
+                        Submit: () => Message.BanFormSaved(),
                       },
                     }),
                   ),

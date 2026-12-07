@@ -15,6 +15,6 @@ Sous `KrakstackAuthProvider`, le formulaire modifie par défaut l’organisation
 
 Le formulaire préremplit les renseignements de l’organisation et permet aux personnes autorisées de modifier le nom, l’identifiant d’URL, les éléments visuels et les coordonnées. L’API vérifie les autorisations à chaque enregistrement.
 
-Affichez-le directement dans la page ou dans une boîte de dialogue gérée par votre application. Placez le titre et la description en dehors du formulaire. Utilisez `onSaved` dans React ou l’événement `Saved` dans Effect UI HTML pour actualiser l’affichage.
+Affichez-le directement dans la page ou dans une boîte de dialogue gérée par votre application. Placez le titre et la description en dehors du formulaire. Utilisez `onSubmit` dans React ou l’événement `Submit` dans Effect UI HTML pour actualiser l’affichage.
 
 Installez le SDK avec `bun add @krak-stack/auth`.

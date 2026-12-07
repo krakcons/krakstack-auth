@@ -60,8 +60,10 @@ function OrganizationsPage() {
               </DialogDescription>
             </DialogHeader>
             <AdminOrganizationForm
-              onClose={() => setCreatingOrganization(false)}
-              onSaved={() => setReloadKey((current) => current + 1)}
+              onSubmit={() => {
+                setReloadKey((current) => current + 1);
+                setCreatingOrganization(false);
+              }}
             />
           </DialogContent>
         </Dialog>

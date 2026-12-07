@@ -306,8 +306,7 @@ const Table = Html.component(adminOrganizationsOptions)
               key: model.editing.id,
               props: { organization: model.editing, baseUrl, locale },
               onEmit: {
-                Closed: () => Message.EditClosed(),
-                Saved: () => Message.EditSaved(),
+                Submit: () => Message.EditSaved(),
               },
             }),
           }),

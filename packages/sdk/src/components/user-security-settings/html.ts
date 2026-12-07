@@ -10,7 +10,7 @@ import { cn } from "../utils.js";
 import { accountSecurityClasses as classes } from "../user-button/classes.js";
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiSchema, View } from "effect/ui";
+import { Component, View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Collapsible } from "effect/ui/kit";
 import { QRCode } from "@krak-stack/registry/qr-code/html";
@@ -458,21 +458,17 @@ export const UserSecuritySettingsFields = Html.component(
   },
 });
 
-const Events = UiSchema.TaggedEnum({ Closed: {} });
-const HostMessage = UiSchema.TaggedEnum({ Close: {} });
-
 export const UserSecuritySettings = Html.component({
   name: "SignedInUserSecuritySettings",
   props: UserSecuritySettingsPropsSchema,
   model: Schema.Null,
-  message: HostMessage,
-  events: Events,
+  message: Schema.Never,
   reads: selfServiceReads,
   queries: selfServiceQueries,
 })
   .make({
     init: () => null,
-    update: ($) => $.emit(Events.Closed()),
+    update: () => null,
     view: (h) => {
       const identity = selfServiceHtmlIdentity(
         h.props,
@@ -484,7 +480,6 @@ export const UserSecuritySettings = Html.component({
       return UserSecuritySettingsFields(h, {
         key,
         props,
-        onEmit: { Closed: () => HostMessage.Close() },
       });
     },
   })

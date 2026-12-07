@@ -10,11 +10,11 @@ export const OrganizationFormPreview = ({
 }: AuthPreviewProps & { mode: "create" | "profile" }) => {
   const [demo] = useState(() => organizationFormPreview(locale, mode));
   const [saved, setSaved] = useState<string>();
-  const onSaved = ({ name }: { name: string }) => setSaved(name);
+  const onSubmit = ({ name }: { name: string }) => setSaved(name);
   return <>
     {mode === "create"
-      ? <OrganizationCreateForm {...demo.createProps} onSaved={onSaved} />
-      : <OrganizationProfileForm {...demo.profileProps} onSaved={onSaved} />}
+      ? <OrganizationCreateForm {...demo.createProps} onSubmit={onSubmit} />
+      : <OrganizationProfileForm {...demo.profileProps} onSubmit={onSubmit} />}
     {saved && <p role="status">{saved}</p>}
   </>;
 };

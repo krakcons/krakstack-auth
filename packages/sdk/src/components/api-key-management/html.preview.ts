@@ -32,7 +32,7 @@ export const Preview = Html.component({
     return h.div.children(
       ApiKeyFormLive(h, {
         props,
-        onEmit: (event) => event._tag === "Created" ? Message.Saved() : undefined,
+        onEmit: (event) => event._tag === "Submit" && event.secret ? Message.Saved() : undefined,
       }),
       saved && h.p.attr("role", "status").children(m.audit_event_api_key_created({}, { locale: props.locale })),
     );

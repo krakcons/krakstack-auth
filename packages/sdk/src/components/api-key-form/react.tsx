@@ -18,14 +18,22 @@ import {
 
 export type { ApiKeyFormEvent, ApiKeyFormProps } from "./schema.js";
 
-type Props = ApiKeyFormProps & { onEvent: (event: ApiKeyFormEvent) => void };
+type Props = ApiKeyFormProps & {
+  onSubmit: (event: Extract<ApiKeyFormEvent, { _tag: "Submit" }>) => void;
+  onPendingChange?: (pending: boolean) => void;
+};
 
 const FormModel = React.component(apiKeyFormOptions)
   .make(apiKeyFormBehaviours)
   .pipe(Component.provide(managedApiKeyLayers));
 
-const ScopedForm = ({ onEvent, ...props }: Props) => {
-  const { model, send } = React.useView(FormModel, props, { onEmit: onEvent });
+const ScopedForm = ({ onSubmit, onPendingChange, ...props }: Props) => {
+  const { model, send } = React.useView(FormModel, props, {
+    onEmit: (event) => {
+      if (event._tag === "Submit") onSubmit(event);
+      else onPendingChange?.(event.pending);
+    },
+  });
   const id = useId();
   const copy = apiKeyFormCopy(props);
   const editing = Boolean(props.keyData);
@@ -112,7 +120,7 @@ const ScopedForm = ({ onEvent, ...props }: Props) => {
   );
 };
 
-/** The host owns a Created event's secret and must discard it after reveal. */
+/** The host owns the submitted secret and must discard it after reveal. */
 export const ApiKeyForm = (props: Props) => {
   const locale = useKrakstackLocale(props.locale);
   return <ScopedForm {...props} locale={locale} key={apiKeyFormKey(props)} />;

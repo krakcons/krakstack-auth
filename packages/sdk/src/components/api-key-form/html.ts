@@ -14,7 +14,7 @@ import { ApiKeyFormMessage as Message } from "./schema.js";
 export { ApiKeyFormEvent } from "./schema.js";
 export type { ApiKeyFormProps } from "./schema.js";
 
-/** Key the component by target and key ID; the host owns the Created secret. */
+/** Key the component by target and key ID; the host owns the submitted secret. */
 export const ApiKeyForm = Html.component({
   ...apiKeyFormOptions,
   reads: { locale: krakstackLocaleRead },

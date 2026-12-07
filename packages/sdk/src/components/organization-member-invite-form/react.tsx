@@ -35,7 +35,7 @@ const InviteModel = React.component(organizationMemberInviteFormOptions)
   .make(organizationMemberInviteFormBehaviours)
   .pipe(Component.provide(SendOrganizationInvitation.live));
 
-type Callbacks = { onSent?: () => void };
+type Callbacks = { onSubmit?: () => void };
 
 export const OrganizationMemberInviteForm = (
   props: OrganizationMemberInviteFormProps & Callbacks = {},
@@ -60,11 +60,11 @@ export const OrganizationMemberInviteForm = (
   ) : null;
 };
 
-const InviteForm = ({ onSent, ...props }: ScopedInviteProps & Callbacks) => {
+const InviteForm = ({ onSubmit, ...props }: ScopedInviteProps & Callbacks) => {
   const m = invitationCopy(props);
   const id = useId();
   const { model, send } = React.useView(InviteModel, props, {
-    onEmit: () => onSent?.(),
+    onEmit: () => onSubmit?.(),
   });
   const pending = model.status === "pending";
   const invalid = model.status === "invalid";
@@ -72,7 +72,7 @@ const InviteForm = ({ onSent, ...props }: ScopedInviteProps & Callbacks) => {
     <div>
       <form
         key={model.version}
-        className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-start"
+        className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_12rem_auto] sm:items-end"
         noValidate
         aria-busy={pending}
         onSubmit={(event) => {
@@ -100,10 +100,12 @@ const InviteForm = ({ onSent, ...props }: ScopedInviteProps & Callbacks) => {
             aria-invalid={invalid}
             aria-describedby={invalid ? `${id}-email-error` : undefined}
           />
-          {invalid && (
-            <FieldError id={`${id}-email-error`}>{m.invalidEmail}</FieldError>
-          )}
         </Field>
+        {invalid && (
+          <FieldError id={`${id}-email-error`} className="sm:col-span-full sm:row-start-2">
+            {m.invalidEmail}
+          </FieldError>
+        )}
         <Field>
           <FieldLabel htmlFor={`${id}-role`}>
             {m.organization_member_role}
@@ -130,8 +132,8 @@ const InviteForm = ({ onSent, ...props }: ScopedInviteProps & Callbacks) => {
             </SelectContent>
           </Select>
         </Field>
-        <Button type="submit" disabled={pending} className="sm:mt-6">
-          {m.organization_invite_member_title}
+        <Button type="submit" disabled={pending}>
+          {m.organization_invite_submit}
         </Button>
       </form>
       {model.status === "failed" && (

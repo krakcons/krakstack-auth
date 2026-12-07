@@ -3,13 +3,11 @@ import type { Html } from "effect/ui/html";
 
 export const organizationForm = <Msg>(
   h: Html.H<Msg>,
-  closeForm: () => Msg,
-  refreshOrganizationsAndClose: () => Msg,
+  refreshOrganizations: () => Msg,
 ) =>
   AdminOrganizationFormLive(h, {
     props: {},
     onEmit: {
-      Closed: closeForm,
-      Saved: refreshOrganizationsAndClose,
+      Submit: refreshOrganizations,
     },
   });

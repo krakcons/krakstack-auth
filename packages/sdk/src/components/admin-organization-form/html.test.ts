@@ -52,7 +52,7 @@ it.effect("validates before saving and uploads a chosen logo in the create flow"
     });
     expect(play.root.emitted).toEqual([
       expect.objectContaining({
-        _tag: "Saved",
+        _tag: "Submit",
         organization: expect.objectContaining({ id: "new" }),
       }),
     ]);

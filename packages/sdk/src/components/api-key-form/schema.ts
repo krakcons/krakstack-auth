@@ -32,8 +32,7 @@ export type ApiKeyFormModel = typeof ApiKeyFormModel.Type;
 
 export const ApiKeyFormEvent = UiSchema.TaggedEnum({
   FormPending: { pending: Schema.Boolean },
-  Created: { secret: ApiKeySecret },
-  Saved: {},
+  Submit: { secret: Schema.optionalKey(ApiKeySecret) },
 }).annotate({ identifier: "ApiKeyFormEvent" });
 export type ApiKeyFormEvent = typeof ApiKeyFormEvent.Type;
 

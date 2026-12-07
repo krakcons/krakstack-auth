@@ -40,7 +40,7 @@ export const Preview = Html.component({
       AdminUserBanForm(h, {
         key: String(version),
         props: h.props,
-        onEmit: { Closed: () => Message.Reset(), Saved: () => Message.Reset() },
+        onEmit: { Submit: () => Message.Reset() },
       }),
       h.p
         .class("text-muted-foreground mt-3 text-xs")

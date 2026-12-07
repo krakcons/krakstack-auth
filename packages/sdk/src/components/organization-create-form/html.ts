@@ -18,9 +18,8 @@ export const OrganizationCreateForm = Html.component({
 }).make({
   init: () => null,
   update: {
-    Closed: ($, event) => $.set($.model).emit(event),
     PendingChanged: ($, event) => $.set($.model).emit(event),
-    Saved: ($, event) => $.set($.model).emit(event),
+    Submit: ($, event) => $.set($.model).emit(event),
   },
   view: (h) =>
     OrganizationFormLive(h, {

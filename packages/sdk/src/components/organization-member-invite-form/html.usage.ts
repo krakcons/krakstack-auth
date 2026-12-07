@@ -4,5 +4,5 @@ import type { Html } from "effect/ui/html";
 export const invite = <Msg>(h: Html.H<Msg>, close: () => Msg) =>
   OrganizationMemberInviteForm(h, {
     props: {},
-    onEmit: { Sent: close },
+    onEmit: { Submit: close },
   });

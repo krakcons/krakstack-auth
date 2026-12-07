@@ -41,6 +41,23 @@ Choose a narrow package subpath for the runtime boundary:
 Import each auth form directly, for example `@krak-stack/auth/signin/react`.
 The `/components` and `/access/matrix` entry points were removed.
 
+Use `MembersTable` from `@krak-stack/auth/members-table/react` and `MemberRolesForm`
+from `@krak-stack/auth/member-roles-form/react` to build member management for any
+project. Neither requires an Auth provider or makes Auth API calls.
+
+- `MembersTable` takes member rows and action definitions from your project.
+  Set each row's `actionIds` to control which actions appear, and handle
+  `onAction` to receive the member ID and action ID.
+- `MemberRolesForm` takes your project's role options and manages the draft.
+  Handle validation and persistence in your project when `onSubmit` fires.
+  Pass `value` and `onChange` if you need to control the selection.
+
+Both ship `/html` entry points with the same data props and Effect UI events
+instead of React callbacks. Both have English and French defaults and accept
+partial `messages` overrides. For Auth-managed organizations, use
+`OrganizationMembersTable` and `OrganizationMemberRolesForm`, which wrap these
+components with organization queries, permission checks, and role saving.
+
 The complete export map is defined in `package.json` and documented at [auth.krakstack.net/en/docs/sdk](https://auth.krakstack.net/en/docs/sdk).
 
 ## Account UI appearance

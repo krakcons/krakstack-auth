@@ -26,9 +26,8 @@ export const Preview = Html.component({
   view: (h, saved) => {
     const demo = organizationFormPreview(h.props.locale, h.props.mode);
     const onEmit = {
-      Closed: () => undefined,
       PendingChanged: () => undefined,
-      Saved: ({ organization }: { organization: { name: string } }) => Message.Saved({ name: organization.name }),
+      Submit: ({ organization }: { organization: { name: string } }) => Message.Saved({ name: organization.name }),
     };
     return h.div.children(
       h.props.mode === "create"

@@ -15,6 +15,6 @@ Under `KrakstackAuthProvider`, the form edits the active organization by default
 
 The form pre-fills the organization’s details and lets authorized users update the name, slug, branding, and contact details. The API authorizes each save.
 
-Render it inline or inside a host-owned dialog. Put the title and description outside the form. Use React’s `onSaved` callback or Effect UI HTML’s `Saved` event to update host-owned display state.
+Render it inline or inside a host-owned dialog. Put the title and description outside the form. Use React’s `onSubmit` callback or Effect UI HTML’s `Submit` event to update host-owned display state.
 
 Install the SDK with `bun add @krak-stack/auth`.

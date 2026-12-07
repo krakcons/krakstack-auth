@@ -125,11 +125,11 @@ const update: (
         Redacted.wipeUnsafe(secret);
         return $.model;
       }
-      return $.evolve({ pending: false, completed: true }).emit(Event.Created({ secret }));
+      return $.evolve({ pending: false, completed: true }).emit(Event.Submit({ secret }));
     },
     Saved: ($) =>
       $.model.pending && $.props.keyData
-        ? $.evolve({ pending: false, completed: true }).emit(Event.Saved())
+        ? $.evolve({ pending: false, completed: true }).emit(Event.Submit({}))
         : $.model,
     Removed: ($) => $.model,
     WriteFailed: ($, { operation }) =>

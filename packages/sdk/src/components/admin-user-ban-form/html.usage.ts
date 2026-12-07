@@ -4,9 +4,8 @@ import type { Html } from "effect/ui/html";
 export const example = <Msg>(
   h: Html.H<Msg>,
   user: AdminUserBanFormProps["user"],
-  close: () => Msg,
-  refreshAndClose: () => Msg,
+  refresh: () => Msg,
 ) => AdminUserBanForm(h, {
   props: { user, action: user.banned ? "unban" : "ban" },
-  onEmit: { Closed: close, Saved: refreshAndClose },
+  onEmit: { Submit: refresh },
 });

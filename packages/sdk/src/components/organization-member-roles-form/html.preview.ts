@@ -2,10 +2,10 @@ import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { MemberPreviewProps, memberPreview } from "../organization-members-table/index.preview.js";
-import { OrganizationMemberRoleForm } from "./html.js";
+import { OrganizationMemberRolesForm } from "./html.js";
 
 const Preview = Html.component({
-  name: "OrganizationMemberRoleEditorPreview",
+  name: "OrganizationMemberRolesFormPreview",
   props: MemberPreviewProps,
   model: Schema.Null,
   message: Schema.Never,
@@ -14,7 +14,7 @@ const Preview = Html.component({
   update: () => null,
   view: (h) => {
     const { baseUrl, organizationId, memberId, role, locale } = h.props;
-    return OrganizationMemberRoleForm(h, { props: { baseUrl, organizationId, memberId, role, locale } });
+    return OrganizationMemberRolesForm(h, { props: { baseUrl, organizationId, memberId, role, locale } });
   },
 });
 

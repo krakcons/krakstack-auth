@@ -1,10 +1,67 @@
 import { expect, it } from "@effect/vitest";
-import { Redacted } from "effect";
-import { getSigninForm, signinBehaviours, signinSubmission } from "./index.js";
+import { Effect, Redacted, Schema } from "effect";
+import { FetchHttpClient } from "effect/http";
+import { mockFetch } from "../../../test/fetch.js";
+import {
+  RunSignin,
+  getSigninForm,
+  signinBehaviours,
+  signinSubmission,
+} from "./index.js";
 
 const methods = { emailPassword: true, emailOtp: true, google: false };
 const props = { initialEmail: "demo@example.invalid", lastUsed: "email" };
 const initial = signinBehaviours.init({ props });
+
+it.effect(
+  "only sends OAuth continuation fields for signed Google sign-ins",
+  () =>
+    Effect.gen(function* () {
+      const signed = "client_id=agent&sig=signature";
+      const payloads: unknown[] = [];
+      const capture = mockFetch(async (input, init) => {
+        const request = new Request(input, init);
+        expect(new URL(request.url).pathname).toBe("/api/auth/sign-in/social");
+        payloads.push(await request.json());
+        return Response.json({
+          redirect: true,
+          url: "https://auth.example.com/api/auth/project-oauth/google",
+        });
+      });
+      const run = yield* RunSignin;
+      const args = {
+        baseUrl: "https://app.example.com",
+        intent: "google",
+        fields: Redacted.make({ email: "", password: "", otp: "" }),
+        defaultRedirectTo: "/admin",
+      } satisfies typeof RunSignin.args.Type;
+
+      for (const oauthQuery of [undefined, Redacted.make(signed)]) {
+        const result = yield* run({ ...args, oauthQuery }).pipe(
+          Effect.provideService(FetchHttpClient.Fetch, capture),
+        );
+        expect(result._tag).toBe("Navigated");
+      }
+
+      const decode = Schema.decodeUnknownSync(
+        Schema.Struct({
+          provider: Schema.String,
+          oauth_query: Schema.optionalKey(Schema.String),
+          additionalData: Schema.optionalKey(
+            Schema.Struct({ query: Schema.String }),
+          ),
+        }),
+      );
+      expect(payloads.map(decode)).toEqual([
+        { provider: "google" },
+        {
+          provider: "google",
+          oauth_query: signed,
+          additionalData: { query: signed },
+        },
+      ]);
+    }).pipe(Effect.provide(RunSignin.live)),
+);
 
 it("uses the same available actions for display and submission", () => {
   const form = getSigninForm(

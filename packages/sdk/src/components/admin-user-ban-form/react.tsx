@@ -21,12 +21,10 @@ const Model = React.component(adminUserBanFormOptions)
   .pipe(Component.provide(SaveAdminUserBan.live));
 
 export function AdminUserBanForm({
-  onClose,
-  onSaved,
+  onSubmit,
   ...props
 }: AdminUserBanFormProps & {
-  onClose: () => void;
-  onSaved: () => void;
+  onSubmit?: () => void;
 }) {
   const auth = useAuth();
   const locale = useKrakstackLocale(props.locale ?? auth?.locale);
@@ -36,7 +34,7 @@ export function AdminUserBanForm({
     Model,
     { ...props, baseUrl: props.baseUrl ?? auth?.baseUrl },
     {
-      onEmit: (event) => (event._tag === "Saved" ? onSaved() : onClose()),
+      onEmit: () => onSubmit?.(),
     },
   );
   const { pending, error } = model;
@@ -53,14 +51,6 @@ export function AdminUserBanForm({
     >
       {error !== null && <FieldError>{error || m.error}</FieldError>}
       <div className="flex justify-end gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          disabled={pending}
-          onClick={() => send(Message.Dismissed())}
-        >
-          {labels.cancel}
-        </Button>
         <Button type="submit" variant="destructive" disabled={pending}>
           {pending && (
             <Loader2

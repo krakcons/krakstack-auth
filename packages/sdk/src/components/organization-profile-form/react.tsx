@@ -58,9 +58,8 @@ import type {
 export type { OrganizationProfileFormProps } from "./schema.js";
 
 export type OrganizationFormCallbacks = {
-  onClose?: () => void;
   onPendingChange?: (pending: boolean) => void;
-  onSaved?: (organization: OrganizationSummary) => void;
+  onSubmit?: (organization: OrganizationSummary) => void;
 };
 
 const FormModel = React.component(organizationFormOptions)
@@ -74,8 +73,7 @@ const decodeContact = Schema.decodeUnknownOption(
 );
 
 export const OrganizationForm = ({
-  onClose,
-  onSaved,
+  onSubmit,
   onPendingChange,
   ...props
 }: OrganizationFormProps & OrganizationFormCallbacks) => {
@@ -88,23 +86,20 @@ export const OrganizationForm = ({
       {...props}
       baseUrl={baseUrl}
       locale={locale}
-      onClose={onClose}
       onPendingChange={onPendingChange}
-      {...(onSaved ? { onSaved } : {})}
+      onSubmit={onSubmit}
     />
   );
 };
 
 const Form = ({
-  onClose,
-  onSaved,
+  onSubmit,
   onPendingChange,
   ...props
 }: OrganizationFormProps & OrganizationFormCallbacks) => {
   const { model, send } = React.useView(FormModel, props, {
     onEmit: (event) => {
-      if (event._tag === "Closed") onClose?.();
-      else if (event._tag === "Saved") onSaved?.(event.organization);
+      if (event._tag === "Submit") onSubmit?.(event.organization);
       else onPendingChange?.(event.pending);
     },
   });

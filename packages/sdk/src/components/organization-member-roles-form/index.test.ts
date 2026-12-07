@@ -4,12 +4,12 @@ import { Component, View } from "effect/ui";
 import { Story } from "effect/ui/testing";
 import {
   RoleEditorMessage,
-  organizationMemberRoleFormBehaviours,
-  organizationMemberRoleFormOptions,
+  organizationMemberFormBehaviours,
+  organizationMemberFormOptions,
 } from "./index.js";
 
-const RoleEditorModel = Component.define(organizationMemberRoleFormOptions).make({
-  ...organizationMemberRoleFormBehaviours,
+const RoleEditorModel = Component.define(organizationMemberFormOptions).make({
+  ...organizationMemberFormBehaviours,
   view: () => View.text(""),
 });
 

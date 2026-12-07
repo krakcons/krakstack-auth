@@ -1,6 +1,6 @@
 import { ApiKeyForm, type ApiKeyFormEvent } from "@krak-stack/auth/api-key-form/react";
 
-export const Example = ({ userId, onEvent }: {
+export const Example = ({ userId, onSubmit }: {
   userId: string;
-  onEvent: (event: ApiKeyFormEvent) => void;
-}) => <ApiKeyForm scope="user" ownerId={userId} onEvent={onEvent} />;
+  onSubmit: (event: Extract<ApiKeyFormEvent, { _tag: "Submit" }>) => void;
+}) => <ApiKeyForm scope="user" ownerId={userId} onSubmit={onSubmit} />;

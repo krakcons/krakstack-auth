@@ -55,7 +55,6 @@ const Model = Schema.Struct({
   issue: Schema.optional(Failure),
 }).annotate({ identifier: "UserProfileFormModel" });
 export const Message = UiSchema.TaggedEnum({
-  Close: {},
   Name: { value: Schema.String },
   Add: { group: Group },
   Remove: { group: Group, id: Schema.Int },
@@ -68,10 +67,11 @@ export const Message = UiSchema.TaggedEnum({
   Failed: { issue: Failure },
   Saved: {},
 });
-const Events = UiSchema.TaggedEnum({
-  Closed: {},
+export const UserProfileFormEvent = UiSchema.TaggedEnum({
+  Submit: {},
   PendingChanged: { pending: Schema.Boolean },
 });
+const Events = UserProfileFormEvent;
 export class SaveUserButtonProfile extends Command.Service<SaveUserButtonProfile>()(
   "auth/SaveUserButtonProfile",
   {
@@ -242,8 +242,6 @@ export const userProfileFormBehaviours: ProfileBehaviours = {
   update: Component.define(userProfileFormOptions).update(($, message) => {
     const model = $.model;
     switch (message._tag) {
-      case "Close":
-        return model.pending ? model : $.emit(Events.Closed());
       case "Name":
         return model.pending ? model : { ...model, name: message.value };
       case "Add": {
@@ -348,7 +346,7 @@ export const userProfileFormBehaviours: ProfileBehaviours = {
       case "Saved":
         return $.set({ ...model, pending: false, imageFile: undefined })
           .emit(Events.PendingChanged({ pending: false }))
-          .emit(Events.Closed());
+          .emit(Events.Submit());
     }
   }),
 };

@@ -103,7 +103,10 @@ export const ApiKeyManagementPanel = Html.component({
             : ApiKeyForm(h, {
                 key: apiKeyFormKey(formProps),
                 props: formProps,
-                onEmit: (event) => event,
+                onEmit: {
+                  FormPending: (event) => event,
+                  Submit: ({ secret }) => secret ? Message.Created({ secret }) : Message.Saved(),
+                },
               }),
       );
   },

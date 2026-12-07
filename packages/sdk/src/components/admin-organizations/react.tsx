@@ -185,8 +185,7 @@ const ScopedTable = ({ onSearchChange, scope, ...props }: AdminOrganizationsTabl
             </DialogHeader>
             <AdminOrganizationForm
               organization={model.editing}
-              onClose={() => send(Message.EditClosed())}
-              onSaved={() => send(Message.EditSaved())}
+              onSubmit={() => send(Message.EditSaved())}
             />
           </DialogContent>
         </Dialog>

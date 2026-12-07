@@ -17,6 +17,7 @@ const defaultMessages = {
     admin_organization_edit_description: "Update {name}'s canonical organization details.",
     field_name: "Name",
     form_submit: "Save",
+    close: "Close",
     organization_create_description:
       "Create an organization that can be used for authentication membership.",
     organization_create_error: "Unable to create organization.",
@@ -32,7 +33,6 @@ const defaultMessages = {
     organization_slug: "Slug",
     organization_slug_description: "Leave blank to generate one from the name.",
     organization_update_error: "Unable to update organization.",
-    close: "Close",
     removeLogo: "Remove logo",
     invalidName: "Enter an organization name.",
     invalidSlug: "Enter a slug containing letters or numbers.",
@@ -42,6 +42,7 @@ const defaultMessages = {
       "Mettez à jour les détails canoniques de l'organisation {name}.",
     field_name: "Nom",
     form_submit: "Enregistrer",
+    close: "Fermer",
     organization_create_description:
       "Créez une organisation utilisable pour les adhésions d'authentification.",
     organization_create_error: "Impossible de créer l'organisation.",
@@ -57,7 +58,6 @@ const defaultMessages = {
     organization_slug: "Slug",
     organization_slug_description: "Laissez vide pour en générer un à partir du nom.",
     organization_update_error: "Impossible de mettre à jour l'organisation.",
-    close: "Fermer",
     removeLogo: "Retirer le logo",
     invalidName: "Saisissez un nom d'organisation.",
     invalidSlug: "Saisissez un slug contenant des lettres ou des chiffres.",
@@ -167,7 +167,6 @@ const SaveFields = Schema.Redacted(OrganizationFormInputs, {
 });
 
 export const AdminOrganizationFormMessage = UiSchema.TaggedEnum({
-  Close: {},
   ParentOpened: {},
   ParentClosed: {},
   ParentSearched: { value: Schema.String },
@@ -188,8 +187,7 @@ export const organizationFormSubmission = (fields: {
   });
 
 const FormEvent = UiSchema.TaggedEnum({
-  Closed: {},
-  Saved: { organization: AdminOrganization },
+  Submit: { organization: AdminOrganization },
 }).annotate({ identifier: "AdminOrganizationFormEvent" });
 
 export class ListOrganizationParents extends Query.Service<ListOrganizationParents>()(
@@ -264,7 +262,6 @@ const update: (
 ) => Model | Component.Step<Model, Message, Event, SaveAdminOrganization> = Component.define(
   adminOrganizationFormOptions,
 ).update({
-  Close: ($) => $.set($.model).emit(FormEvent.Closed()),
   ParentOpened: ($) => $.evolve({ parentOpen: true }),
   ParentClosed: ($) => $.evolve({ parentOpen: false, parentSearch: "" }),
   ParentSearched: ($, { value }) => $.evolve({ parentSearch: value }),
@@ -300,7 +297,7 @@ const update: (
     );
   },
   Saved: ($, { organization }) =>
-    $.evolve({ pending: false }).emit(FormEvent.Saved({ organization })),
+    $.evolve({ pending: false }).emit(FormEvent.Submit({ organization })),
   SaveFailed: ($) => $.evolve({ pending: false, issue: "saveFailed" }),
 });
 

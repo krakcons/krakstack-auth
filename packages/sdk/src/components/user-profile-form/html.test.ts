@@ -33,7 +33,7 @@ const Page = Html.component({
             open &&
               UserProfileForm(h, {
                 props: {},
-                onEmit: { Closed: () => Message.Close() },
+                onEmit: (event) => event._tag === "Submit" ? Message.Close() : undefined,
               }),
             !open && UserSecuritySettings(h, { props: {} }),
             h.props.impersonating && UserSecuritySettings(h, { props: {} }),

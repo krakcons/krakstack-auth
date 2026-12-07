@@ -3,7 +3,7 @@ import { organizationRoles } from "../../roles.js";
 import { EmailAddress } from "../../schema.js";
 
 const Messages = Schema.Struct({
-  organization_invite_member_title: Schema.String,
+  organization_invite_submit: Schema.String,
   organization_invite_error: Schema.String,
   organization_member_email: Schema.String,
   organization_member_role: Schema.String,

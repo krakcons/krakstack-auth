@@ -42,13 +42,13 @@ const ProfileModel = React.component(userProfileFormOptions)
   .pipe(Component.provide(SaveUserButtonProfile.live));
 
 export const UserProfileFormFields = ({
-  onClose,
+  onSubmit,
   onPendingChange,
   ...props
-}: UserProfileFormDialogProps & { onClose: () => void; onPendingChange?: (pending: boolean) => void }) => {
+}: UserProfileFormDialogProps & { onSubmit?: () => void; onPendingChange?: (pending: boolean) => void }) => {
   const { model, send } = React.useView(ProfileModel, props, {
     onEmit: (event) => {
-      if (event._tag === "Closed") onClose();
+      if (event._tag === "Submit") onSubmit?.();
       else onPendingChange?.(event.pending);
     },
   });
@@ -253,11 +253,11 @@ export const UserProfileFormFields = ({
 };
 
 export const UserProfileForm = ({
-  onClose,
+  onSubmit,
   ...props
-}: UserProfileFormProps & { onClose?: () => void }) => {
+}: UserProfileFormProps & { onSubmit?: () => void }) => {
   const identity = useSelfServiceIdentity(props);
   if (!identity) return null;
   const { key, ...dialogProps } = identity;
-  return <UserProfileFormFields key={key} {...dialogProps} onClose={onClose ?? (() => {})} />;
+  return <UserProfileFormFields key={key} {...dialogProps} onSubmit={onSubmit} />;
 };

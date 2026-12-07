@@ -35,11 +35,6 @@ export const AdminUserBanForm = Html.component({
               .children(error || m.error),
           h.div.class("flex justify-end gap-2").children(
             Button(h, {
-              variant: "outline",
-              onPress: Message.Dismissed(),
-              props: { type: "button", disabled: pending },
-            }).children(labels.cancel),
-            Button(h, {
               props: { type: "submit" },
               variant: "destructive",
               loading: pending,

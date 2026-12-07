@@ -125,7 +125,12 @@ const ScopedPanel = ({ inDialog, ...props }: Props) => {
       />
     </div>
   ) : (
-    <ApiKeyForm {...props} keyData={model.editing} onEvent={send} />
+    <ApiKeyForm
+      {...props}
+      keyData={model.editing}
+      onSubmit={({ secret }) => send(secret ? Message.Created({ secret }) : Message.Saved())}
+      onPendingChange={(pending) => send(Message.FormPending({ pending }))}
+    />
   );
   return inDialog ? (
     <>

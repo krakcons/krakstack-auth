@@ -19,8 +19,7 @@ export const Preview = ({ locale }: AuthPreviewProps) => {
       <AdminUserBanForm
         key={version}
         {...props}
-        onClose={close}
-        onSaved={close}
+        onSubmit={close}
       />
       <p className="text-muted-foreground mt-3 text-xs">
         {m.component_docs_demo_note({}, { locale })}

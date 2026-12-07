@@ -54,14 +54,12 @@ export const canRunAdminUserBanAction = (
 
 export const AdminUserBanFormMessage = UiSchema.TaggedEnum({
   Submitted: {},
-  Dismissed: {},
   Succeeded: {},
   Failed: { error: Schema.String },
 }).annotate({ identifier: "AdminUserBanFormMessage" });
 
 export const AdminUserBanFormEvents = UiSchema.TaggedEnum({
-  Saved: {},
-  Closed: {},
+  Submit: {},
 }).annotate({ identifier: "AdminUserBanFormEvents" });
 
 const Message = AdminUserBanFormMessage;
@@ -128,11 +126,9 @@ const update: (
             SaveAdminUserBan.make({ baseUrl, action, userId: user.id }),
           );
     },
-    Dismissed: ($) =>
-      $.model.pending ? $.model : $.set($.model).emit(Events.Closed()),
     Succeeded: ($) =>
       $.model.pending
-        ? $.evolve({ pending: false }).emit(Events.Saved())
+        ? $.evolve({ pending: false }).emit(Events.Submit())
         : $.model,
     Failed: ($, { error }) =>
       $.model.pending ? $.evolve({ pending: false, error }) : $.model,

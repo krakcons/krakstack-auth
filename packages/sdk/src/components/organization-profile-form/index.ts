@@ -132,7 +132,6 @@ const SaveIssue = Schema.Literals([
 });
 
 export const OrganizationFormMessage = UiSchema.TaggedEnum({
-  Close: {},
   InputChanged: {
     fields: Schema.optional(OrganizationFormFields),
     locale: OrganizationFormLocale,
@@ -155,9 +154,8 @@ export const OrganizationFormMessage = UiSchema.TaggedEnum({
 const Message = OrganizationFormMessage;
 
 export const OrganizationFormEvent = UiSchema.TaggedEnum({
-  Closed: {},
   PendingChanged: { pending: Schema.Boolean },
-  Saved: { organization: OrganizationSummarySchema },
+  Submit: { organization: OrganizationSummarySchema },
 }).annotate({ identifier: "OrganizationFormEvent" });
 
 export const profileSubmission = (
@@ -331,10 +329,6 @@ const update: (
       typeof OrganizationFormEvent.Type,
       SaveOrganizationProfile
     > = Component.define(organizationFormOptions).update({
-  Close: ($) =>
-    $.model.pending
-      ? $.model
-      : $.set($.model).emit(OrganizationFormEvent.Closed()),
   InputChanged: ($, { fields, locale }) => {
     if (!fields || $.model.pending) return $.model;
     const input = Redacted.value(fields);
@@ -481,7 +475,7 @@ const update: (
       version: $.model.version + 1,
     })
       .emit(OrganizationFormEvent.PendingChanged({ pending: false }))
-      .emit(OrganizationFormEvent.Saved({ organization })),
+      .emit(OrganizationFormEvent.Submit({ organization })),
   SaveFailed: ($, { issue }) =>
     $.evolve({ pending: false, issue }).emit(
       OrganizationFormEvent.PendingChanged({ pending: false }),

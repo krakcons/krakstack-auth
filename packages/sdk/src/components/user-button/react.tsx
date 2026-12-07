@@ -415,7 +415,7 @@ const UserButtonContent = ({
                 name={displayName}
                 image={displayImage}
                 metadata={session.user.metadata}
-                onClose={() => setSettingsDialog(null)}
+                onSubmit={() => setSettingsDialog(null)}
               />
             </ScrollableDialogBody>
           </ScrollableDialogContent>
@@ -444,7 +444,6 @@ const UserButtonContent = ({
                 email={displayEmail}
                 googleEnabled={projectConfig?.authOptions.google ?? true}
                 twoFactorEnabled={session.user.twoFactorEnabled ?? false}
-                onClose={() => setSettingsDialog(null)}
               />
             </ScrollableDialogBody>
           </ScrollableDialogContent>

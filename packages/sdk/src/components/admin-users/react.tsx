@@ -1,6 +1,6 @@
 import type { DataTableColDef } from "@krak-stack/registry/data-table";
 import { FieldError } from "@/components/ui/field";
-import { AlertDialog } from "@/components/ui/alert-dialog";
+import { AlertDialog, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
 import { Query, type QueryType } from "@krak-stack/registry/query";
@@ -181,13 +181,15 @@ const ScopedAdminUsersTable = ({ input, scope, onSearchChange, onTotalChange }: 
                 )}
               </AlertDialogDescription>
             </AlertDialogHeader>
+            <div>
+              <AlertDialogCancel>{adminUserBanFormLabels(locale).cancel}</AlertDialogCancel>
+            </div>
             <AdminUserBanForm
               key={`${model.banSelection.action}:${model.banSelection.user.id}`}
               {...model.banSelection}
               baseUrl={baseUrl}
               locale={locale}
-              onClose={() => send(Message.BanFormClosed())}
-              onSaved={() => send(Message.BanFormSaved())}
+              onSubmit={() => send(Message.BanFormSaved())}
             />
           </AlertDialogContent>
         </AlertDialog>

@@ -17,11 +17,13 @@ import {
 const defaultMessages = {
   en: {
     ...switcherMessages.en,
+    organization_invite_submit: "Invite",
     invalidEmail: "Enter a valid email address.",
     sent: "Invitation sent.",
   },
   fr: {
     ...switcherMessages.fr,
+    organization_invite_submit: "Inviter",
     invalidEmail: "Saisissez une adresse courriel valide.",
     sent: "Invitation envoyée.",
   },
@@ -76,7 +78,7 @@ export const invitationSubmission = (email: unknown) =>
   });
 
 export const InvitationEvent = UiSchema.TaggedEnum({
-  Sent: {},
+  Submit: {},
 }).annotate({ identifier: "OrganizationMemberInviteFormEvent" });
 
 export class SendOrganizationInvitation extends Command.Service<SendOrganizationInvitation>()(
@@ -175,7 +177,7 @@ export const organizationMemberInviteFormBehaviours: {
             role: "member",
             status: "sent",
             version: $.model.version + 1,
-          }).emit(InvitationEvent.Sent())
+          }).emit(InvitationEvent.Submit())
         : $.evolve({ status: "failed" }),
   }),
 };

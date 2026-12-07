@@ -116,7 +116,7 @@ import { OrganizationCreateForm } from "../organization-create-form/react.js";
 import { OrganizationProfileForm } from "../organization-profile-form/react.js";
 import { OrganizationSecuritySettings } from "../organization-security-settings/react.js";
 import { OrganizationMemberInviteForm } from "../organization-member-invite-form/react.js";
-import { OrganizationMemberRoleForm } from "../organization-member-role-form/react.js";
+import { OrganizationMemberRolesForm } from "../organization-member-roles-form/react.js";
 import { OrganizationMembersTable } from "../organization-members-table/react.js";
 import { OrganizationInvitationsTable } from "../organization-invitations-table/react.js";
 import { ssoCopy } from "../organization-security-settings/index.js";
@@ -719,8 +719,7 @@ const OrganizationSwitcherContent = ({
                   baseUrl={baseUrl}
                   locale={locale}
                   messages={messages}
-                  onClose={() => setDialog(null)}
-                  onSaved={async (organization) => {
+                  onSubmit={async (organization) => {
                     setDialog(null);
                     let activated = false;
                     try {
@@ -746,7 +745,6 @@ const OrganizationSwitcherContent = ({
                     locale={locale}
                     messages={messages}
                     organization={activeOrganization}
-                    onClose={() => setDialog(null)}
                   />
                 )
               )}
@@ -1273,16 +1271,23 @@ function OrganizationMembersManager({
           </DialogHeader>
         </ScrollableDialogHeader>
         <ScrollableDialogBody>
-          <OrganizationMemberRoleForm
+          <Button
+            className="mb-4"
+            type="button"
+            variant="secondary"
+            onClick={() => setEditingMember(null)}
+          >
+            <ArrowLeft />
+            {m.organization_back()}
+          </Button>
+          <OrganizationMemberRolesForm
             baseUrl={baseUrl}
             organizationId={organization.id}
             memberId={editingMember.id}
             role={editingMember.role}
             locale={locale}
             messages={messages}
-            showBack
-            onBack={() => setEditingMember(null)}
-            onSaved={() => setEditingMember(null)}
+            onSubmit={() => setEditingMember(null)}
           />
         </ScrollableDialogBody>
       </>
@@ -1336,7 +1341,7 @@ function OrganizationMembersManager({
             baseUrl={baseUrl}
             locale={locale}
             messages={messages}
-            onSent={() => setInviting(false)}
+            onSubmit={() => setInviting(false)}
           />
         ) : null}
         {!inviting && error ? (
