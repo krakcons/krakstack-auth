@@ -9,10 +9,11 @@
     "@/*": "./src/*"
   },
   "scripts": {
-    "dev": "bun --bun vite dev --port 3001",
+    "dev": "bun run docs:build && bun --bun vite dev --port 3001",
     "sdk:dev": "bun --filter @krak-stack/auth dev",
     "sdk:pack:dev": "mkdir -p tmp && bun pm --cwd packages/sdk pack --filename \"$PWD/tmp/auth-effect4.tgz\"",
-    "build": "bun --filter @krak-stack/auth build && bun --bun vite build",
+    "build": "bun run docs:build && bun --filter @krak-stack/auth build && bun --bun vite build",
+    "docs:build": "bun scripts/build-docs.ts",
     "start": "bun run server.ts",
     "db:migrate": "bun run scripts/migrate.ts",
     "db:migrate:test": "bun run scripts/migrate.ts --test",
@@ -43,7 +44,7 @@
     "@effect/sql-pg": "4.2.0",
     "@krak-stack/auth": "workspace:*",
     "@krak-stack/notifications": "0.4.0",
-    "@krak-stack/registry": "^0.11.12",
+    "@krak-stack/registry": "0.11.14",
     "@lucas-barake/effect-form-react": "1.1.0",
     "@opentelemetry/api": "^1.9.1",
     "@opentelemetry/exporter-trace-otlp-http": "^0.219.0",

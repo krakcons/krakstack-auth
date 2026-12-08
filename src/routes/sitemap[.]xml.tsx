@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { makeAuthDocs } from "@/lib/docs";
+import { Docs } from "@krak-stack/registry/docs";
+import { docsRuntime } from "@/lib/docs.server";
 
 const origin = "https://auth.krakstack.net";
 
@@ -12,10 +13,9 @@ const escapeXml = (value: string) =>
     .replaceAll('"', "&quot;");
 
 const sitemap = async () => {
-  const { loadMdxDocsDirectory } =
-    await import("@krak-stack/registry/docs/server");
-  const docs = makeAuthDocs(await loadMdxDocsDirectory("src/content/docs"));
-  const pages = docs.pages("en");
+  const pages = await docsRuntime.runPromise(
+    Docs.use((docs) => docs.navigation("en")),
+  );
   const paths = ["/", ...pages.map((page) => page.path)];
   const urls = paths.flatMap((path) =>
     (["en", "fr"] as const).map((locale) => {

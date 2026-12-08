@@ -1,19 +1,18 @@
-import { lazy, Suspense, useMemo, type ComponentType } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
-import {
-  ComponentExample,
-  type ComponentPlatform,
-} from "@krak-stack/registry/docs/component-example";
-import {
-  ComponentDocsPage,
-  type DocsCatalog,
-  type DocsResolution,
-} from "@krak-stack/registry/docs";
-import {
-  HtmlPreview,
-  makeHtmlPreviewMount,
-} from "@krak-stack/registry/docs/html-preview";
+import { CodeBlock } from "@krak-stack/registry/code-block";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { makeHtmlPreviewMount } from "../../packages/sdk/src/components/html-preview.fixture";
+import type { ComponentPlatform } from "@/lib/docs-platform-preference";
 import { m } from "@/paraglide/messages";
 
 type PreviewProps = { locale: "en" | "fr" };
@@ -52,7 +51,7 @@ const usage = import.meta.glob<string>(
   { eager: true, import: "default", query: "?raw" },
 );
 
-export const getAuthComponentExample = (sourceFile: string) => {
+export const getAuthComponentExample = (sourceFile = "") => {
   const match =
     /^(packages\/sdk\/src\/components\/[^/]+\/)(.*?)description\.(?:en|fr)\.md$/.exec(
       sourceFile,
@@ -71,16 +70,12 @@ export const getAuthComponentExample = (sourceFile: string) => {
   };
 };
 
-export const AuthComponentDocsPage = ({
-  docs,
-  resolution,
+export const AuthComponentExample = ({
   locale,
   example,
   platform,
   onPlatformChange,
 }: PreviewProps & {
-  docs: DocsCatalog;
-  resolution: DocsResolution;
   example: NonNullable<ReturnType<typeof getAuthComponentExample>>;
   platform: ComponentPlatform;
   onPlatformChange: (platform: ComponentPlatform) => void;
@@ -103,58 +98,93 @@ export const AuthComponentDocsPage = ({
     [html, locale],
   );
   const selectedPlatform = mount && htmlUsage ? platform : "react";
-  const labels = {
-    loading: m.component_docs_loading(),
-    failed: m.component_docs_load_failed(),
-  };
-  const sectionLabels = {
-    preview: m.component_docs_preview(),
-    usage: m.component_docs_usage(),
-    installation: m.component_docs_installation(),
-  };
   return (
-    <ComponentDocsPage
-      docs={docs}
-      resolution={resolution}
-      labels={sectionLabels}
-      example={
-        <ComponentExample
-          platform={selectedPlatform}
-          onPlatformChange={onPlatformChange}
-          labels={{
-            platform: m.component_docs_platform(),
-            preview: sectionLabels.preview,
-            usage: sectionLabels.usage,
-          }}
-          platforms={[
-            {
-              id: "react",
-              label: "React",
-              preview: (
-                <Suspense fallback={<p role="status">{labels.loading}</p>}>
-                  <ReactPreview key={locale} locale={locale} />
-                </Suspense>
-              ),
-              usage: reactUsage,
-              language: "tsx",
-            },
-            ...(mount && htmlUsage
-              ? [
-                  {
-                    id: "html" as const,
-                    label: m.component_docs_platform_effect_html(
-                      {},
-                      { locale },
-                    ),
-                    preview: <HtmlPreview mount={mount} labels={labels} />,
-                    usage: htmlUsage,
-                    language: "ts" as const,
-                  },
-                ]
-              : []),
-          ]}
+    <div className="mb-12 grid min-w-0 gap-8">
+      <Tabs
+        value={selectedPlatform}
+        onValueChange={(value) => {
+          if (value === "react" || value === "html") onPlatformChange(value);
+        }}
+      >
+        <TabsList variant="line" aria-label={m.component_docs_platform()}>
+          <TabsTrigger value="react">React</TabsTrigger>
+          {mount && htmlUsage && (
+            <TabsTrigger value="html">
+              {m.component_docs_platform_effect_html({}, { locale })}
+            </TabsTrigger>
+          )}
+        </TabsList>
+        <h2 id="preview" className="text-xl font-semibold">
+          {m.component_docs_preview()}
+        </h2>
+        <TabsContent value="react" className="rounded-lg border p-5">
+          <Suspense
+            fallback={<p role="status">{m.component_docs_loading()}</p>}
+          >
+            <ReactPreview key={locale} locale={locale} />
+          </Suspense>
+        </TabsContent>
+        {mount && htmlUsage && (
+          <TabsContent value="html" className="rounded-lg border p-5">
+            <HtmlPreview mount={mount} />
+          </TabsContent>
+        )}
+      </Tabs>
+      <section className="grid min-w-0 gap-3">
+        <h2 id="usage" className="text-xl font-semibold">
+          {m.component_docs_usage()}
+        </h2>
+        <CodeBlock
+          code={
+            selectedPlatform === "html" ? (htmlUsage ?? reactUsage) : reactUsage
+          }
+          language={selectedPlatform === "html" ? "ts" : "tsx"}
         />
-      }
-    />
+      </section>
+    </div>
+  );
+};
+
+const HtmlPreview = ({
+  mount,
+}: {
+  mount: ReturnType<typeof makeHtmlPreviewMount>;
+}) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
+    "loading",
+  );
+  useEffect(() => {
+    const target = ref.current;
+    if (!target) return;
+    const controller = new AbortController();
+    let dispose: (() => void) | undefined;
+    setStatus("loading");
+    void mount(target, controller.signal)
+      .then((cleanup) => {
+        if (controller.signal.aborted) cleanup();
+        else {
+          dispose = cleanup;
+          setStatus("ready");
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setStatus("failed");
+      });
+    return () => {
+      controller.abort();
+      dispose?.();
+    };
+  }, [mount]);
+  return (
+    <>
+      <div ref={ref} aria-busy={status === "loading"} />
+      {status === "loading" && (
+        <p role="status">{m.component_docs_loading()}</p>
+      )}
+      {status === "failed" && (
+        <p role="alert">{m.component_docs_load_failed()}</p>
+      )}
+    </>
   );
 };

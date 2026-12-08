@@ -1,4 +1,3 @@
-import type { ComponentPlatform } from "@krak-stack/registry/docs/component-example";
 import { createIsomorphicFn } from "@tanstack/react-start";
 import { getCookie } from "@tanstack/react-start/server";
 import { Schema } from "effect";
@@ -8,6 +7,7 @@ const cookieName = "krakstack_docs_platform";
 const DocsPlatform = Schema.Literals(["react", "html"]).annotate({
   identifier: "DocsPlatform",
 });
+export type ComponentPlatform = typeof DocsPlatform.Type;
 
 const readPlatformCookie = createIsomorphicFn()
   .server(() => getCookie(cookieName))

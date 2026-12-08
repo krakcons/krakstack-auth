@@ -1,4 +1,4 @@
-import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
+import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";

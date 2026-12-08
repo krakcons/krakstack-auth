@@ -1,5 +1,6 @@
 import { ExtraApiGroup } from "@krak-stack/auth/extra";
 import { HealthApiGroup } from "@krak-stack/registry/service-health";
+import { DocsApiGroup } from "@krak-stack/registry/docs/api";
 import { HttpApi, OpenApi } from "effect/http-api";
 
 import { LocaleMiddleware } from "@/lib/localization";
@@ -46,4 +47,5 @@ export const FrontendApi = HttpApi.make("FrontendApi")
   .add(PublicProjectsApiGroup)
   .middleware(LocaleMiddleware)
   .add(HealthApiGroup)
+  .add(DocsApiGroup)
   .prefix("/api");

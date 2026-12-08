@@ -33,6 +33,8 @@ import {
 import { AdminApi, FrontendApi } from "@/api";
 import { LocaleMiddlewareLive } from "@/lib/localization";
 import { AuthDocsApi } from "@/api.docs";
+import { Docs } from "@krak-stack/registry/docs";
+import { docsServiceLayer } from "@/lib/docs.server";
 import { corsMiddleware } from "@/lib/cors";
 import { adminApiHandler } from "@/services/admin/api.builder";
 import { auditHandler } from "@/services/audit/api.builder";
@@ -339,6 +341,9 @@ const apiLayer = Layer.mergeAll(
     Layer.provide(publicOAuthClientsApiHandler),
     Layer.provide(publicProjectsApiHandler),
     Layer.provide(frontendHealthHandler),
+    Layer.provide(HttpApiBuilder.group(FrontendApi, "docs", Docs.apiHandlers).pipe(
+      Layer.provide(docsServiceLayer),
+    )),
     Layer.provide(LocaleMiddlewareLive),
   ),
   HttpApiBuilder.layer(BackendAuthApi, {

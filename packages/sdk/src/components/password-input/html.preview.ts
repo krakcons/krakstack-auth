@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
-import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
+import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { PasswordInput } from "./html.js";
 import { passwordExamples, recoveryFeedback } from "./index.preview.js";
 

@@ -1,4 +1,4 @@
-import { makeHtmlPreviewMount } from "@krak-stack/registry/docs/html-preview";
+import { makeHtmlPreviewMount } from "../html-preview.fixture.js";
 import { Schema } from "effect";
 import { Html } from "effect/ui/html";
 import { KrakstackAuthProvider, provideAuth } from "../auth-provider/html.js";

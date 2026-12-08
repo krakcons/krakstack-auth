@@ -1,6 +1,7 @@
 import { HttpApi, OpenApi } from "effect/http-api";
 
 import { AuthServiceApi } from "@krak-stack/auth/api";
+import { DocsApiGroup } from "@krak-stack/registry/docs/api";
 
 import { AdminApi } from "@/api";
 
@@ -14,4 +15,5 @@ export const AuthDocsApi = HttpApi.make("AuthDocsApi")
     }),
   )
   .addHttpApi(AuthServiceApi)
-  .addHttpApi(AdminApi);
+  .addHttpApi(AdminApi)
+  .add(DocsApiGroup.prefix("/api"));

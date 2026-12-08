@@ -1,16 +1,15 @@
-import {
-  compileMdxDocsPage,
-  loadMdxDocsDirectory,
-} from "@krak-stack/registry/docs/server";
+import { BunFileSystem } from "@effect/platform-bun";
+import { Docs } from "@krak-stack/registry/docs";
+import { Effect, Layer, ManagedRuntime } from "effect";
 
-const descriptions = import.meta.glob<string>(
-  "/packages/sdk/src/components/*/{description,*.description}.{en,fr}.md",
-  { eager: true, import: "default", query: "?raw" },
+export const docsRuntime = ManagedRuntime.make(
+  Docs.layer({
+    contentDir: import.meta.env.PROD ? "dist/client/content" : "public/content",
+    cache: import.meta.env.PROD,
+  }).pipe(Layer.provide(BunFileSystem.layer)),
 );
 
-export const loadAuthDocsPages = async () => [
-  ...(await loadMdxDocsDirectory("src/content/docs")),
-  ...Object.entries(descriptions).map(([file, source]) =>
-    compileMdxDocsPage(file.slice(1), source),
-  ),
-];
+export const docsServiceLayer = Layer.effect(
+  Docs,
+  Effect.promise(() => docsRuntime.runPromise(Docs)),
+);
