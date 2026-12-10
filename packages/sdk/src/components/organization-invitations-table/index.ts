@@ -1,4 +1,4 @@
-import { Effect, Schema, Stream } from "effect";
+import { Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Subscription, UiSchema } from "effect/ui";
 import type {
@@ -7,10 +7,7 @@ import type {
   GetSessionResponse,
 } from "../../auth/schema.js";
 import { AUTH_CLIENT_CHANGE_EVENT } from "../auth-provider/events.js";
-import {
-  isInvitationExpired,
-  nextInvitationExpiration,
-} from "../invitation-expiration.js";
+import { isInvitationExpired } from "../invitation-expiration.js";
 import { organizationScope } from "../organization-scope.js";
 import { organizationCapabilities } from "../organization-switcher/index.js";
 import { ListSentOrganizationInvitations } from "../organization-switcher/queries.js";
@@ -67,13 +64,9 @@ export const canCancelInvitation = (
 
 export const OrganizationInvitationsTableMessage = UiSchema.TaggedEnum({
   CancelRequested: { invitationId: Schema.String },
-  ClockAdvanced: { now: Schema.Number },
   Refresh: {},
 }).annotate({ identifier: "OrganizationInvitationsTableMessage" });
 const Message = OrganizationInvitationsTableMessage;
-const Model = Schema.Struct({ now: Schema.Number }).annotate({
-  identifier: "OrganizationInvitationsModel",
-});
 
 class RefreshInvitations extends Command.Service<RefreshInvitations>()(
   "auth/RefreshOrganizationInvitations",
@@ -98,7 +91,7 @@ const queryScope = ({
 export const organizationInvitationsTableOptions = {
   name: "ScopedOrganizationInvitationsTable",
   props: ScopedInvitationsTableProps,
-  model: Model,
+  model: Schema.Null,
   message: Message,
   events: OrganizationInvitationsTableEvent,
   restore: false,
@@ -116,7 +109,7 @@ export const organizationInvitationsTableOptions = {
 type Queries = {
   invitations: Component.QueryOne<typeof ListSentOrganizationInvitations>;
 };
-type State = typeof Model.Type;
+type State = null;
 type Msg = typeof Message.Type;
 type Event = typeof OrganizationInvitationsTableEvent.Type;
 const update: (
@@ -147,7 +140,6 @@ const update: (
           )
         : $.model;
     },
-    ClockAdvanced: ($, { now }) => $.evolve({ now }),
     Refresh: ($) => $.run(RefreshInvitations.make(queryScope($.props))),
   });
 
@@ -163,39 +155,9 @@ const authChanges = Subscription.make(
 );
 
 export const organizationInvitationsTableBehaviours = {
-  init: (): State => ({ now: 0 }),
+  init: (): State => null,
   update,
-  subscriptions: ({
-    queries,
-  }: {
-    queries: {
-      invitations: Stream.Success<
-        ReturnType<typeof ListSentOrganizationInvitations.changes>
-      >;
-    };
-  }) => {
-    const expiresAt = nextInvitationExpiration(
-      AsyncResult.getOrElse(queries.invitations, () => []),
-      Date.now(),
-    );
-    if (expiresAt === undefined) return [authChanges];
-    return [
-      authChanges,
-      Subscription.make(
-        `auth/OrganizationInvitationsExpiry/${expiresAt}`,
-        Stream.fromEffect(
-          Effect.gen(function* () {
-            let now = Date.now();
-            while (now < expiresAt) {
-              yield* Effect.sleep(Math.min(expiresAt - now, 2_147_483_647));
-              now = Date.now();
-            }
-            return Message.ClockAdvanced({ now });
-          }),
-        ),
-      ),
-    ];
-  },
+  subscriptions: () => [authChanges],
 };
 
 export const organizationInvitationsTableLayers = [

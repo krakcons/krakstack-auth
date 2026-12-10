@@ -79,7 +79,7 @@ const ScopedInvitationsTable = Html.component(
 )
   .make({
     ...organizationInvitationsTableBehaviours,
-    view: (h, model) => {
+    view: (h) => {
       const {
         organizationId,
         organizationSlug,
@@ -92,7 +92,7 @@ const ScopedInvitationsTable = Html.component(
       const invitations = pendingInvitations(
         AsyncResult.getOrElse(h.queries.invitations, () => []),
       ).filter((invitation) => invitation.organizationId === organizationId);
-      const now = Math.max(model.now, Date.now());
+      const now = Date.now();
       return h.section.class("flex min-w-0 flex-col gap-3").children(
         h.div.children(
           h.h3

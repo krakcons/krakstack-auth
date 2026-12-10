@@ -21,7 +21,6 @@ import {
   AcceptMemberInvitation,
   currentMemberResult,
   GetMemberAccess,
-  invitationExpiry,
   makeMemberAccessScope,
   memberAccessQuery,
   memberAccessDetails,
@@ -84,13 +83,7 @@ export const MemberRequiredView = Html.component({
   },
 }).make({
   ...memberRequiredBehaviours,
-  subscriptions: ({ queries }) => {
-    const access = currentMemberResult(queries.access);
-    const invitation = access && !access.allowed ? access.invitation : null;
-    return invitation && !memberInvitationExpired(invitation)
-      ? [authChanges, invitationExpiry(invitation)]
-      : [authChanges];
-  },
+  subscriptions: () => [authChanges],
   view: (h, model) => {
     const { auth, localeConfig } = h.reads;
     const locale =

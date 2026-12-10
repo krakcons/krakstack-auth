@@ -12,7 +12,6 @@ import {
   useSession,
 } from "../auth-provider/react.js";
 import { resolveKrakstackAuthLocale } from "../auth-provider/index.js";
-import { useInvitationExpirationClock } from "../invitation-expiration.js";
 import { OrganizationAccessRequired } from "../organization-access-required/react.js";
 import { useRefreshOnAuthChange } from "../use-refresh-on-auth-change.js";
 import { memberRequiredClasses as classes } from "./classes.js";
@@ -121,11 +120,10 @@ const MemberGate = ({
     [sendAccess],
   );
   useRefreshOnAuthChange(refresh);
-  const { model, send } = React.useView(MemberModel, props);
   const settled = currentMemberResult(result);
   const denied = settled && !settled.allowed ? settled : undefined;
   const invitation = denied?.invitation;
-  useInvitationExpirationClock(invitation ? [invitation] : []);
+  const { model, send } = React.useView(MemberModel, props);
   const m = resolveMemberRequiredMessages(scope.locale, props.messages);
   if (AsyncResult.isFailure(result)) throw Cause.squash(result.cause);
   // A background refresh must not unmount an already authorized subtree.

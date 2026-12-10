@@ -24,9 +24,9 @@ import {
   UserPlus,
   Users,
 } from "@krak-stack/registry/lucide-effect";
-import { Effect, Redacted, Schema, Stream } from "effect";
+import { Redacted } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, Subscription, UiSchema, View } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { Dialog, Menu } from "effect/ui/kit";
 import {
@@ -67,7 +67,6 @@ import { canDeleteOrganization } from "../organization-deletion-request.js";
 import {
   invitationDisplayStatus,
   isInvitationExpired,
-  nextInvitationExpiration,
 } from "../invitation-expiration.js";
 import { OrganizationSecuritySettings } from "../organization-security-settings/html.js";
 import { ssoCopy } from "../organization-security-settings/index.js";
@@ -157,39 +156,6 @@ const activeOrganizationArgs = ({
   );
   return active ? { baseUrl, organizationId: active.id } : undefined;
 };
-
-const ClockEvent = UiSchema.TaggedEnum({
-  Elapsed: { now: Schema.Number },
-}).annotate({ identifier: "OrganizationInvitationClockEvent" });
-const InvitationClock = Html.component({
-  name: "OrganizationInvitationClock",
-  props: Schema.Struct({ expiresAt: Schema.Number }).annotate({
-    identifier: "OrganizationInvitationClockProps",
-  }),
-  model: Schema.Null,
-  message: ClockEvent,
-  events: ClockEvent,
-  restore: false,
-}).make({
-  init: () => null,
-  update: ($, message) => $.emit(message),
-  subscriptions: ({ props }) => [
-    Subscription.make(
-      `auth/OrganizationInvitationExpiry/${props.expiresAt}`,
-      Stream.fromEffect(
-        Effect.gen(function* () {
-          let now = Date.now();
-          while (now < props.expiresAt) {
-            yield* Effect.sleep(Math.min(props.expiresAt - now, 2_147_483_647));
-            now = Date.now();
-          }
-          return ClockEvent.Elapsed({ now });
-        }),
-      ),
-    ),
-  ],
-  view: () => View.text(""),
-});
 
 const Switcher = Html.component({
   ...organizationSwitcherOptions,
@@ -321,18 +287,6 @@ const Switcher = Html.component({
     const invitations = pendingInvitations(
       AsyncResult.getOrElse(invitationsResult, () => []),
     );
-    const expiresAt = nextInvitationExpiration(
-      invitations,
-      Math.max(model.invitationNow ?? 0, Date.now()),
-    );
-    const invitationClock =
-      expiresAt === undefined
-        ? undefined
-        : InvitationClock(h, {
-            key: String(expiresAt),
-            props: { expiresAt },
-            onEmit: ({ now }) => Message.InvitationClockAdvanced({ now }),
-          });
     const dialog = currentDialog(h.props, model);
     const action = (value: typeof OrganizationAction.Type) =>
       Message.ActionRequested({ baseUrl, action: value });
@@ -702,7 +656,7 @@ const Switcher = Html.component({
     };
     const deleting = model.deleting && canDelete;
     if (!deleting && (!dialog || !enabled[dialog]))
-      return h.div.children(trigger, invitationClock);
+      return h.div.children(trigger);
 
     const close = deleting
       ? Message.DeletionRequested({ open: false })
@@ -1029,7 +983,6 @@ const Switcher = Html.component({
     const showMembersHeader = !deleting && dialog === "members";
     return h.div.children(
       trigger,
-      invitationClock,
       Dialog(h, {
         props: { open: true },
         key: deleting ? "delete" : `${dialog}:${active?.id ?? ""}`,

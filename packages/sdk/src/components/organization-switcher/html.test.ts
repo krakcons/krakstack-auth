@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import { expect, it } from "@effect/vitest";
 import { Effect } from "effect";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
@@ -6,6 +7,27 @@ import { registerAuthFixtureTransport } from "../auth-client-api.js";
 import { registerAuthPreview } from "../auth-preview.fixture.js";
 import { Preview } from "./html.preview.js";
 import { organizationSwitcherScenario } from "./index.preview.js";
+
+it("bundles the HTML entry point without importing React", async () => {
+  const result = await Bun.build({
+    entrypoints: [fileURLToPath(new URL("./html.ts", import.meta.url))],
+    plugins: [
+      {
+        name: "reject-react",
+        setup: (build) => {
+          build.onResolve(
+            { filter: /^(react|react-dom)(\/|$)/ },
+            ({ path, importer }) => {
+              throw new Error(`Unexpected React import "${path}" in ${importer}`);
+            },
+          );
+        },
+      },
+    ],
+  });
+
+  expect(result.success).toBe(true);
+});
 
 it.effect(
   "opens and closes the invitations dialog through the organization menu",

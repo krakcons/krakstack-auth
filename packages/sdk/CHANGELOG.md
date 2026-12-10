@@ -1,5 +1,22 @@
 # @krak-stack/auth
 
+## 0.8.4
+
+### Patch Changes
+
+- Show the active organization’s associated projects in the Effect UI organization switcher menu and improve the styling of switcher items.
+- Align member and API key dialog actions in React and Effect UI HTML: place Back above the title and primary actions below the description.
+
+## 0.8.3
+
+### Patch Changes
+
+- Remove live invitation expiry timers from the Auth SDK, including the one that
+  pulled React into Effect UI HTML. Expiration is still checked when rendering
+  invitations and when acting on them.
+
+  Update the minimum supported `@krak-stack/registry` version to `0.11.15`.
+
 ## 0.8.2
 
 ### Patch Changes

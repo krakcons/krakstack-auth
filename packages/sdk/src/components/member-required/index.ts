@@ -1,7 +1,7 @@
-import { Cause, Effect, Schema, Stream } from "effect";
+import { Cause, Effect, Schema } from "effect";
 import { HttpClientError } from "effect/http";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Query, Subscription, UiSchema } from "effect/ui";
+import { Command, Component, Query, UiSchema } from "effect/ui";
 import {
   AuthForbidden,
   AuthUnauthorized,
@@ -151,23 +151,10 @@ export const MemberRequiredMessage = UiSchema.TaggedEnum({
     scope: MemberAccessScope,
     error: Schema.optional(Schema.String),
   },
-  ExpirationReached: {},
   Refresh: {},
   SwitchRequested: SwitchArgs.fields,
   SwitchFailed: {},
 }).annotate({ identifier: "MemberRequiredMessage" });
-
-export const invitationExpiry = (invitation: { readonly expiresAt: Date }) =>
-  Subscription.make(
-    `auth/MemberInvitationExpiry/${invitation.expiresAt.getTime()}`,
-    Stream.fromEffect(
-      Effect.suspend(() =>
-        Effect.sleep(
-          Math.max(0, invitation.expiresAt.getTime() - Date.now()),
-        ).pipe(Effect.as(MemberRequiredMessage.ExpirationReached())),
-      ),
-    ),
-  );
 
 export class RefreshMemberAccess extends Command.Service<RefreshMemberAccess>()(
   "auth/RefreshMemberAccess",
@@ -254,7 +241,6 @@ const Model = Schema.Struct({
       error: Schema.optional(Schema.String),
     }),
   ),
-  expirationTick: Schema.Number,
   switchStatus: Schema.Literals(["idle", "pending", "failed"]),
 }).annotate({ identifier: "MemberRequiredModel" });
 
@@ -341,8 +327,6 @@ const update: (
     sameScope($.model.pending, scope)
       ? $.evolve({ pending: undefined, latest: { scope, error } })
       : $.model,
-  ExpirationReached: ($) =>
-    $.evolve({ expirationTick: $.model.expirationTick + 1 }),
   Refresh: ($) => $.run(RefreshMemberAccess.make({})),
   SwitchRequested: ($, { signInHref, baseUrl }) =>
     $.model.switchStatus === "pending"
@@ -354,6 +338,6 @@ const update: (
 });
 
 export const memberRequiredBehaviours = {
-  init: (): State => ({ expirationTick: 0, switchStatus: "idle" }),
+  init: (): State => ({ switchStatus: "idle" }),
   update,
 };

@@ -87,7 +87,6 @@ import {
 import {
   invitationDisplayStatus,
   isInvitationExpired,
-  useInvitationExpirationClock,
 } from "../invitation-expiration.js";
 import { assetUrl, cn } from "../utils.js";
 import { organizationSwitcherClasses as classes } from "./classes.js";
@@ -984,7 +983,7 @@ function UserInvitationsManager({
     null,
   );
   const [actionError, setActionError] = useState<string | null>(null);
-  const invitationNow = useInvitationExpirationClock(invitations);
+  const invitationNow = Date.now();
   const acceptInvitation = async (invitation: UserInvitationSummary) => {
     if (isInvitationExpired(invitation)) return;
 

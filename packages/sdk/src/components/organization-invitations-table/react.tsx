@@ -80,7 +80,7 @@ const InvitationList = ({
     messages,
     pending,
   } = props;
-  const { model, queries, send } = React.useView(InvitationTableModel, props, {
+  const { queries, send } = React.useView(InvitationTableModel, props, {
     onEmit: ({ invitationId }) => {
       const invitation = AsyncResult.getOrElse(
         queries?.invitations ?? AsyncResult.initial(),
@@ -95,7 +95,7 @@ const InvitationList = ({
   const rows = pendingInvitations(
     AsyncResult.getOrElse(invitations, () => []),
   ).filter((invitation) => invitation.organizationId === organizationId);
-  const now = Math.max(model.now, Date.now());
+  const now = Date.now();
   const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
   const columns: DataTableColDef<AuthInvitation>[] = [
     { field: "email", headerName: labels.organization_member_email },

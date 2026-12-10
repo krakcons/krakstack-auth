@@ -26,7 +26,6 @@ const Model = Schema.Struct({
   pending: Schema.Boolean,
   profilePending: Schema.optionalKey(Schema.Boolean),
   result: Schema.optional(OrganizationActionResult),
-  invitationNow: Schema.optionalKey(Schema.Number),
   inviting: Schema.optionalKey(Schema.Boolean),
   editingMember: Schema.optional(
     Schema.Struct({
@@ -44,7 +43,6 @@ export const OrganizationSwitcherMessage = UiSchema.TaggedEnum({
   MenuRequested: { open: Schema.Boolean },
   ProjectsToggled: {},
   DeletionRequested: { open: Schema.Boolean },
-  InvitationClockAdvanced: { now: Schema.Number },
   InviteFormRequested: { open: Schema.Boolean },
   MemberRoleEditorRequested: {
     organizationId: Schema.String,
@@ -87,7 +85,6 @@ const update: (
   Component.define(organizationSwitcherOptions).update({
     DataChanged: ($) => $.model,
     ProfilePendingChanged: ($, { pending }) => $.evolve({ profilePending: pending }),
-    InvitationClockAdvanced: ($, { now }) => $.evolve({ invitationNow: now }),
     InviteFormRequested: ($, { open }) =>
       $.model.pending
         ? $.model

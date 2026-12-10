@@ -1,6 +1,8 @@
 import { expect, it } from "@effect/vitest";
-import { Effect, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema } from "effect";
 import { FetchHttpClient } from "effect/http";
+import { Query, Renderer } from "effect/ui";
+import { TestHtmlHost } from "effect/ui/html/testing";
 import { mockFetch } from "../../../test/fetch.js";
 import {
   RunSignin,
@@ -34,7 +36,7 @@ it.effect(
         intent: "google",
         fields: Redacted.make({ email: "", password: "", otp: "" }),
         defaultRedirectTo: "/admin",
-      } satisfies typeof RunSignin.args.Type;
+      } as const;
 
       for (const oauthQuery of [undefined, Redacted.make(signed)]) {
         const result = yield* run({ ...args, oauthQuery }).pipe(
@@ -52,7 +54,7 @@ it.effect(
           ),
         }),
       );
-      expect(payloads.map(decode)).toEqual([
+      expect(payloads.map((payload) => decode(payload))).toEqual([
         { provider: "google" },
         {
           provider: "google",
@@ -60,7 +62,14 @@ it.effect(
           additionalData: { query: signed },
         },
       ]);
-    }).pipe(Effect.provide(RunSignin.live)),
+    }).pipe(
+      Effect.provide(RunSignin.live),
+      Effect.provide(Query.layer()),
+      Effect.provide(TestHtmlHost.layer()),
+      Effect.provideService(Renderer.Refs, {
+        lookup: () => Effect.succeed(Option.none()),
+      }),
+    ),
 );
 
 it("uses the same available actions for display and submission", () => {
