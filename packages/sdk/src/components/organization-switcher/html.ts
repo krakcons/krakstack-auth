@@ -21,6 +21,7 @@ import {
   Plus,
   ShieldCheck,
   Trash2,
+  UserPlus,
   Users,
 } from "@krak-stack/registry/lucide-effect";
 import { Effect, Redacted, Schema, Stream } from "effect";
@@ -50,6 +51,8 @@ import {
 } from "../../roles.js";
 import { cn } from "../utils.js";
 import { organizationSwitcherClasses as classes } from "./classes.js";
+import { scrollableDialogClasses } from "../scrollable-dialog-classes.js";
+import { BackButton } from "../back-button/html.js";
 import {
   AuthProviderState,
   GetActiveAuthOrganization,
@@ -860,25 +863,19 @@ const Switcher = Html.component({
     const memberRoleEditor = () =>
       active &&
       editingMember &&
-      h.div.class("grid gap-4").children(
-        Button(h, {
-          props: { type: "button" },
-          variant: "outline",
-          onPress: Message.MemberRoleEditorRequested({ organizationId: active.id }),
-        }).class("justify-self-start").children(m.organization_back()),
-        OrganizationMemberRolesForm(h, {
-          key: `${active.id}:${editingMember.id}`,
-          props: {
-            organizationId: active.id,
-            memberId: editingMember.id,
-            role: editingMember.role,
-            baseUrl,
-            locale,
-            messages: h.props.messages,
-          },
-          onEmit: () => Message.MemberRoleEditorRequested({ organizationId: active.id }),
-        }),
-      );
+      OrganizationMemberRolesForm(h, {
+        key: `${active.id}:${editingMember.id}`,
+        props: {
+          organizationId: active.id,
+          memberId: editingMember.id,
+          role: editingMember.role,
+          baseUrl,
+          locale,
+          messages: h.props.messages,
+        },
+        onEmit: () =>
+          Message.MemberRoleEditorRequested({ organizationId: active.id }),
+      });
     const inviting =
       dialog === "members" && capabilities.canUpdate && model.inviting;
     const members = () =>
@@ -1029,6 +1026,7 @@ const Switcher = Html.component({
                     props: { baseUrl, organizationId: active.id, locale, messages: h.props.messages },
                   })
                 : keys();
+    const showMembersHeader = !deleting && dialog === "members";
     return h.div.children(
       trigger,
       invitationClock,
@@ -1042,13 +1040,15 @@ const Switcher = Html.component({
             DialogBackdrop(h, parts, { class: "z-50" }),
             DialogViewport(h, parts, { class: "z-50" }).children(
               DialogPopup(h, parts, {
-                class:
+                class: cn(
                   !deleting &&
-                  (dialog === "members" ||
-                    dialog === "apiKeys" ||
-                    dialog === "security")
+                    (dialog === "members" ||
+                      dialog === "apiKeys" ||
+                      dialog === "security")
                     ? "max-h-[90vh] min-w-0 max-w-4xl overflow-y-auto"
                     : "max-h-[90vh] min-w-0 max-w-2xl overflow-y-auto",
+                  showMembersHeader && scrollableDialogClasses.htmlBodyGap,
+                ),
               })
                 .attrs({
                   "aria-labelledby": keyHeaderIds?.title,
@@ -1060,27 +1060,37 @@ const Switcher = Html.component({
                     disabled: model.pending || ((dialog === "create" || dialog === "manage") && model.profilePending === true),
                   }),
                   !keyHeaderIds &&
-                    DialogHeader(h, { class: dialogHeaderDivider }).children(
-                      h.div
-                        .class("flex flex-wrap items-end justify-between gap-4")
-                        .children(
-                          h.div
-                            .class("grid min-w-0 gap-1.5")
-                            .children(
-                              DialogTitle(h, parts).children(title),
-                              DialogDescription(h, parts).children(description),
-                            ),
-                          !deleting &&
-                            dialog === "members" &&
-                            !editingMember &&
-                            capabilities.canUpdate &&
-                            button(
-                              inviting
-                                ? m.organization_back()
-                                : m.organization_invite_member_title(),
-                              Message.InviteFormRequested({ open: !inviting }),
-                              inviting ? "outline" : "default",
-                            ),
+                    DialogHeader(h, {
+                      class: showMembersHeader
+                        ? `${scrollableDialogClasses.header} ${scrollableDialogClasses.htmlHeaderDivider}`
+                        : dialogHeaderDivider,
+                    }).children(
+                      showMembersHeader &&
+                        capabilities.canUpdate &&
+                        (editingMember || inviting) &&
+                        BackButton(h, {
+                          label: m.organization_back(),
+                          disabled: model.pending,
+                          onPress:
+                            editingMember && active
+                              ? Message.MemberRoleEditorRequested({
+                                  organizationId: active.id,
+                                })
+                              : Message.InviteFormRequested({ open: false }),
+                        }),
+                      DialogTitle(h, parts).children(title),
+                      DialogDescription(h, parts).children(description),
+                      showMembersHeader &&
+                        capabilities.canUpdate &&
+                        !editingMember &&
+                        !inviting &&
+                        Button(h, {
+                          class: scrollableDialogClasses.action,
+                          onPress: Message.InviteFormRequested({ open: true }),
+                          props: { type: "button", disabled: model.pending },
+                        }).children(
+                          UserPlus(h, { size: 16 }),
+                          m.organization_invite_member_title(),
                         ),
                     ),
                   panel,

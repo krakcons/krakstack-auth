@@ -1,6 +1,6 @@
 import { CopyButton } from "@krak-stack/registry/copy-button/html";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
-import { ArrowLeft, Plus } from "@krak-stack/registry/lucide-effect";
+import { Plus } from "@krak-stack/registry/lucide-effect";
 import { Button } from "@/components/effectcn/button";
 import { DialogHeader, dialogHeaderDivider } from "@/components/effectcn/dialog";
 import { Redacted } from "effect";
@@ -9,6 +9,8 @@ import { Html } from "effect/ui/html";
 import { ApiKeyForm } from "../api-key-form/html.js";
 import { apiKeyFormKey } from "../api-key-form/index.js";
 import { ApiKeysTable } from "../api-keys-table/html.js";
+import { BackButton } from "../back-button/html.js";
+import { scrollableDialogClasses } from "../scrollable-dialog-classes.js";
 import {
   apiKeyCopy,
   apiKeyPanelBehaviours,
@@ -33,23 +35,27 @@ export const ApiKeyManagementPanel = Html.component({
     const { screen, pending, issue, secret } = model;
     const titleId = props.dialogHeaderIds?.title ?? h.id("title");
     const descriptionId = props.dialogHeaderIds?.description;
+    const inDialog = props.dialogHeaderIds !== undefined;
     const list = screen === "list";
     const { title, description } = apiKeyPanelHeading(props, screen, m);
     const status = (text: string) =>
       h.p.class("text-muted-foreground text-sm").attr("role", "status").children(text);
     const formProps = { ...props, keyData: model.editing };
     return h.section
-      .class("grid min-w-0 gap-4")
+      .class(`grid min-w-0 ${inDialog ? scrollableDialogClasses.htmlBodyGap : "gap-4"}`)
       .attr("aria-labelledby", descriptionId ? undefined : titleId)
       .children(
-        DialogHeader(h, { class: dialogHeaderDivider }).children(
+        DialogHeader(h, {
+          class: inDialog
+            ? `${scrollableDialogClasses.header} ${scrollableDialogClasses.htmlHeaderDivider}`
+            : dialogHeaderDivider,
+        }).children(
           !list &&
-            Button(h, {
-              props: { type: "button", disabled: pending },
-              variant: "link",
-              class: "w-fit p-0",
+            BackButton(h, {
+              label: m.user_api_key_back(),
+              disabled: pending,
               onPress: Message.Back(),
-            }).children(ArrowLeft(h, { size: 16 }), m.user_api_key_back()),
+            }),
           h.h2.class("text-xl font-semibold").attr("id", titleId).children(title),
           h.p
             .attr("id", descriptionId)
@@ -58,7 +64,7 @@ export const ApiKeyManagementPanel = Html.component({
           list &&
             Button(h, {
               props: { type: "button", disabled: pending },
-              class: "w-fit",
+              class: inDialog ? scrollableDialogClasses.action : "w-fit",
               onPress: Message.Create(),
             }).children(Plus(h, { size: 16 }), m.user_api_key_create_title()),
         ),

@@ -141,16 +141,17 @@ it.effect("validates an invitation and refreshes the member view after sending",
     const play = yield* HtmlPlay.make(Preview, { locale: "en", baseUrl });
     yield* play.click(HtmlLocator.role("button", { name: `${organization.name} ${organization.slug}` }));
     yield* play.click(HtmlLocator.role("menuitem", { name: "Members" }));
-    const invite = HtmlLocator.role("button", { name: "Invite a member" });
-    yield* play.click(invite);
-    yield* play.submit(invite);
+    const openInvite = HtmlLocator.role("button", { name: "Invite a member" });
+    const submitInvite = HtmlLocator.role("button", { name: "Invite" });
+    yield* play.click(openInvite);
+    yield* play.submit(submitInvite);
     yield* play.expect(HtmlLocator.role("alert")).toHaveCount(1);
     expect(calls).toEqual([]);
 
     yield* play.type(HtmlLocator.role("textbox", { name: "Email" }), " teammate@example.test ");
     yield* play.click(HtmlLocator.role("combobox", { name: "Role" }));
     yield* play.click(HtmlLocator.role("option", { name: "Admin" }));
-    yield* play.submit(invite);
+    yield* play.submit(submitInvite);
     expect(calls).toContainEqual({
       path: "/api/auth/organization/invite-member",
       body: { email: "teammate@example.test", role: "admin", organizationId: organization.id },

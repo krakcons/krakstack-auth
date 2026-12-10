@@ -36,7 +36,6 @@ import { AsyncResult } from "effect/reactivity";
 import type { OrganizationLocale } from "../../schema.js";
 import { GetInvitationOrganizationProfile } from "./queries.js";
 import {
-  ArrowLeft,
   Building2,
   Check,
   ChevronsUpDown,
@@ -92,6 +91,8 @@ import {
 } from "../invitation-expiration.js";
 import { assetUrl, cn } from "../utils.js";
 import { organizationSwitcherClasses as classes } from "./classes.js";
+import { scrollableDialogClasses } from "../scrollable-dialog-classes.js";
+import { BackButton } from "../back-button/react.js";
 import {
   AuthUIStylesContext,
   AppBrand,
@@ -1258,7 +1259,11 @@ function OrganizationMembersManager({
     return (
       <>
         <ScrollableDialogHeader>
-          <DialogHeader>
+          <DialogHeader className={scrollableDialogClasses.header}>
+            <BackButton
+              label={m.organization_back()}
+              onClick={() => setEditingMember(null)}
+            />
             <DialogTitle className="text-2xl">
               {m.organization_member_role_edit()}
             </DialogTitle>
@@ -1270,15 +1275,6 @@ function OrganizationMembersManager({
           </DialogHeader>
         </ScrollableDialogHeader>
         <ScrollableDialogBody>
-          <Button
-            className="mb-4"
-            type="button"
-            variant="secondary"
-            onClick={() => setEditingMember(null)}
-          >
-            <ArrowLeft />
-            {m.organization_back()}
-          </Button>
           <OrganizationMemberRolesForm
             baseUrl={baseUrl}
             organizationId={organization.id}
@@ -1296,41 +1292,35 @@ function OrganizationMembersManager({
   return (
     <>
       <ScrollableDialogHeader>
-        <DialogHeader className="sm:flex-row sm:items-end sm:justify-between sm:gap-4">
-          <div className="flex min-w-0 flex-col gap-2">
-            <DialogTitle className="text-2xl">
-              {inviting
-                ? m.organization_invite_member_title()
-                : m.organization_members_title()}
-            </DialogTitle>
-            <DialogDescription>
-              {inviting
-                ? m.organization_invite_member_description()
-                : m.organization_members_dialog_description({
-                    name: organization.name,
-                  })}
-            </DialogDescription>
-          </div>
-          {inviting ? (
-            <Button
-              className="mt-2 w-fit sm:mt-0"
+        <DialogHeader className={scrollableDialogClasses.header}>
+          {inviting && (
+            <BackButton
+              label={m.organization_back()}
               onClick={() => setInviting(false)}
-              type="button"
-              variant="secondary"
-            >
-              <ArrowLeft />
-              {m.organization_back()}
-            </Button>
-          ) : canInviteMembers ? (
+            />
+          )}
+          <DialogTitle className="text-2xl">
+            {inviting
+              ? m.organization_invite_member_title()
+              : m.organization_members_title()}
+          </DialogTitle>
+          <DialogDescription>
+            {inviting
+              ? m.organization_invite_member_description()
+              : m.organization_members_dialog_description({
+                  name: organization.name,
+                })}
+          </DialogDescription>
+          {!inviting && canInviteMembers && (
             <Button
-              className="mt-2 w-fit sm:mt-0"
+              className={scrollableDialogClasses.action}
               onClick={() => setInviting(true)}
               type="button"
             >
               <UserPlus />
               {m.organization_invite_member_title()}
             </Button>
-          ) : null}
+          )}
         </DialogHeader>
       </ScrollableDialogHeader>
       <ScrollableDialogBody className="flex min-w-0 flex-col gap-5">

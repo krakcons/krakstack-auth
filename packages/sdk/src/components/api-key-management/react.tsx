@@ -4,11 +4,13 @@ import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/reac
 import { Button } from "@/components/ui/button";
 import { Redacted } from "effect";
 import { Component } from "effect/ui";
-import { ArrowLeft, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useEffect, useId } from "react";
 import { ApiKeyForm } from "../api-key-form/react.js";
 import { ApiKeysTable } from "../api-keys-table/react.js";
-import { DialogDescription, DialogTitle } from "../appearance.js";
+import { DialogDescription, DialogHeader, DialogTitle } from "../appearance.js";
+import { BackButton } from "../back-button/react.js";
+import { scrollableDialogClasses } from "../scrollable-dialog-classes.js";
 import { ScrollableDialogBody, ScrollableDialogHeader } from "../scrollable-dialog.js";
 import {
   apiKeyCopy,
@@ -43,47 +45,36 @@ const ScopedPanel = ({ inDialog, ...props }: Props) => {
   const { title, description } = apiKeyPanelHeading(props, screen, m);
   const titleId = props.dialogHeaderIds?.title ?? id;
   const descriptionId = props.dialogHeaderIds?.description;
+  const back = !list && (
+    <BackButton
+      label={m.user_api_key_back()}
+      disabled={pending}
+      onClick={() => send(Message.Back())}
+    />
+  );
+  const create = list && (
+    <Button
+      className={inDialog ? scrollableDialogClasses.action : "w-fit"}
+      type="button"
+      disabled={pending}
+      onClick={() => send(Message.Create())}
+    >
+      <Plus />
+      {m.user_api_key_create_title()}
+    </Button>
+  );
   const heading = (
     <>
-      {!list && (
-        <Button
-          className="h-auto w-fit p-0"
-          type="button"
-          variant="link"
-          disabled={pending}
-          onClick={() => send(Message.Back())}
-        >
-          <ArrowLeft />
-          {m.user_api_key_back()}
-        </Button>
-      )}
+      {back}
       <div className="flex min-w-0 flex-col gap-2">
-        {inDialog ? (
-          <DialogTitle className="text-2xl">{title}</DialogTitle>
-        ) : (
-          <h2 id={titleId} className="text-xl font-semibold">
-            {title}
-          </h2>
-        )}
-        {inDialog ? (
-          <DialogDescription>{description}</DialogDescription>
-        ) : (
-          <p id={descriptionId} className="text-muted-foreground text-sm">
-            {description}
-          </p>
-        )}
+        <h2 id={titleId} className="text-xl font-semibold">
+          {title}
+        </h2>
+        <p id={descriptionId} className="text-muted-foreground text-sm">
+          {description}
+        </p>
       </div>
-      {list && (
-        <Button
-          className="w-fit"
-          type="button"
-          disabled={pending}
-          onClick={() => send(Message.Create())}
-        >
-          <Plus />
-          {m.user_api_key_create_title()}
-        </Button>
-      )}
+      {create}
     </>
   );
   const body = list ? (
@@ -134,7 +125,14 @@ const ScopedPanel = ({ inDialog, ...props }: Props) => {
   );
   return inDialog ? (
     <>
-      <ScrollableDialogHeader>{heading}</ScrollableDialogHeader>
+      <ScrollableDialogHeader>
+        <DialogHeader className={scrollableDialogClasses.header}>
+          {back}
+          <DialogTitle className="text-2xl">{title}</DialogTitle>
+          <DialogDescription>{description}</DialogDescription>
+          {create}
+        </DialogHeader>
+      </ScrollableDialogHeader>
       <ScrollableDialogBody>{body}</ScrollableDialogBody>
     </>
   ) : (
