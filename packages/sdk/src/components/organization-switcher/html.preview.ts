@@ -53,5 +53,7 @@ export const Preview = Html.component({
 export const mountPreview = ({ locale }: Pick<typeof Props.Type, "locale">) =>
   makeHtmlPreviewMount(Preview, {
     locale,
-    baseUrl: registerAuthPreview(locale, true),
+    baseUrl: registerAuthPreview(locale, true, false, false, {
+      organizationSwitcher: true,
+    }),
   });

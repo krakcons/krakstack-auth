@@ -68,8 +68,8 @@ type ProjectsResult = AsyncResult.AsyncResult<
 export const associatedProjectsNoticeData = (
   props: AssociatedProjectsNoticeProps,
   queries?: {
-    organizationProjects: ProjectsResult;
-    accountProjects: ProjectsResult;
+    organizationProjects?: ProjectsResult;
+    accountProjects?: ProjectsResult;
   },
 ) => {
   const result =

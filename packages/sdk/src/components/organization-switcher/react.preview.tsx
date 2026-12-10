@@ -3,7 +3,7 @@ import { OrganizationSwitcher } from "./react.js";
 import { organizationSwitcherPreviewProps } from "./index.preview.js";
 
 export const Preview = ({ locale }: AuthPreviewProps) => (
-  <AuthPreview locale={locale} signedIn>
+  <AuthPreview locale={locale} signedIn organizationSwitcher>
     <OrganizationSwitcher {...organizationSwitcherPreviewProps} />
   </AuthPreview>
 );

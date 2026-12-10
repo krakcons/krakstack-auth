@@ -21,6 +21,7 @@ const Dialog = Schema.NullOr(OrganizationSwitcherDialogSchema);
 const Model = Schema.Struct({
   dialog: Dialog,
   menuOpen: Schema.Boolean,
+  projectsExpanded: Schema.Boolean,
   deleting: Schema.Boolean,
   pending: Schema.Boolean,
   profilePending: Schema.optionalKey(Schema.Boolean),
@@ -41,6 +42,7 @@ export const OrganizationSwitcherMessage = UiSchema.TaggedEnum({
   ProfilePendingChanged: { pending: Schema.Boolean },
   DataChanged: {},
   MenuRequested: { open: Schema.Boolean },
+  ProjectsToggled: {},
   DeletionRequested: { open: Schema.Boolean },
   InvitationClockAdvanced: { now: Schema.Number },
   InviteFormRequested: { open: Schema.Boolean },
@@ -90,7 +92,10 @@ const update: (
       $.model.pending
         ? $.model
         : $.evolve({ inviting: open, result: undefined }),
-    MenuRequested: ($, { open }) => $.evolve({ menuOpen: open }),
+    MenuRequested: ($, { open }) =>
+      $.evolve({ menuOpen: open, projectsExpanded: false }),
+    ProjectsToggled: ($) =>
+      $.evolve({ projectsExpanded: !$.model.projectsExpanded }),
     DialogRequested: ($, { dialog }) => {
       if ($.model.profilePending && dialog === null &&
         (currentDialog($.props, $.model) === "create" || currentDialog($.props, $.model) === "manage")) return $.model;
@@ -176,6 +181,7 @@ export const organizationSwitcherBehaviours = {
   init: ({ props }: { props: OrganizationSwitcherProps }): Model => ({
     dialog: props.defaultDialog ?? null,
     menuOpen: false,
+    projectsExpanded: false,
     deleting: false,
     pending: false,
   }),

@@ -487,7 +487,7 @@ const OrganizationSwitcherContent = ({
             }
           />
           <DropdownMenuContent
-            className={cn(classes.menu, "rounded-lg")}
+            className={classes.menu}
             side={side}
             align="end"
             sideOffset={4}
@@ -534,8 +534,7 @@ const OrganizationSwitcherContent = ({
               {canSwitchOrganizations && selectableOrganizations.length ? (
                 <div
                   className={cn(
-                    scrollOrganizationList &&
-                      "max-h-64 overflow-y-auto overscroll-contain",
+                    scrollOrganizationList && classes.scrollOrganizationList,
                   )}
                 >
                   {selectableOrganizations.map((organization) => {

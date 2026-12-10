@@ -2,7 +2,11 @@ import { Button } from "@/components/effectcn/button";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { AppBrand } from "@krak-stack/registry/app-brand/html";
 import { AssociatedProjectsNotice } from "../associated-projects-notice/html.js";
-import { associatedProjectsNoticeLayers } from "../associated-projects-notice/index.js";
+import { associatedProjectsClasses as projectClasses } from "../associated-projects-notice/classes.js";
+import {
+  associatedProjectsNoticeData,
+  associatedProjectsNoticeLayers,
+} from "../associated-projects-notice/index.js";
 import {
   DataTable as RegistryDataTable,
   type DataTableColumn,
@@ -88,7 +92,10 @@ import {
   organizationMessageFns,
   organizationSwitcherMessages,
 } from "./messages.js";
-import { ListOrganizationMembers } from "./queries.js";
+import {
+  ListOrganizationMembers,
+  ListOrganizationProjects,
+} from "./queries.js";
 import type {
   OrganizationSummary,
   OrganizationSwitcherDialog,
@@ -123,14 +130,12 @@ type SelfContained<T> =
     : never;
 const DataTable = RegistryDataTable as SelfContained<typeof RegistryDataTable>;
 
-const memberDirectoryArgs = ({
+const activeOrganizationArgs = ({
   props,
-  model,
   reads,
   queries,
 }: {
   props: Parameters<typeof currentDialog>[0];
-  model: Parameters<typeof currentDialog>[1];
   reads: { auth?: AuthProviderSharedState };
   queries: {
     active: AsyncResult.AsyncResult<
@@ -139,7 +144,6 @@ const memberDirectoryArgs = ({
     >;
   };
 }) => {
-  if (currentDialog(props, model) !== "members") return;
   const baseUrl = props.baseUrl ?? reads.auth?.baseUrl;
   const provider = reads.auth?.baseUrl === baseUrl ? reads.auth : undefined;
   const active = AsyncResult.getOrElse(
@@ -237,7 +241,20 @@ const Switcher = Html.component({
     },
     members: {
       query: ListOrganizationMembers,
-      args: memberDirectoryArgs,
+      args: (context) =>
+        currentDialog(context.props, context.model) === "members"
+          ? activeOrganizationArgs(context)
+          : undefined,
+      onChange: dataChanged,
+      restore: false,
+      dropPrevious: true,
+    },
+    organizationProjects: {
+      query: ListOrganizationProjects,
+      args: (context) =>
+        context.model.menuOpen && !context.props.hideTrigger
+          ? activeOrganizationArgs(context)
+          : undefined,
       onChange: dataChanged,
       restore: false,
       dropPrevious: true,
@@ -348,7 +365,12 @@ const Switcher = Html.component({
               ? { visual: classes.brand.itemVisual }
               : undefined,
         },
-        slots: { icon: Building2(h, { size: 16 }) },
+        slots: {
+          icon: Building2(h, {
+            size: 16,
+            className: placement === "item" ? "text-inherit!" : undefined,
+          }),
+        },
       });
     };
     const menuActions = [
@@ -437,6 +459,19 @@ const Switcher = Html.component({
         : AsyncResult.isFailure(organizationsResult) || !active
           ? m.organization_switcher_empty()
           : m.organization_switcher_no_other_organizations();
+    const viewProjects = m.organization_projects_view();
+    const projects =
+      active &&
+      associatedProjectsNoticeData(
+        {
+          baseUrl,
+          target: { kind: "organization", organizationId: active.id },
+          summary: m.organization_projects_summary(),
+          viewLabel: viewProjects,
+        },
+        h.queries,
+      );
+    const projectListId = h.id("organization-projects");
     const size = h.props.size;
     const kitSize =
       size === "xs"
@@ -452,6 +487,14 @@ const Switcher = Html.component({
           props: {
             open: model.menuOpen,
             items: [
+              ...(projects
+                ? [
+                    {
+                      value: "projects",
+                      label: `${projects.summary} ${viewProjects}`,
+                    },
+                  ]
+                : []),
               ...organizations.map((organization) => ({
                 value: `org:${organization.id}`,
                 label: organizationDisplay(organization, m, baseUrl, locale)
@@ -475,6 +518,7 @@ const Switcher = Html.component({
             if (event._tag === "RequestedClose")
               return Message.MenuRequested({ open: false });
             if (event._tag !== "Picked") return;
+            if (event.value === "projects") return Message.ProjectsToggled();
             const organization = organizations.find(
               ({ id }) => event.value === `org:${id}`,
             );
@@ -493,8 +537,11 @@ const Switcher = Html.component({
               }>,
             ) =>
               entries.map(({ value, icon, label }) =>
-                MenuItem(h, menu, { value }).children(
-                  icon(h, { size: 16 }),
+                 MenuItem(h, menu, {
+                   value,
+                   variant: value === "delete" ? "destructive" : "default",
+                 }).children(
+                   icon(h, { size: 16, className: "text-inherit!" }),
                   h.span.class("flex-1").children(label),
                   value === "invitations" &&
                     invitations.length > 0 &&
@@ -543,16 +590,48 @@ const Switcher = Html.component({
               MenuPositioner(h, menu, { class: "z-50" }).children(
                 MenuPopup(h, menu, { class: classes.menu }).children(
                   brand(active, "header"),
-                  model.menuOpen && active &&
-                    AssociatedProjectsNotice(h, {
-                      key: JSON.stringify(["menu", baseUrl, active.id]),
-                      props: {
-                        baseUrl,
-                        target: { kind: "organization", organizationId: active.id },
-                        summary: m.organization_projects_summary(),
-                        viewLabel: m.organization_projects_view(),
-                      },
-                    }),
+                   projects &&
+                     h.div.class(projectClasses.root).children(
+                       h.div.class(projectClasses.details).children(
+                         menu.item({
+                           value: "projects",
+                           closeOnClick: false,
+                           element: h.div.class(
+                             cn(
+                               projectClasses.summary,
+                               "w-fit rounded-sm focus-visible:outline-2 focus-visible:outline-ring",
+                             ),
+                           ),
+                         })
+                           .attrs({
+                             "aria-expanded": model.projectsExpanded
+                               ? "true"
+                               : "false",
+                             "aria-controls": projectListId,
+                           })
+                           .children(
+                             projects.summary,
+                             " ",
+                             h.span
+                               .class(projectClasses.viewLabel)
+                               .children(viewProjects),
+                           ),
+                         h.ul
+                           .attrs({
+                             id: projectListId,
+                             hidden: model.projectsExpanded ? undefined : "",
+                             role: "list",
+                           })
+                           .class(
+                             model.projectsExpanded ? projectClasses.list : "",
+                           )
+                           .children(
+                             projects.projects.map(({ name }) =>
+                               h.li.class(projectClasses.badge).children(name),
+                             ),
+                           ),
+                       ),
+                     ),
                   h.slots.menuActions,
                   capabilities.canSwitch && MenuSeparator(h, menu),
                   capabilities.canSwitch &&
@@ -560,7 +639,7 @@ const Switcher = Html.component({
                       ? h.div
                           .class(
                             organizations.length > 5
-                              ? "max-h-64 overflow-y-auto overscroll-contain"
+                               ? classes.scrollOrganizationList
                               : "",
                           )
                           .children(

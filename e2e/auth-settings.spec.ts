@@ -34,7 +34,50 @@ test("HTML menus and selects keep their native popover wrappers transparent in d
   await expect(positioner).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 });
 
+test("HTML organization projects expand in place with mouse and keyboard", async ({
+  page,
+}) => {
+  await page.goto(
+    "/e2e/fixtures/auth-settings.html?platform=html&component=organization",
+  );
+  const trigger = page.getByRole("button", { name: /example studio/i });
+  await trigger.click();
+  const menu = page.getByRole("menu");
+  const view = menu.getByRole("menuitem", { name: /used by .* projects\. view/i });
+  const projects = menu.getByRole("list");
+  await expect(view).toHaveAttribute("aria-expanded", "false");
+  await expect(projects).toBeHidden();
+
+  await view.click();
+  await expect(view).toHaveAttribute("aria-expanded", "true");
+  await expect(projects.getByRole("listitem")).toHaveCount(2);
+  await expect(projects).toBeVisible();
+  await view.press("Enter");
+  await expect(view).toHaveAttribute("aria-expanded", "false");
+  await expect(projects).toBeHidden();
+
+  await view.press("Space");
+  await expect(projects).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.press("ArrowDown");
+  await expect(view).toHaveAttribute("aria-expanded", "false");
+});
+
 for (const platform of ["react", "html"]) {
+  test(`${platform}: switches between sample organizations`, async ({ page }) => {
+    await page.goto(
+      `/e2e/fixtures/auth-settings.html?platform=${platform}&component=organization`,
+    );
+    await page.getByRole("button", { name: /example studio/i }).click();
+    await page.getByRole("menuitem", { name: /northstar design/i }).click();
+    const trigger = page.getByRole("button", { name: /northstar design/i });
+    await trigger.click();
+    await expect(page.getByRole("menuitem", { name: /example studio/i })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /fieldwork research/i })).toBeVisible();
+  });
+
   test(`${platform}: opens the invite form separately from the member table`, async ({
     page,
   }) => {

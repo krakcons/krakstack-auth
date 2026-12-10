@@ -9,6 +9,8 @@ import {
   Outlet,
 } from "@tanstack/react-router";
 import { Suspense, useState, type ReactNode } from "react";
+import { Option, Schema } from "effect";
+import { SetActiveOrganizationPayload } from "../auth/schema.js";
 import { registerAuthFixtureTransport } from "./auth-client-api.js";
 import { AuthProviderView } from "./auth-provider/view.js";
 import { m } from "@/paraglide/messages";
@@ -31,8 +33,9 @@ const fixtureBaseUrl = (
   signedIn: boolean,
   allowSignOut: boolean,
   google: boolean,
+  organizationSwitcher: boolean,
 ) =>
-  `https://${signedIn ? "account" : "guest"}-${locale}${allowSignOut ? "-switch" : ""}${google ? "-google" : ""}.auth-preview.invalid`;
+  `https://${signedIn ? "account" : "guest"}-${locale}${allowSignOut ? "-switch" : ""}${google ? "-google" : ""}${organizationSwitcher ? "-organizations" : ""}.auth-preview.invalid`;
 
 const preferences = (locale: Locale, google = false) =>
   previewProjectConfig(m.component_docs_demo_project({}, { locale }), google);
@@ -48,18 +51,40 @@ export const previewOrganization = (locale: Locale) => ({
   memberCount: 2,
 });
 
+const SwitchOrganization = Schema.fromJsonString(SetActiveOrganizationPayload);
+
 const mockAuth = (
+  baseUrl: string,
   locale: Locale,
   signedIn: boolean,
   allowSignOut: boolean,
   google: boolean,
-): typeof globalThis.fetch =>
-  Object.assign(
+  organizationSwitcher: boolean,
+): typeof globalThis.fetch => {
+  const primaryOrganization = previewOrganization(locale);
+  const organizations = organizationSwitcher
+    ? [
+        primaryOrganization,
+        {
+          ...primaryOrganization,
+          id: "demo-northstar",
+          slug: "northstar-design",
+          name: m.component_docs_demo_organization_design({}, { locale }),
+        },
+        {
+          ...primaryOrganization,
+          id: "demo-fieldwork",
+          slug: "fieldwork-research",
+          name: m.component_docs_demo_organization_research({}, { locale }),
+        },
+      ]
+    : [primaryOrganization];
+  let activeOrganization = primaryOrganization;
+  return Object.assign(
     async (...[input, init]: Parameters<typeof globalThis.fetch>) => {
       const request = new Request(input, init);
       const { origin, pathname, searchParams } = new URL(request.url);
-      if (origin !== fixtureBaseUrl(locale, signedIn, allowSignOut, google))
-        return new Response(null, { status: 403 });
+      if (origin !== baseUrl) return new Response(null, { status: 403 });
       const user = {
         id: "demo-john-doe",
         name: "John Doe",
@@ -72,7 +97,7 @@ const mockAuth = (
         createdAt: date,
         updatedAt: date,
       };
-      const organization = previewOrganization(locale);
+      const organization = activeOrganization;
       const fullOrganization = {
         ...organization,
         invitations: [],
@@ -126,11 +151,25 @@ const mockAuth = (
               : null,
           );
         case "GET /api/auth/organization/list":
-          return Response.json([organization]);
+          return Response.json(organizations);
         case "GET /api/auth/organization/get-full-organization":
           return Response.json(fullOrganization);
-        case "POST /api/auth/organization/set-active":
-          return Response.json(organization);
+        case "POST /api/auth/organization/set-active": {
+          if (!organizationSwitcher) return Response.json(organization);
+          const payload = Schema.decodeUnknownOption(SwitchOrganization)(
+            await request.text(),
+          );
+          const next = Option.isSome(payload)
+            ? organizations.find(
+                ({ id, slug }) =>
+                  id === payload.value.organizationId ||
+                  slug === payload.value.organizationSlug,
+              )
+            : undefined;
+          if (!next) return new Response(null, { status: 400 });
+          activeOrganization = next;
+          return Response.json(next);
+        }
         case "GET /api/auth/organization/list-members":
           return Response.json({
             members: fullOrganization.members,
@@ -205,11 +244,13 @@ const mockAuth = (
     },
     { preconnect: () => {} },
   );
+};
 
 type SandboxProps = AuthPreviewProps & {
   signedIn?: boolean;
   allowSignOut?: boolean;
   google?: boolean;
+  organizationSwitcher?: boolean;
   path?: string;
   children: ReactNode;
 };
@@ -219,11 +260,18 @@ export const registerAuthPreview = (
   signedIn = false,
   allowSignOut = false,
   google = false,
+  { organizationSwitcher = false }: { organizationSwitcher?: boolean } = {},
 ) => {
-  const baseUrl = fixtureBaseUrl(locale, signedIn, allowSignOut, google);
+  const baseUrl = fixtureBaseUrl(
+    locale,
+    signedIn,
+    allowSignOut,
+    google,
+    organizationSwitcher,
+  );
   registerAuthFixtureTransport(
     baseUrl,
-    mockAuth(locale, signedIn, allowSignOut, google),
+    mockAuth(baseUrl, locale, signedIn, allowSignOut, google, organizationSwitcher),
   );
   return baseUrl;
 };
@@ -245,11 +293,18 @@ const AuthPreviewSandbox = ({
   signedIn = false,
   allowSignOut = false,
   google = false,
+  organizationSwitcher = false,
   path = "/demo",
   children,
 }: SandboxProps) => {
   const [router] = useState(() => {
-    const url = registerAuthPreview(locale, signedIn, allowSignOut, google);
+    const url = registerAuthPreview(
+      locale,
+      signedIn,
+      allowSignOut,
+      google,
+      { organizationSwitcher },
+    );
     const root = createRootRoute({
       component: () => (
         <AuthProviderView

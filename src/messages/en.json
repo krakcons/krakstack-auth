@@ -327,6 +327,8 @@
   "component_docs_demo_support_project": "Support Portal",
   "component_docs_demo_portfolio_project": "Personal Portfolio",
   "component_docs_demo_organization": "Example Studio",
+  "component_docs_demo_organization_design": "Northstar Design",
+  "component_docs_demo_organization_research": "Fieldwork Research",
   "component_docs_demo_requested_organization": "Northstar Workspace",
   "component_docs_demo_access_denied": "Your account doesn’t have access to {organization}.",
   "component_docs_demo_switch_account_complete": "The demo account is signed out. In your app, the user would return to the sign-in page.",
