@@ -4,9 +4,9 @@ import { LocaleSwitcher } from "@krak-stack/registry/locale-switcher";
 import { useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import {
-  AuthComponentExample,
-  getAuthComponentExample,
-} from "@/components/auth-component-example";
+  getAuthComponentPreview,
+  renderAuthComponentPreview,
+} from "@/components/auth-component-preview";
 import { loadDocument } from "@/lib/docs";
 import {
   getDocsPlatformPreference,
@@ -28,11 +28,9 @@ export const Route = createFileRoute("/docs/{-$slug}")({
         href: localizeHref(redirectTo, { locale }),
         statusCode: 301,
       });
-    const example = getAuthComponentExample(page.editSource);
+    const preview = getAuthComponentPreview(page.itemExamples);
     const platform =
-      example?.html && example.htmlUsage
-        ? getDocsPlatformPreference()
-        : undefined;
+      preview?.react && preview.html ? getDocsPlatformPreference() : undefined;
     return { page, links, platform };
   },
   headers: ({ loaderData }) =>
@@ -53,7 +51,7 @@ export const Route = createFileRoute("/docs/{-$slug}")({
 function DocsRoutePage() {
   const { page, links, platform } = Route.useLoaderData();
   const [selectedPlatform, setSelectedPlatform] = useState<ComponentPlatform>();
-  const example = getAuthComponentExample(page.editSource);
+  const preview = getAuthComponentPreview(page.itemExamples);
   const sections = {
     start: m.docs_section_start(),
     integration: m.docs_section_integration(),
@@ -113,25 +111,18 @@ function DocsRoutePage() {
             />
           </>
         ),
-        headings: example
-          ? [
-              { id: "preview", title: m.component_docs_preview(), depth: 2 },
-              { id: "usage", title: m.component_docs_usage(), depth: 2 },
-              ...page.headings,
-            ]
-          : page.headings,
-        beforeBody: example && (
-          <AuthComponentExample
-            key={page.slug}
-            locale={page.locale}
-            example={example}
-            platform={selectedPlatform ?? platform ?? "react"}
-            onPlatformChange={(next) => {
-              setSelectedPlatform(next);
-              storeDocsPlatformPreference(next);
-            }}
-          />
-        ),
+        previewTabs: preview && {
+          label: m.component_docs_preview(),
+          platformLabel: m.component_docs_platform(),
+          selected: selectedPlatform ?? platform ?? "react",
+          onSelect: (next) => {
+            if (next !== "react" && next !== "html") return;
+            setSelectedPlatform(next);
+            storeDocsPlatformPreference(next);
+          },
+          render: (platform) =>
+            renderAuthComponentPreview(preview, platform, page.locale),
+        },
       }}
     />
   );

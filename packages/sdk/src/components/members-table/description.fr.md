@@ -15,9 +15,9 @@ Utilisez `MembersTable` lorsque votre projet charge et gère ses propres membres
 
 Le composant parent fournit tout titre ou toute description visible.
 
-## Installation
+## React
 
-Exécutez `bun add @krak-stack/auth`. Avec React, importez le composant depuis `@krak-stack/auth/members-table/react` et traitez les actions de ligne avec `onAction`.
+Importez le composant depuis `@krak-stack/auth/members-table/react` et traitez les actions de ligne avec `onAction`.
 
 ## Effect UI HTML
 

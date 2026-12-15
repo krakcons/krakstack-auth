@@ -14,9 +14,9 @@ type: reference
 
 `MemberRolesForm` manages the role selection. Your project supplies the role options and handles validation and saving. No Auth provider is required. For Auth-managed organization roles, use [OrganizationMemberRolesForm](/docs/organization-member-role-editor).
 
-## Installation
+## React
 
-Run `bun add @krak-stack/auth`. For React, import from `@krak-stack/auth/member-roles-form/react` and handle `onSubmit`. Pass `defaultValue` to seed the draft. To manage the draft yourself, pass `value` and update it in `onChange`.
+Import from `@krak-stack/auth/member-roles-form/react` and handle `onSubmit`. Pass `defaultValue` to seed the draft. To manage the draft yourself, pass `value` and update it in `onChange`.
 
 ## Effect UI HTML
 

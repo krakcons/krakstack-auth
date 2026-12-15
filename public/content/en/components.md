@@ -14,6 +14,8 @@ type: reference
 
 The package exports pre-wired Better Auth components while leaving layout and navigation under your control. Import React views from `@krak-stack/auth/<feature>/react` and Effect UI HTML views from `@krak-stack/auth/<feature>/html`. Use the Platform tabs on each component page to switch the preview and usage example.
 
+Try the [live sign-in demo](/docs/signin#preview). It uses sample data and does not sign you in.
+
 ## Tailwind CSS setup
 
 Import the package source in your global CSS so Tailwind can detect classes used in the compiled package:

@@ -14,9 +14,9 @@ type: reference
 
 `MemberRolesForm` gère la sélection des rôles. Votre projet fournit les options et prend en charge la validation et l’enregistrement. Aucun fournisseur Auth n’est requis. Pour modifier les rôles d’une organisation gérée par Auth, utilisez [OrganizationMemberRolesForm](/docs/organization-member-role-editor).
 
-## Installation
+## React
 
-Exécutez `bun add @krak-stack/auth`. Avec React, importez le composant depuis `@krak-stack/auth/member-roles-form/react` et traitez `onSubmit`. Passez `defaultValue` pour initialiser la sélection. Pour la gérer vous-même, passez `value` et mettez-la à jour dans `onChange`.
+Importez le composant depuis `@krak-stack/auth/member-roles-form/react` et traitez `onSubmit`. Passez `defaultValue` pour initialiser la sélection. Pour la gérer vous-même, passez `value` et mettez-la à jour dans `onChange`.
 
 ## Effect UI HTML
 

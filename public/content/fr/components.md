@@ -14,6 +14,8 @@ type: reference
 
 Le paquet fournit des composants Better Auth prêts à l’emploi tout en laissant la mise en page et la navigation sous le contrôle de l’application. Importez les vues React depuis `@krak-stack/auth/<fonctionnalité>/react` et les vues Effect UI HTML depuis `@krak-stack/auth/<fonctionnalité>/html`. Utilisez les onglets de plateforme sur la page de chaque composant pour changer l’aperçu et l’exemple d’utilisation.
 
+Essayez la [démonstration interactive de la connexion](/fr/docs/signin#aperu). Elle utilise des données d’exemple et ne vous connecte pas.
+
 ## Configuration Tailwind CSS
 
 Importez la source du paquet dans le CSS global afin que Tailwind détecte les classes compilées :

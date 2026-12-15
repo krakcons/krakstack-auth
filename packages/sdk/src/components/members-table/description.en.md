@@ -15,9 +15,9 @@ Use `MembersTable` when your project loads and manages its own members. It rende
 
 The host supplies any visible heading or description.
 
-## Installation
+## React
 
-Run `bun add @krak-stack/auth`. For React, import from `@krak-stack/auth/members-table/react` and handle row actions with `onAction`.
+Import from `@krak-stack/auth/members-table/react` and handle row actions with `onAction`.
 
 ## Effect UI HTML
 
