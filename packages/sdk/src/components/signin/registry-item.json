@@ -1,0 +1,17 @@
+{
+  "name": "signin",
+  "meta": {
+    "title": {
+      "en": "Signin",
+      "fr": "Signin"
+    },
+    "description": {
+      "en": "Render the SDK’s sign-in form in an application-owned route.",
+      "fr": "Affichez le formulaire de connexion du SDK dans une route de votre application."
+    },
+    "section": "components",
+    "order": 102,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

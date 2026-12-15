@@ -1,0 +1,17 @@
+{
+  "name": "admin-users",
+  "meta": {
+    "title": {
+      "en": "AdminUsersTable",
+      "fr": "AdminUsersTable"
+    },
+    "description": {
+      "en": "List and manage users on a protected admin page.",
+      "fr": "Listez et gérez les utilisateurs sur une page d’administration protégée."
+    },
+    "section": "components",
+    "order": 114,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "user-profile-form",
+  "meta": {
+    "title": {
+      "en": "UserProfileForm",
+      "fr": "UserProfileForm"
+    },
+    "description": {
+      "en": "Let signed-in users edit their own profile.",
+      "fr": "Permettez aux personnes connectées de modifier leur profil."
+    },
+    "section": "components",
+    "order": 126,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

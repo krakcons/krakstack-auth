@@ -1,0 +1,17 @@
+{
+  "name": "organization-members",
+  "meta": {
+    "title": {
+      "en": "OrganizationMembersTable",
+      "fr": "OrganizationMembersTable"
+    },
+    "description": {
+      "en": "List the active organization’s members.",
+      "fr": "Afficher les membres de l’organisation active."
+    },
+    "section": "components",
+    "order": 117,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

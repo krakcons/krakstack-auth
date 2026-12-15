@@ -1,0 +1,17 @@
+{
+  "name": "verify-email",
+  "meta": {
+    "title": {
+      "en": "VerifyEmail",
+      "fr": "VerifyEmail"
+    },
+    "description": {
+      "en": "Verify an email address with a one-time code.",
+      "fr": "Vérifiez une adresse courriel à l’aide d’un code à usage unique."
+    },
+    "section": "components",
+    "order": 103,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

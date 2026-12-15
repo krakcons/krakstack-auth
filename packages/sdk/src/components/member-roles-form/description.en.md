@@ -1,15 +1,3 @@
----
-slug: member-roles-form
-path: /docs/member-roles-form
-title: MemberRolesForm
-legacySlugs: [member-form]
-description: Edit a member’s roles using your project’s own role options and save logic.
-order: 131
-locale: en
-section: components
-type: reference
----
-
 # MemberRolesForm
 
 `MemberRolesForm` manages the role selection. Your project supplies the role options and handles validation and saving. No Auth provider is required. For Auth-managed organization roles, use [OrganizationMemberRolesForm](/docs/organization-member-role-editor).

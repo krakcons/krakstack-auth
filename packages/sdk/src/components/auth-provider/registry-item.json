@@ -1,0 +1,17 @@
+{
+  "name": "auth-provider",
+  "meta": {
+    "title": {
+      "en": "KrakstackAuthProvider",
+      "fr": "KrakstackAuthProvider"
+    },
+    "description": {
+      "en": "Share auth session state and project configuration in React and Effect UI HTML.",
+      "fr": "Partagez la session d’authentification et la configuration du projet dans React et Effect UI HTML."
+    },
+    "section": "components",
+    "order": 100,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

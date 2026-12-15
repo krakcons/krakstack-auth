@@ -1,0 +1,17 @@
+{
+  "name": "user-security-settings",
+  "meta": {
+    "title": {
+      "en": "UserSecuritySettings",
+      "fr": "UserSecuritySettings"
+    },
+    "description": {
+      "en": "Let signed-in users manage their password, linked accounts, and two-factor authentication.",
+      "fr": "Permettez aux personnes connectées de gérer leur mot de passe, leurs comptes liés et l’authentification à deux facteurs."
+    },
+    "section": "components",
+    "order": 127,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -1,14 +1,3 @@
----
-slug: user-profile-form
-path: /docs/user-profile-form
-title: UserProfileForm
-description: Permettez aux personnes connectées de modifier leur profil.
-order: 126
-locale: fr
-section: components
-type: reference
----
-
 # UserProfileForm
 
 Montez le formulaire sous [KrakstackAuthProvider](/docs/auth-provider). Il modifie le nom, l’image et les coordonnées de la personne connectée, sans nécessiter [UserButton](/docs/user-button).

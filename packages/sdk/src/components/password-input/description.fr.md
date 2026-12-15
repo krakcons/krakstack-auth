@@ -1,14 +1,3 @@
----
-slug: password-field
-path: /docs/password-field
-title: PasswordInput
-description: Affichez un champ de connexion ou de création de mot de passe.
-order: 115
-locale: fr
-section: components
-type: reference
----
-
 # PasswordInput
 
 Utilisez `current-password` pour la connexion et `new-password` pour créer ou modifier un mot de passe. Les deux versions s’intègrent aux formulaires natifs et associent le libellé et les erreurs au champ.

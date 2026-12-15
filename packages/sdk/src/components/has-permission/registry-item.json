@@ -1,0 +1,17 @@
+{
+  "name": "has-permission",
+  "meta": {
+    "title": {
+      "en": "HasPermission",
+      "fr": "HasPermission"
+    },
+    "description": {
+      "en": "Show interface controls only when a project action is granted.",
+      "fr": "Affichez les commandes de l’interface uniquement si l’action est autorisée."
+    },
+    "section": "components",
+    "order": 116,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

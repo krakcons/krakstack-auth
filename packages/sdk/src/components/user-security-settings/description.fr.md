@@ -1,14 +1,3 @@
----
-slug: user-security-settings
-path: /docs/user-security-settings
-title: UserSecuritySettings
-description: Permettez aux personnes connectées de gérer leur mot de passe, leurs comptes liés et l’authentification à deux facteurs.
-order: 127
-locale: fr
-section: components
-type: reference
----
-
 # UserSecuritySettings
 
 Montez ces paramètres sous [KrakstackAuthProvider](/docs/auth-provider). Ils utilisent le compte connecté et peuvent s’afficher directement dans une page de paramètres sans [UserButton](/docs/user-button).

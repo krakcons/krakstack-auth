@@ -1,5 +1,11 @@
 # @krak-stack/auth
 
+## 0.8.5
+
+### Patch Changes
+
+- Generate the SDK reference from localized `registry-item.json` metadata and plain Markdown descriptions. The SDK remains npm-only; this does not change its runtime API or enable shadcn installs.
+
 ## 0.8.4
 
 ### Patch Changes

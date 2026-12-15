@@ -1,0 +1,17 @@
+{
+  "name": "reset-password",
+  "meta": {
+    "title": {
+      "en": "ResetPassword",
+      "fr": "ResetPassword"
+    },
+    "description": {
+      "en": "Handle password reset requests and reset links.",
+      "fr": "Gérez les demandes et les liens de réinitialisation de mot de passe."
+    },
+    "section": "components",
+    "order": 105,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

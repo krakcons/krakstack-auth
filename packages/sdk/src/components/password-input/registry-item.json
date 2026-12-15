@@ -1,0 +1,17 @@
+{
+  "name": "password-field",
+  "meta": {
+    "title": {
+      "en": "PasswordInput",
+      "fr": "PasswordInput"
+    },
+    "description": {
+      "en": "Render a password field for sign-in or a new password.",
+      "fr": "Affichez un champ de connexion ou de création de mot de passe."
+    },
+    "section": "components",
+    "order": 115,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

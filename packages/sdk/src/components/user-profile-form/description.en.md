@@ -1,14 +1,3 @@
----
-slug: user-profile-form
-path: /docs/user-profile-form
-title: UserProfileForm
-description: Let signed-in users edit their own profile.
-order: 126
-locale: en
-section: components
-type: reference
----
-
 # UserProfileForm
 
 Mount the form under [KrakstackAuthProvider](/docs/auth-provider). It edits the signed-in user’s name, image, and contact details without requiring [UserButton](/docs/user-button).

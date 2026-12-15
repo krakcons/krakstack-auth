@@ -1,0 +1,17 @@
+{
+  "name": "member-required",
+  "meta": {
+    "title": {
+      "en": "MemberRequired",
+      "fr": "MemberRequired"
+    },
+    "description": {
+      "en": "Show protected content only to members of a specific organization.",
+      "fr": "Réservez le contenu protégé aux membres d’une organisation donnée."
+    },
+    "section": "components",
+    "order": 109,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

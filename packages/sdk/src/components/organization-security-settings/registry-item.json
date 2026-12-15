@@ -1,0 +1,17 @@
+{
+  "name": "organization-security-settings",
+  "meta": {
+    "title": {
+      "en": "OrganizationSecuritySettings",
+      "fr": "OrganizationSecuritySettings"
+    },
+    "description": {
+      "en": "Configure and verify an organization’s single sign-on connection.",
+      "fr": "Configurez et vérifiez la connexion d’authentification unique d’une organisation."
+    },
+    "section": "components",
+    "order": 129,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

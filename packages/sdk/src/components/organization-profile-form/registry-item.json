@@ -1,0 +1,17 @@
+{
+  "name": "organization-profile-form",
+  "meta": {
+    "title": {
+      "en": "OrganizationProfileForm",
+      "fr": "OrganizationProfileForm"
+    },
+    "description": {
+      "en": "Edit an existing organization’s profile without mounting OrganizationSwitcher.",
+      "fr": "Modifiez le profil d’une organisation existante sans monter OrganizationSwitcher."
+    },
+    "section": "components",
+    "order": 122,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

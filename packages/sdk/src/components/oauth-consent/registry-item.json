@@ -1,0 +1,17 @@
+{
+  "name": "oauth-consent",
+  "meta": {
+    "title": {
+      "en": "OAuthConsent",
+      "fr": "OAuthConsent"
+    },
+    "description": {
+      "en": "Let the user approve or deny a signed OAuth authorization request.",
+      "fr": "Permettez à l’utilisateur d’accepter ou de refuser une demande OAuth signée."
+    },
+    "section": "components",
+    "order": 111,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

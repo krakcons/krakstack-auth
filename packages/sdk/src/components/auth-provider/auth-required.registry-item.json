@@ -1,0 +1,17 @@
+{
+  "name": "auth-required",
+  "meta": {
+    "title": {
+      "en": "KrakstackAuthRequired",
+      "fr": "KrakstackAuthRequired"
+    },
+    "description": {
+      "en": "Wait for auth project configuration before rendering a route.",
+      "fr": "Attendez la configuration du projet avant d’afficher une route."
+    },
+    "section": "components",
+    "order": 101,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

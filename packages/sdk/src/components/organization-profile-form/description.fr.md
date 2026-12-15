@@ -1,14 +1,3 @@
----
-slug: organization-profile-form
-path: /docs/organization-profile-form
-title: OrganizationProfileForm
-description: Modifiez le profil d’une organisation existante sans monter OrganizationSwitcher.
-order: 122
-locale: fr
-section: components
-type: reference
----
-
 # OrganizationProfileForm
 
 Sous `KrakstackAuthProvider`, le formulaire modifie par défaut l’organisation active. Passez `organization` pour cibler une organisation précise. En l’absence de cible, le formulaire ne s’affiche pas. Pour créer une organisation, utilisez [OrganizationCreateForm](/docs/organization-create-form).

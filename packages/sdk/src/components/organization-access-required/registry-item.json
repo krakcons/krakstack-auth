@@ -1,0 +1,17 @@
+{
+  "name": "organization-access-required",
+  "meta": {
+    "title": {
+      "en": "OrganizationAccessRequired",
+      "fr": "OrganizationAccessRequired"
+    },
+    "description": {
+      "en": "Explain that a visitor needs access to an organization.",
+      "fr": "Expliquez au visiteur qu’il doit avoir accès à une organisation."
+    },
+    "section": "components",
+    "order": 110,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "admin-user-ban-form",
+  "meta": {
+    "title": {
+      "en": "AdminUserBanForm",
+      "fr": "AdminUserBanForm"
+    },
+    "description": {
+      "en": "Confirm banning or unbanning a user from an admin interface.",
+      "fr": "Confirmez le bannissement ou la réintégration d’une personne depuis une interface d’administration."
+    },
+    "section": "components",
+    "order": 128,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

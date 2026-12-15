@@ -1,0 +1,17 @@
+{
+  "name": "organization-switcher",
+  "meta": {
+    "title": {
+      "en": "OrganizationSwitcher",
+      "fr": "OrganizationSwitcher"
+    },
+    "description": {
+      "en": "Let signed-in users switch their active organization.",
+      "fr": "Permettez aux utilisateurs connectés de changer d’organisation active."
+    },
+    "section": "components",
+    "order": 108,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

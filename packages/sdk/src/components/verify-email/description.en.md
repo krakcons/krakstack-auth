@@ -1,14 +1,3 @@
----
-slug: verify-email
-path: /docs/verify-email
-title: VerifyEmail
-description: Verify an email address with a one-time code.
-order: 103
-locale: en
-section: components
-type: reference
----
-
 # VerifyEmail
 
 In Effect UI, use `VerifyEmailLive` for the default auth transport. After `Verified`, refresh the session and navigate from the host. Use the raw `VerifyEmail` view with your own `RunEmailVerification` layer when the host supplies the transport.

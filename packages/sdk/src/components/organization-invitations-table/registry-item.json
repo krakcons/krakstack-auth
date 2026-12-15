@@ -1,0 +1,17 @@
+{
+  "name": "organization-invitations",
+  "meta": {
+    "title": {
+      "en": "OrganizationInvitationsTable",
+      "fr": "OrganizationInvitationsTable"
+    },
+    "description": {
+      "en": "List pending and expired invitations sent by the active organization.",
+      "fr": "Afficher les invitations en attente et expirées envoyées par l’organisation active."
+    },
+    "section": "components",
+    "order": 120,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -1,14 +1,3 @@
----
-slug: organization-members
-path: /docs/organization-members
-title: OrganizationMembersTable
-description: Afficher les membres de l’organisation active.
-order: 117
-locale: fr
-section: components
-type: reference
----
-
 # OrganizationMembersTable
 
 Pour afficher les membres gérés par votre propre projet, utilisez [MembersTable](/docs/members-table).

@@ -1,0 +1,17 @@
+{
+  "name": "admin-organization-form",
+  "meta": {
+    "title": {
+      "en": "AdminOrganizationForm",
+      "fr": "AdminOrganizationForm"
+    },
+    "description": {
+      "en": "Create or edit an organization from an admin page.",
+      "fr": "Créez ou modifiez une organisation depuis une page d’administration."
+    },
+    "section": "components",
+    "order": 113,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

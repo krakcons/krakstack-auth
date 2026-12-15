@@ -1,14 +1,3 @@
----
-slug: user-security-settings
-path: /docs/user-security-settings
-title: UserSecuritySettings
-description: Let signed-in users manage their password, linked accounts, and two-factor authentication.
-order: 127
-locale: en
-section: components
-type: reference
----
-
 # UserSecuritySettings
 
 Mount these settings under [KrakstackAuthProvider](/docs/auth-provider). They work with the signed-in account and can render directly on a settings page without [UserButton](/docs/user-button).

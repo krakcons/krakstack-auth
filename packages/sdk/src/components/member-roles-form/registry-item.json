@@ -1,0 +1,18 @@
+{
+  "name": "member-roles-form",
+  "meta": {
+    "title": {
+      "en": "MemberRolesForm",
+      "fr": "MemberRolesForm"
+    },
+    "description": {
+      "en": "Edit a member’s roles using your project’s own role options and save logic.",
+      "fr": "Modifier les rôles d’un membre avec les options et la logique d’enregistrement du projet."
+    },
+    "section": "components",
+    "order": 131,
+    "legacySlugs": ["member-form"],
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

@@ -11,6 +11,10 @@ matching React and HTML previews, usage snippets, and English and French
 descriptions beside the implementation. Document npm installation for these
 SDK components; they are not shadcn source-install items.
 
+Keep descriptions as plain Markdown with localized metadata in a neighboring
+`registry-item.json` (use the same prefix as a named description). These files
+are only for the docs build; do not add them to a shadcn catalog.
+
 Use `onSubmit` in React and the `Submit` event in Effect UI HTML for reusable
 forms. If a form owns persistence, notify the host only after a successful
 write. The host owns dialogs, navigation, and Back or Cancel controls.

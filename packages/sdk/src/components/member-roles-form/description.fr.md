@@ -1,15 +1,3 @@
----
-slug: member-roles-form
-path: /docs/member-roles-form
-title: MemberRolesForm
-legacySlugs: [member-form]
-description: Modifier les rôles d’un membre avec les options et la logique d’enregistrement du projet.
-order: 131
-locale: fr
-section: components
-type: reference
----
-
 # MemberRolesForm
 
 `MemberRolesForm` gère la sélection des rôles. Votre projet fournit les options et prend en charge la validation et l’enregistrement. Aucun fournisseur Auth n’est requis. Pour modifier les rôles d’une organisation gérée par Auth, utilisez [OrganizationMemberRolesForm](/docs/organization-member-role-editor).

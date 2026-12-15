@@ -1,0 +1,17 @@
+{
+  "name": "auth-code-input",
+  "meta": {
+    "title": {
+      "en": "AuthCodeInput",
+      "fr": "AuthCodeInput"
+    },
+    "description": {
+      "en": "Collect a six-digit one-time code.",
+      "fr": "Recueillez un code à usage unique de six chiffres."
+    },
+    "section": "components",
+    "order": 104,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

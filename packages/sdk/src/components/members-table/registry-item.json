@@ -1,0 +1,17 @@
+{
+  "name": "members-table",
+  "meta": {
+    "title": {
+      "en": "MembersTable",
+      "fr": "MembersTable"
+    },
+    "description": {
+      "en": "Display project-managed members and define actions for each row.",
+      "fr": "Afficher les membres d’un projet et définir les actions de chaque ligne."
+    },
+    "section": "components",
+    "order": 130,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

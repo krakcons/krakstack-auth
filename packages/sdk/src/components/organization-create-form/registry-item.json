@@ -1,0 +1,17 @@
+{
+  "name": "organization-create-form",
+  "meta": {
+    "title": {
+      "en": "OrganizationCreateForm",
+      "fr": "OrganizationCreateForm"
+    },
+    "description": {
+      "en": "Let a signed-in user create an organization without mounting OrganizationSwitcher.",
+      "fr": "Permettez à une personne connectée de créer une organisation sans monter OrganizationSwitcher."
+    },
+    "section": "components",
+    "order": 121,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

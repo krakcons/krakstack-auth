@@ -1,14 +1,3 @@
----
-slug: reset-password
-path: /docs/reset-password
-title: ResetPassword
-description: Gérez les demandes et les liens de réinitialisation de mot de passe.
-order: 105
-locale: fr
-section: components
-type: reference
----
-
 # ResetPassword
 
 Montez `ResetPassword` sur `/reset-password`. Sans jeton, le composant demande un lien, affiche une confirmation et permet le renvoi après une minute. Avec un jeton, il accepte un nouveau mot de passe et ferme la session du navigateur.

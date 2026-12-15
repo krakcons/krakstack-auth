@@ -1,0 +1,17 @@
+{
+  "name": "two-factor",
+  "meta": {
+    "title": {
+      "en": "TwoFactor",
+      "fr": "TwoFactor"
+    },
+    "description": {
+      "en": "Complete the second verification step during sign-in.",
+      "fr": "Terminez la deuxième étape de vérification lors de la connexion."
+    },
+    "section": "components",
+    "order": 106,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

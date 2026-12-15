@@ -1,0 +1,17 @@
+{
+  "name": "api-key-form",
+  "meta": {
+    "title": {
+      "en": "ApiKeyForm",
+      "fr": "ApiKeyForm"
+    },
+    "description": {
+      "en": "Create or edit an API key for a user or organization.",
+      "fr": "Créez ou modifiez une clé API pour une personne ou une organisation."
+    },
+    "section": "components",
+    "order": 125,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

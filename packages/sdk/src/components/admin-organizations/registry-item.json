@@ -1,0 +1,17 @@
+{
+  "name": "admin-organizations",
+  "meta": {
+    "title": {
+      "en": "AdminOrganizationsTable",
+      "fr": "AdminOrganizationsTable"
+    },
+    "description": {
+      "en": "List and manage organizations on a protected admin page.",
+      "fr": "Listez et gérez les organisations sur une page d’administration protégée."
+    },
+    "section": "components",
+    "order": 112,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

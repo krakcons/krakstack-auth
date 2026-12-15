@@ -1,14 +1,3 @@
----
-slug: members-table
-path: /docs/members-table
-title: MembersTable
-description: Afficher les membres d’un projet et définir les actions de chaque ligne.
-order: 130
-locale: fr
-section: components
-type: reference
----
-
 # MembersTable
 
 Utilisez `MembersTable` lorsque votre projet charge et gère ses propres membres. Le composant affiche les lignes fournies, sans fournisseur Auth ni appel à l’API Auth. Pour les organisations gérées par Auth, utilisez [OrganizationMembersTable](/docs/organization-members).

@@ -1,0 +1,17 @@
+{
+  "name": "user-button",
+  "meta": {
+    "title": {
+      "en": "UserButton",
+      "fr": "UserButton"
+    },
+    "description": {
+      "en": "Add an account menu with profile settings and sign-out.",
+      "fr": "Ajoutez un menu de compte avec les paramètres du profil et la déconnexion."
+    },
+    "section": "components",
+    "order": 107,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

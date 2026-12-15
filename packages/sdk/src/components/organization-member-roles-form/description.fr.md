@@ -1,14 +1,3 @@
----
-slug: organization-member-role-editor
-path: /docs/organization-member-role-editor
-title: OrganizationMemberRolesForm
-description: Modifier les rôles d’un membre depuis un formulaire intégré.
-order: 119
-locale: fr
-section: components
-type: reference
----
-
 # OrganizationMemberRolesForm
 
 Pour gérer les rôles et leur enregistrement dans votre propre projet, utilisez [MemberRolesForm](/docs/member-roles-form).

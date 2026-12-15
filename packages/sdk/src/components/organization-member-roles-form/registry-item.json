@@ -1,0 +1,17 @@
+{
+  "name": "organization-member-role-editor",
+  "meta": {
+    "title": {
+      "en": "OrganizationMemberRolesForm",
+      "fr": "OrganizationMemberRolesForm"
+    },
+    "description": {
+      "en": "Edit a member’s organization roles from an inline form.",
+      "fr": "Modifier les rôles d’un membre depuis un formulaire intégré."
+    },
+    "section": "components",
+    "order": 119,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

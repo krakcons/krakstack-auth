@@ -1,0 +1,17 @@
+{
+  "name": "api-keys-table",
+  "meta": {
+    "title": {
+      "en": "ApiKeysTable",
+      "fr": "ApiKeysTable"
+    },
+    "description": {
+      "en": "List API keys for a user or organization without exposing their secrets.",
+      "fr": "Affichez les clés API d’une personne ou d’une organisation sans exposer leurs secrets."
+    },
+    "section": "components",
+    "order": 124,
+    "createdAt": "2026-12-14",
+    "updatedAt": "2026-12-14"
+  }
+}

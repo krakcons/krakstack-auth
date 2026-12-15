@@ -1,14 +1,3 @@
----
-slug: members-table
-path: /docs/members-table
-title: MembersTable
-description: Display project-managed members and define actions for each row.
-order: 130
-locale: en
-section: components
-type: reference
----
-
 # MembersTable
 
 Use `MembersTable` when your project loads and manages its own members. It renders the rows you pass in and does not require an Auth provider or call the Auth API. For Auth-managed organizations, use [OrganizationMembersTable](/docs/organization-members).
