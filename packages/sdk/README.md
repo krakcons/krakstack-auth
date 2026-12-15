@@ -351,6 +351,23 @@ import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
 />;
 ```
 
+Use `adminUsers` and `adminOrganizations` to customize `menuLabel`, `title`,
+`description`, table `messages`, and `className`. React also accepts per-table
+`classNames` with the same slots as `AuthUIClassNames.table.classNames`.
+Standalone admin tables accept the same table-level props. Projects starts
+hidden and remains available in the column picker.
+
+In React, pass `adminTables` to add project-owned tables to the account menu.
+Each entry has a unique `id`, `menuLabel`, `title`, optional `description`, and
+`content`. The SDK shows entries only when its admin menu is available. The
+project must enforce its own server-side permissions for the supplied content.
+
+The React profile phone fields use the registry Phone Number Input and its
+host `input`, `input-group`, and `button` primitives from registry `0.11.27` or
+later. Effect UI hosts need the `effectcn` input, button, and combobox primitives
+(including `ComboboxClear`), plus `accordion` and `FileDropZone` for the
+account settings bundle.
+
 See [React components and CSS](https://auth.krakstack.net/en/docs/components) for the provider and component requirements.
 
 ### Locale syncing

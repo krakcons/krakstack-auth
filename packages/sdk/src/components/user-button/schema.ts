@@ -9,6 +9,8 @@ import {
   type ContactWebsite as ContactWebsiteValue,
 } from "../../schema.js";
 import { defaultMessages, type UserButtonMessageKey } from "./messages.js";
+import { AdminOrganizationsTablePropsSchema } from "../admin-organizations/schema.js";
+import { AdminUsersTablePropsSchema } from "../admin-users/schema.js";
 
 export const UserButtonDialogSchema = Schema.Literals([
   "deleteAccount",
@@ -23,6 +25,12 @@ export type UserButtonDialog = typeof UserButtonDialogSchema.Type;
 const UserButtonMessageKeys = Schema.Literals(
   Object.keys(defaultMessages.en) as UserButtonMessageKey[],
 ).annotate({ identifier: "UserButtonMessageKeys" });
+
+const adminTableLabels = {
+  menuLabel: Schema.optional(Schema.String),
+  title: Schema.optional(Schema.String),
+  description: Schema.optional(Schema.String),
+};
 
 export const UserButtonPropsSchema = Schema.Struct({
   className: Schema.optional(Schema.String),
@@ -47,6 +55,16 @@ export const UserButtonPropsSchema = Schema.Struct({
   apiKeyPermissions: Schema.optional(Schema.Record(Schema.String, Schema.Array(Schema.String))),
   messages: Schema.optional(Schema.Record(UserButtonMessageKeys, Schema.optional(Schema.String))),
   dialog: Schema.optional(Schema.NullOr(UserButtonDialogSchema)),
+  adminUsers: Schema.optional(Schema.Struct({
+    ...adminTableLabels,
+    className: AdminUsersTablePropsSchema.fields.className,
+    messages: AdminUsersTablePropsSchema.fields.messages,
+  }).annotate({ identifier: "UserButtonAdminUsers" })),
+  adminOrganizations: Schema.optional(Schema.Struct({
+    ...adminTableLabels,
+    className: AdminOrganizationsTablePropsSchema.fields.className,
+    messages: AdminOrganizationsTablePropsSchema.fields.messages,
+  }).annotate({ identifier: "UserButtonAdminOrganizations" })),
 }).annotate({ identifier: "UserButtonProps" });
 export type UserButtonProps = typeof UserButtonPropsSchema.Type;
 

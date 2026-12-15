@@ -181,7 +181,7 @@ const userRow = (
 const Table = Html.component(adminUsersTableOptions).make({
   ...adminUsersTableBehaviours,
   view: (h, model) => {
-    const m = adminUsersLabels(h.props.locale);
+    const m = adminUsersLabels(h.props.locale, h.props.messages);
     const { users, total, loading, failed } = adminUsersResult(h.queries.users);
     const { banSelection } = model;
     const search = h.props.search ?? model.search;
@@ -196,6 +196,8 @@ const Table = Html.component(adminUsersTableOptions).make({
         alert(model.impersonationError || m.admin_error_impersonate),
       DataTable(h, {
         props: {
+          className: h.props.className,
+          initialState: { columnVisibility: { projects: false } },
           locale: h.props.locale,
           label: m.admin_table,
           columnDefs: columns(m, users),

@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher";
+import { contactPhoneDraft } from "../contact-methods/phone.js";
+import { ContactPhoneField } from "../contact-methods/phone.react.js";
 import { React } from "@krak-stack/registry/effect-ui-adapter/react";
 import { FileInput } from "@krak-stack/registry/file-input";
 import { useKrakstackLocale } from "@krak-stack/registry/krakstack-provider/react";
@@ -201,10 +203,19 @@ const Form = ({
       <ContactMethodsGroup key={group} {...(title ? { title } : {})}>
         {profileRows(model, defaults, group).map((row) => {
           const initial = defaults[group]?.[row];
+          const phone = defaults.phones?.[row];
           const values = decodeContact(initial);
           return (
             <div key={row} className={contactMethodsClasses.row}>
-              {Object.entries(fields).map(([key, label]) => {
+              {group === "phones" ? (
+                <ContactPhoneField
+                  draft={model.phones?.[row] ?? contactPhoneDraft(phone?.number ?? "", phone?.extension ?? "")}
+                  label={m.organization_contact_phone_type()}
+                  locale={locale}
+                  disabled={pending}
+                  onChange={(draft) => send(Message.PhoneChanged({ row, draft }))}
+                />
+              ) : Object.entries(fields).map(([key, label]) => {
                 const name = profileFieldName(group, row, key);
                 const raw =
                   values._tag === "Some" ? values.value[key] : undefined;

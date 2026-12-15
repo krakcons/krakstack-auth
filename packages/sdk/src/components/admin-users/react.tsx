@@ -19,6 +19,7 @@ import {
   AlertDialogTitle,
   AppBrand,
   DataTable,
+  type AuthUIClassNames,
 } from "../appearance.js";
 import { emailDescription } from "../email-description.js";
 import { useAuth } from "../auth-provider/react.js";
@@ -44,14 +45,17 @@ const makeAdminUsersModel = () =>
     .pipe(Component.provide(adminUsersTableLayers));
 const AdminUsersModel = makeAdminUsersModel();
 
+export type AdminUsersTableReactProps = AdminUsersTableProps & {
+  classNames?: NonNullable<AuthUIClassNames["table"]>["classNames"];
+  onSearchChange?: (search: QueryType) => void;
+  onTotalChange?: (total: number) => void;
+};
+
 export function AdminUsersTable({
   onSearchChange,
   onTotalChange,
   ...input
-}: AdminUsersTableProps & {
-  onSearchChange?: (search: QueryType) => void;
-  onTotalChange?: (total: number) => void;
-}) {
+}: AdminUsersTableReactProps) {
   const auth = useAuth();
   const baseUrl = input.baseUrl ?? auth?.baseUrl;
   const projectId =
@@ -70,13 +74,13 @@ export function AdminUsersTable({
 }
 
 const ScopedAdminUsersTable = ({ input, scope, onSearchChange, onTotalChange }: {
-  input: AdminUsersTableProps;
+  input: AdminUsersTableReactProps;
   scope: AdminUsersTableProps;
   onSearchChange: ((search: QueryType) => void) | undefined;
   onTotalChange: ((total: number) => void) | undefined;
 }) => {
   const { baseUrl, locale, search } = scope;
-  const m = adminUsersLabels(locale);
+  const m = adminUsersLabels(locale, input.messages);
   // Without a callback, a supplied query seeds local search instead.
   const controlledSearch = onSearchChange ? search : undefined;
   const [localSearch, setLocalSearch] = useState(
@@ -108,6 +112,9 @@ const ScopedAdminUsersTable = ({ input, scope, onSearchChange, onTotalChange }: 
         </FieldError>
       ) : null}
       <DataTable
+        {...(input.className === undefined ? {} : { className: input.className })}
+        {...(input.classNames === undefined ? {} : { classNames: input.classNames })}
+        initialState={{ columnVisibility: { projects: false } }}
         columnDefs={userColumns(m, baseUrl)}
         locale={input.locale}
         rowData={users}

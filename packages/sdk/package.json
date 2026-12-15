@@ -1,6 +1,6 @@
 {
   "name": "@krak-stack/auth",
-  "version": "0.8.5",
+  "version": "0.9.0",
   "description": "Effect HttpApi clients and schemas for KrakStack Auth.",
   "license": "MIT",
   "files": [
@@ -81,14 +81,15 @@
     "prepack": "bun run build"
   },
   "dependencies": {
-    "@better-auth/core": "1.7.6"
+    "@better-auth/core": "1.7.6",
+    "libphonenumber-js": "^1.13.16"
   },
   "devDependencies": {
-    "@krak-stack/registry": "^0.11.16"
+    "@krak-stack/registry": "0.11.28"
   },
   "peerDependencies": {
     "@base-ui/react": "^1.8.0",
-    "@krak-stack/registry": "^0.11.15",
+    "@krak-stack/registry": "^0.11.27",
     "@tanstack/react-router": "^1.170.15",
     "class-variance-authority": "^0.7.1",
     "cn": "^0.3.3",

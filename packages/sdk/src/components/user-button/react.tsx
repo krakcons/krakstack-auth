@@ -14,7 +14,7 @@ import {
   Users,
   UserIcon,
 } from "lucide-react";
-import { useCallback, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,8 +41,14 @@ import {
   DropdownMenuSeparator,
   type AuthUIClassNames,
 } from "../appearance.js";
-import { AdminOrganizationsTable } from "../admin-organizations/react.js";
-import { AdminUsersTable } from "../admin-users/react.js";
+import {
+  AdminOrganizationsTable,
+  type AdminOrganizationsTableReactProps,
+} from "../admin-organizations/react.js";
+import {
+  AdminUsersTable,
+  type AdminUsersTableReactProps,
+} from "../admin-users/react.js";
 import {
   ScrollableDialogBody,
   ScrollableDialogContent,
@@ -79,11 +85,24 @@ export type { UserButtonMessages } from "./messages.js";
 export type { UserButtonDialog } from "./schema.js";
 export type { AuthUIClassNames } from "../appearance.js";
 
+export type UserButtonAdminTable = {
+  id: string;
+  menuLabel: string;
+  title: string;
+  description?: string;
+  content: ReactNode;
+};
+
 export type UserButtonProps = SharedUserButtonProps & {
   classNames?: AuthUIClassNames;
   triggerBadge?: ReactNode;
   renderUnauthenticated?: () => ReactNode;
   menuActions?: ReactNode;
+  adminUsers?: SharedUserButtonProps["adminUsers"] &
+    Pick<AdminUsersTableReactProps, "classNames">;
+  adminOrganizations?: SharedUserButtonProps["adminOrganizations"] &
+    Pick<AdminOrganizationsTableReactProps, "classNames">;
+  adminTables?: readonly UserButtonAdminTable[];
   onDialogChange?: (dialog: UserButtonDialog | null) => void;
 };
 
@@ -115,6 +134,9 @@ const UserButtonContent = ({
   hideTrigger = false,
   renderUnauthenticated,
   menuActions,
+  adminUsers,
+  adminOrganizations,
+  adminTables,
   apiKeyPermissions,
   messages,
   locale,
@@ -173,6 +195,12 @@ const UserButtonContent = ({
     { dialog: controlledDialog },
     model.dialog,
   );
+  const [activeAdminTableId, setActiveAdminTableId] = useState<string | null>(
+    null,
+  );
+  const activeAdminTable = adminTables?.find(
+    ({ id }) => id === activeAdminTableId,
+  );
   const onProfilePendingChange = useCallback(
     (pending: boolean) => send(UserButtonMessage.ProfilePendingChanged({ pending })),
     [send],
@@ -190,6 +218,7 @@ const UserButtonContent = ({
       | null
       | ((current: UserButtonDialog | null) => UserButtonDialog | null),
   ) => {
+    setActiveAdminTableId(null);
     const nextDialog = Predicate.isFunction(next) ? next(settingsDialog) : next;
 
     send(UserButtonMessage.DialogRequested({ dialog: nextDialog }));
@@ -347,12 +376,34 @@ const UserButtonContent = ({
                         }
                       >
                         <Icon aria-hidden="true" />
-                        {m[userButtonActionLabels[action]]()}
+                        {(action === "adminUsers"
+                          ? adminUsers?.menuLabel
+                          : action === "adminOrganizations"
+                            ? adminOrganizations?.menuLabel
+                            : undefined) ?? m[userButtonActionLabels[action]]()}
                       </DropdownMenuItem>
                     );
                   })}
                 </DropdownMenuGroup>
               ))}
+              {canUseAdminSettings && adminTables && adminTables.length > 0 && (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuGroup>
+                    {adminTables.map(({ id, menuLabel }) => (
+                      <DropdownMenuItem
+                        key={id}
+                        onClick={() => {
+                          setSettingsDialog(null);
+                          setActiveAdminTableId(id);
+                        }}
+                      >
+                        {menuLabel}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuGroup>
+                </>
+              )}
               {authActionError ? (
                 <DropdownMenuLabel className={classes.actionError}>
                   {authActionError}
@@ -488,15 +539,16 @@ const UserButtonContent = ({
               <ScrollableDialogHeader>
                 <DialogHeader>
                   <DialogTitle className="text-2xl">
-                    {m.user_button_admin_users()}
+                    {adminUsers?.title ?? m.user_button_admin_users()}
                   </DialogTitle>
                   <DialogDescription>
-                    {m.user_button_admin_users_description()}
+                    {adminUsers?.description ??
+                      m.user_button_admin_users_description()}
                   </DialogDescription>
                 </DialogHeader>
               </ScrollableDialogHeader>
               <ScrollableDialogBody>
-                <AdminUsersTable />
+                <AdminUsersTable locale={resolvedLocale} {...adminUsers} />
               </ScrollableDialogBody>
             </ScrollableDialogContent>
           </Dialog>
@@ -516,18 +568,42 @@ const UserButtonContent = ({
               <ScrollableDialogHeader>
                 <DialogHeader>
                   <DialogTitle className="text-2xl">
-                    {m.user_button_admin_organizations()}
+                    {adminOrganizations?.title ?? m.user_button_admin_organizations()}
                   </DialogTitle>
                   <DialogDescription>
-                    {m.user_button_admin_organizations_description()}
+                    {adminOrganizations?.description ??
+                      m.user_button_admin_organizations_description()}
                   </DialogDescription>
                 </DialogHeader>
               </ScrollableDialogHeader>
               <ScrollableDialogBody>
-                <AdminOrganizationsTable />
+                <AdminOrganizationsTable {...adminOrganizations} />
               </ScrollableDialogBody>
             </ScrollableDialogContent>
           </Dialog>
+          {activeAdminTable && settingsDialog === null && (
+            <Dialog
+              key={activeAdminTable.id}
+              open
+              onOpenChange={(open) => {
+                if (!open) setActiveAdminTableId(null);
+              }}
+            >
+              <ScrollableDialogContent size="6xl">
+                <ScrollableDialogHeader>
+                  <DialogHeader>
+                    <DialogTitle className="text-2xl">
+                      {activeAdminTable.title}
+                    </DialogTitle>
+                    <DialogDescription>
+                      {activeAdminTable.description ?? activeAdminTable.menuLabel}
+                    </DialogDescription>
+                  </DialogHeader>
+                </ScrollableDialogHeader>
+                <ScrollableDialogBody>{activeAdminTable.content}</ScrollableDialogBody>
+              </ScrollableDialogContent>
+            </Dialog>
+          )}
         </>
       ) : null}
     </>

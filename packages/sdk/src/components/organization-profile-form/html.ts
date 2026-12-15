@@ -14,6 +14,8 @@ import {
 } from "@/components/effectcn/select";
 import { krakstackLocaleRead } from "@krak-stack/registry/krakstack-provider/html";
 import { EditingLocaleSwitcher } from "@krak-stack/registry/editing-locale-switcher/html";
+import { contactPhoneDraft } from "../contact-methods/phone.js";
+import { contactPhoneField } from "../contact-methods/phone.html.js";
 import { FileInput } from "@krak-stack/registry/file-input/html";
 import { Redacted, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -179,6 +181,7 @@ export const OrganizationForm = Html.component({
         title,
         ...existing.map((row) => {
           const initial = defaults[group]?.[row];
+          const phone = defaults.phones?.[row];
           const values = Schema.decodeUnknownOption(
             Schema.Record(Schema.String, Schema.Unknown),
           )(initial);
@@ -193,7 +196,13 @@ export const OrganizationForm = Html.component({
               }),
               disabled: model.pending,
             },
-            ...Object.entries(attributes).map(([key, label]) => {
+            group === "phones" && contactPhoneField(h, `phone-${row}`, {
+              draft: model.phones?.[row] ?? contactPhoneDraft(phone?.number ?? "", phone?.extension ?? ""),
+              label: m.organization_contact_phone_type(),
+              locale,
+              disabled: model.pending,
+            }, (draft) => Message.PhoneChanged({ row, draft })),
+            ...Object.entries(group === "phones" ? {} : attributes).map(([key, label]) => {
               const name = fieldName(group, row, key);
               const raw =
                 values._tag === "Some" ? values.value[key] : undefined;

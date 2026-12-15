@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/select";
 import { ContactMethodsGroup, ContactMethodsSection } from "../contact-methods/react.js";
 import { contactMethodsClasses } from "../contact-methods/classes.js";
+import { contactPhoneDraft } from "../contact-methods/phone.js";
+import { ContactPhoneField } from "../contact-methods/phone.react.js";
 import { profileImageSizeHint, profileImageSizes } from "../profile-image.js";
 import {
   Column,
@@ -73,27 +75,23 @@ export const UserProfileFormFields = ({
           send(Message.Edit({ group: type, id: row.id, column, value }));
         return (
           <div className="grid gap-3 rounded-md border p-3 sm:grid-cols-2" key={row.id}>
-            <Field>
+            {type === "phones" ? (
+              <ContactPhoneField
+                draft={row.phoneDraft ?? contactPhoneDraft(row.value, row.extension)}
+                label={valueLabel}
+                locale={props.locale}
+                disabled={model.pending}
+                onChange={(draft) => send(Message.EditPhone({ id: row.id, draft }))}
+              />
+            ) : <Field>
               <FieldLabel htmlFor={`${fieldId}-value`}>{valueLabel}</FieldLabel>
               <Input
                 id={`${fieldId}-value`}
-                type={type === "emails" ? "email" : type === "phones" ? "tel" : "url"}
+                type={type === "emails" ? "email" : "url"}
                 value={row.value}
                 onChange={(event) => edit("value", event.currentTarget.value)}
               />
-            </Field>
-            {type === "phones" && (
-              <Field>
-                <FieldLabel htmlFor={`${fieldId}-extension`}>
-                  {m.user_contact_extension()}
-                </FieldLabel>
-                <Input
-                  id={`${fieldId}-extension`}
-                  value={row.extension}
-                  onChange={(event) => edit("extension", event.currentTarget.value)}
-                />
-              </Field>
-            )}
+            </Field>}
             {type === "socials" && (
               <Field>
                 <FieldLabel htmlFor={`${fieldId}-platform`}>{m.user_contact_platform()}</FieldLabel>

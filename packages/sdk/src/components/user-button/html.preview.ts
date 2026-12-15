@@ -11,6 +11,7 @@ import { userButtonPreviewProps } from "./index.preview.js";
 const Props = Schema.Struct({
   locale: Schema.Literals(["en", "fr"]),
   baseUrl: Schema.String,
+  customizeAdmin: Schema.optional(Schema.Boolean),
 }).annotate({ identifier: "UserButtonPreviewProps" });
 
 export const Preview = Html.component({
@@ -32,7 +33,9 @@ export const Preview = Html.component({
             KrakstackAuthProvider(h, {
               props: { baseUrl, locale, projectId: "demo", enabled: true },
               view: () =>
-                UserButtonLive(h, { props: userButtonPreviewProps(locale) }),
+                UserButtonLive(h, {
+                  props: userButtonPreviewProps(locale, h.props.customizeAdmin),
+                }),
             }),
         }),
         h.p
@@ -43,8 +46,12 @@ export const Preview = Html.component({
   })
   .pipe(provideAuth);
 
-export const mountPreview = ({ locale }: { locale: "en" | "fr" }) =>
+export const mountPreview = ({
+  locale,
+  customizeAdmin,
+}: Pick<typeof Props.Type, "locale" | "customizeAdmin">) =>
   makeHtmlPreviewMount(Preview, {
     locale,
+    customizeAdmin,
     baseUrl: registerAuthPreview(locale, true),
   });

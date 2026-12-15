@@ -1,7 +1,7 @@
 import { SecureRandom } from "effect/crypto";
 import { Array as Arr, Effect, Stream } from "effect";
 import { Multipart } from "effect/http";
-import { S3Service } from "@krak-stack/registry/service-s3";
+import { S3Service } from "@krak-stack/registry-legacy-storage/service-s3";
 
 import { s3AssetUrl } from "@/services/s3/asset-url";
 

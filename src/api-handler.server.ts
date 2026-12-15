@@ -71,7 +71,7 @@ import {
   adminProjectsApiHandler,
   publicProjectsApiHandler,
 } from "@/services/projects/api.builder";
-import { S3Service } from "@krak-stack/registry/service-s3";
+import { S3Service } from "@krak-stack/registry-legacy-storage/service-s3";
 
 const fileSystemLayer = FileSystem.layerNoop({});
 const httpPlatformLayer = HttpPlatform.layer.pipe(

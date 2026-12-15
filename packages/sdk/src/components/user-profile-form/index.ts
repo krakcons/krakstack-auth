@@ -9,6 +9,7 @@ import {
 } from "../../schema.js";
 import { notifyAuthChange } from "../auth-provider/events.js";
 import { GetAuthSession } from "../auth-provider/index.js";
+import { ContactPhoneDraft, invalidContactPhone } from "../contact-methods/phone.js";
 import { UserAccountActionError, saveUserProfile } from "../user-button/account-actions.js";
 import { userContactEmailDefaults } from "../user-button/index.js";
 import { userButtonMessageFns, userButtonMessages } from "../user-button/messages.js";
@@ -19,13 +20,14 @@ import { ProfileName } from "./schema.js";
 export const Group = Schema.Literals(["emails", "phones", "websites", "socials"]).annotate({
   identifier: "ProfileContactGroup",
 });
-export const Column = Schema.Literals(["value", "extension", "platform", "label"]).annotate({
+export const Column = Schema.Literals(["value", "platform", "label"]).annotate({
   identifier: "ProfileContactColumn",
 });
 const Row = Schema.Struct({
   id: Schema.Int,
   value: Schema.String,
   extension: Schema.String,
+  phoneDraft: Schema.optional(ContactPhoneDraft),
   platform: SocialPlatform,
   labels: Schema.Struct({ en: Schema.String, fr: Schema.String }),
 }).annotate({ identifier: "ProfileContactRow" });
@@ -59,6 +61,7 @@ export const Message = UiSchema.TaggedEnum({
   Add: { group: Group },
   Remove: { group: Group, id: Schema.Int },
   Edit: { group: Group, id: Schema.Int, column: Column, value: Schema.String },
+  EditPhone: { id: Schema.Int, draft: ContactPhoneDraft },
   PlatformOpenChanged: { id: Schema.Int, open: Schema.Boolean },
   Locale: { locale: ContactLocale },
   Image: { file: Schema.optional(ImageFile) },
@@ -100,11 +103,14 @@ export class SaveUserButtonProfile extends Command.Service<SaveUserButtonProfile
           email: row.value,
           translations: translations(row),
         })),
-        phones: contacts.phones.map((row) => ({
-          number: row.value,
-          extension: row.extension,
-          translations: translations(row),
-        })),
+        phones: contacts.phones.map((row) => {
+          const details = row.phoneDraft?.details;
+          return {
+            number: row.phoneDraft ? details?.e164 ?? "" : row.value,
+            extension: row.phoneDraft ? details?.extension ?? "" : row.extension,
+            translations: translations(row),
+          };
+        }),
         websites: contacts.websites.map((row) => ({
           url: row.value,
           translations: translations(row),
@@ -296,6 +302,16 @@ export const userProfileFormBehaviours: ProfileBehaviours = {
                 }),
               },
             };
+      case "EditPhone":
+        return model.pending ? model : {
+          ...model,
+          contacts: {
+            ...model.contacts,
+            phones: model.contacts.phones.map((row) =>
+              row.id === message.id ? { ...row, phoneDraft: message.draft } : row,
+            ),
+          },
+        };
       case "PlatformOpenChanged":
         if (model.pending) return model;
         if (message.open) return { ...model, openPlatformRow: message.id };
@@ -319,6 +335,9 @@ export const userProfileFormBehaviours: ProfileBehaviours = {
         if (model.pending) return model;
         if (!Schema.is(ProfileName)(message.name.trim())) {
           return { ...model, issue: { kind: "name" } };
+        }
+        if (model.contacts.phones.some(({ phoneDraft }) => phoneDraft && invalidContactPhone(phoneDraft))) {
+          return { ...model, issue: { kind: "invalid" } };
         }
         return $.set({
           ...model,

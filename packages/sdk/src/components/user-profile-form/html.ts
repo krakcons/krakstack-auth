@@ -26,6 +26,8 @@ import {
   ContactMethodsSection,
 } from "../contact-methods/html.js";
 import { contactMethodsClasses } from "../contact-methods/classes.js";
+import { contactPhoneDraft } from "../contact-methods/phone.js";
+import { contactPhoneField } from "../contact-methods/phone.html.js";
 import { GetAuthSession } from "../auth-provider/index.js";
 import {
   selfServiceHtmlIdentity,
@@ -79,23 +81,21 @@ export const UserProfileFormFields = Html.component(userProfileFormOptions).make
               remove: Message.Remove({ group: type, id: row.id }),
               disabled: model.pending,
             },
-            userTextField(
+            type === "phones" ? contactPhoneField(h, `phone-${row.id}`, {
+              draft: row.phoneDraft ?? contactPhoneDraft(row.value, row.extension),
+              locale: h.props.locale,
+              label,
+              disabled: model.pending,
+            }, (draft) => Message.EditPhone({ id: row.id, draft })) : userTextField(
               h,
               label,
               {
                 name: `${type}-${row.id}-value`,
                 value: row.value,
-                type: type === "emails" ? "email" : type === "phones" ? "tel" : "url",
+                type: type === "emails" ? "email" : "url",
               },
               { onInput: edit("value"), disabled: model.pending },
             ),
-            type === "phones" &&
-              userTextField(
-                h,
-                m.user_contact_extension(),
-                { name: `${type}-${row.id}-extension`, value: row.extension },
-                { onInput: edit("extension"), disabled: model.pending },
-              ),
             type === "socials" &&
               Select(h, {
                 key: `platform-${row.id}`,

@@ -3,6 +3,10 @@ import { Schema } from "effect";
 import { AdminListQuery } from "../../admin/schema.js";
 
 export const AdminUsersTablePropsSchema = Schema.Struct({
+  className: Schema.optional(Schema.String),
+  messages: Schema.optional(
+    Schema.Struct({ admin_action_impersonate: Schema.optional(Schema.String) }),
+  ),
   baseUrl: Schema.optional(Schema.String),
   projectId: Schema.optional(Schema.NullOr(Schema.String)),
   locale: Schema.optional(Schema.String),

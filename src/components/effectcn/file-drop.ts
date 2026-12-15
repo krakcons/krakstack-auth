@@ -1,5 +1,7 @@
 // Presentation from https://effectcn.com/r/file-drop.json.
+import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
+import type { FileDrop } from "effect/ui/kit";
 import { cn } from "@/lib/utils";
 
 /** The effectcn drop-zone surface, also usable with a form-owned file input. */
@@ -8,6 +10,12 @@ export const fileDropZoneClass =
   "bg-background px-6 py-8 text-center transition-colors duration-150 " +
   "data-[drag-over]:border-primary data-[drag-over]:bg-primary/5 " +
   "data-[disabled]:cursor-not-allowed data-[disabled]:bg-muted data-[disabled]:opacity-60";
+
+export const FileDropZone = <Msg>(
+  h: Html.H<Msg>,
+  fileDrop: Component.Headless.Parts<typeof FileDrop>,
+  options: { readonly class?: string | undefined } = {},
+) => fileDrop.root(h.div.class(cn(fileDropZoneClass, options.class)));
 
 export const FileDropIcon = <Msg>(h: Html.H<Msg>) =>
   h.span.class(

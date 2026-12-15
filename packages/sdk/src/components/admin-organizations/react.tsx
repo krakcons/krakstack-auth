@@ -10,6 +10,7 @@ import { Dialog } from "@/components/ui/dialog";
 import {
   AppBrand,
   DataTable,
+  type AuthUIClassNames,
   DialogContent,
   DialogDescription,
   DialogHeader,
@@ -68,7 +69,11 @@ const TableModel = React.component(adminOrganizationsOptions)
   .make(adminOrganizationsBehaviours)
   .pipe(Component.provide(adminOrganizationsLayers));
 
-export const AdminOrganizationsTable = (props: AdminOrganizationsTableProps) => {
+export type AdminOrganizationsTableReactProps = AdminOrganizationsTableProps & {
+  classNames?: NonNullable<AuthUIClassNames["table"]>["classNames"];
+};
+
+export const AdminOrganizationsTable = (props: AdminOrganizationsTableReactProps) => {
   const auth = useAuth();
   const locale = auth?.locale ?? "en";
   const baseUrl = auth?.baseUrl;
@@ -78,7 +83,7 @@ export const AdminOrganizationsTable = (props: AdminOrganizationsTableProps) => 
   return <ScopedTable key={JSON.stringify([baseUrl, projectId, actorUserId])} {...props} scope={{ baseUrl, projectId, actorUserId, locale }} />;
 };
 
-const ScopedTable = ({ onSearchChange, scope, ...props }: AdminOrganizationsTableProps & {
+const ScopedTable = ({ onSearchChange, scope, classNames, ...props }: AdminOrganizationsTableReactProps & {
   scope: Pick<typeof adminOrganizationsOptions.props.Type, "baseUrl" | "projectId" | "actorUserId"> & { locale: KrakstackAuthLocale };
 }) => {
   const { locale, baseUrl, actorUserId } = scope;
@@ -113,6 +118,9 @@ const ScopedTable = ({ onSearchChange, scope, ...props }: AdminOrganizationsTabl
         </FieldError>
       )}
       <DataTable
+        {...(props.className === undefined ? {} : { className: props.className })}
+        {...(classNames === undefined ? {} : { classNames })}
+        initialState={{ columnVisibility: { projects: false } }}
         columnDefs={organizationColumns(
           m,
           locale,

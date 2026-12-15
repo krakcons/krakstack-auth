@@ -4,6 +4,7 @@ import { decodeOrganizationMetadata, SocialPlatform } from "../../schema.js";
 import { authHttpClient } from "../auth-client-api.js";
 import { notifyAuthChange } from "../auth-provider/events.js";
 import { organizationScope } from "../organization-scope.js";
+import { ContactPhoneDraft, invalidContactPhone } from "../contact-methods/phone.js";
 import {
   GetActiveAuthOrganization,
   GetAuthOrganizations,
@@ -147,6 +148,7 @@ export const OrganizationFormMessage = UiSchema.TaggedEnum({
   },
   SocialPlatformOpenChanged: { row: Schema.Number, open: Schema.Boolean },
   SocialPlatformPicked: { row: Schema.Number, platform: SocialPlatform },
+  PhoneChanged: { row: Schema.Int, draft: ContactPhoneDraft },
   Submitted: { fields: OrganizationFormFields, locale: OrganizationFormLocale },
   Saved: { organization: OrganizationSummarySchema },
   SaveFailed: { issue: SaveIssue },
@@ -242,6 +244,7 @@ const Model = Schema.Struct({
     ),
   ),
   openSocialPlatformRow: Schema.optional(Schema.Number),
+  phones: Schema.optional(Schema.Record(Schema.String, ContactPhoneDraft)),
   socialPlatforms: Schema.optional(
     Schema.Record(Schema.String, SocialPlatform),
   ),
@@ -373,6 +376,8 @@ const update: (
             : current.filter((id) => id !== row),
       },
     });
+    if (group === "phones" && row !== undefined)
+      return step.evolve({ phones: Record.remove($.model.phones ?? {}, String(row)) });
     return group === "socials" && row !== undefined
       ? step.evolve({
           socialPlatforms: Record.remove(
@@ -396,17 +401,30 @@ const update: (
       : $.evolve({
           socialPlatforms: { ...$.model.socialPlatforms, [row]: platform },
         }),
+  PhoneChanged: ($, { row, draft }) =>
+    $.model.pending ? $.model : $.evolve({
+      phones: { ...$.model.phones, [row]: draft },
+    }),
   Submitted: ($, { fields, locale }) => {
     if ($.model.pending) return $.model;
     const values = Redacted.value(fields);
     const organization = profileOrganization($.props, $.model);
     const defaults = profileDefaults(organization);
+    if (Object.values($.model.phones ?? {}).some(invalidContactPhone))
+      return $.evolve({ issue: "contacts" });
     const specs = contactSpecs(formMessages($.props, locale));
     const entries = contactGroups.map((group) => [
       group,
       profileRows($.model, defaults, group).flatMap((row) => {
-        const value = (key: string) =>
-          values[profileFieldName(group, row, key)]?.trim();
+        const draft = group === "phones" ? $.model.phones?.[row] : undefined;
+        const savedPhone = defaults.phones?.[row];
+        const value = (key: string) => {
+          if (group === "phones" && key === "number")
+            return draft ? draft.details?.e164 : savedPhone?.number;
+          if (group === "phones" && key === "extension")
+            return draft ? draft.details?.extension : savedPhone?.extension;
+          return values[profileFieldName(group, row, key)]?.trim();
+        };
         const attributes = Object.fromEntries(
           contactFields[group].flatMap((key) => {
             const field = value(key);
@@ -471,6 +489,7 @@ const update: (
       slugEdited: undefined,
       images: undefined,
       contacts: undefined,
+      phones: undefined,
       socialPlatforms: undefined,
       version: $.model.version + 1,
     })

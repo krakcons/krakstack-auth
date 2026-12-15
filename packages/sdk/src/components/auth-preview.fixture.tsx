@@ -40,13 +40,21 @@ const fixtureBaseUrl = (
 const preferences = (locale: Locale, google = false) =>
   previewProjectConfig(m.component_docs_demo_project({}, { locale }), google);
 
+const previewPhones = (locale: Locale) => [
+  {
+    number: "(416) 555-0123",
+    extension: "42",
+    translations: [{ locale, label: locale === "fr" ? "Bureau" : "Office" }],
+  },
+];
+
 export const previewOrganization = (locale: Locale) => ({
   id: previewOrganizationId,
   slug: previewOrganizationId,
   name: m.component_docs_demo_organization({}, { locale }),
   createdAt: date,
   logo: null,
-  metadata: null,
+  metadata: JSON.stringify({ phones: previewPhones(locale) }),
   parentId: null,
   memberCount: 2,
 });
@@ -94,6 +102,7 @@ const mockAuth = (
         image: null,
         role: "admin",
         banned: false,
+        metadata: { phones: previewPhones(locale) },
         createdAt: date,
         updatedAt: date,
       };
@@ -205,7 +214,19 @@ const mockAuth = (
         case "GET /api/auth/organization/sso":
           return Response.json(null);
         case "GET /api/auth/admin/organizations":
-          return Response.json(page([organization]));
+          return Response.json(
+            page([
+              {
+                ...organization,
+                memberPreviews: fullOrganization.members.map(({ user, role }) => ({
+                  id: user.id,
+                  name: user.name,
+                  image: user.image,
+                  role,
+                })),
+              },
+            ]),
+          );
         case "GET /api/auth/admin/users":
           return Response.json(
             page([
@@ -214,7 +235,7 @@ const mockAuth = (
                 lastSignedIn: date,
                 banReason: null,
                 banExpires: null,
-                organizations: [organization],
+                organizations: [],
                 projects: [],
               },
             ]),

@@ -1,5 +1,5 @@
 // Parts from https://effectcn.com/r/combobox.json, adapted to Effect 4.2 imports.
-import { ChevronsUpDown, Search } from "@krak-stack/registry/lucide-effect";
+import { ChevronsUpDown, Search, X } from "@krak-stack/registry/lucide-effect";
 import type { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import type { Combobox } from "effect/ui/kit";
@@ -39,6 +39,20 @@ export const ComboboxButton = <Msg>(
         )
         .children(ChevronsUpDown(h, { size: 14 })),
     );
+
+export const ComboboxClear = <Msg>(
+  h: Html.H<Msg>,
+  combobox: Parts,
+  options: ClassOption = {},
+) =>
+  combobox.clear({
+    element: h.button.class(
+      cn(
+        "text-muted-foreground hover:bg-accent grid size-6 shrink-0 place-items-center rounded-sm",
+        options.class,
+      ),
+    ),
+  })?.children(X(h, { size: 14 }));
 
 export const ComboboxPositioner = <Msg>(h: Html.H<Msg>, combobox: Parts) =>
   combobox.positioner(h.div.class("outline-none"));

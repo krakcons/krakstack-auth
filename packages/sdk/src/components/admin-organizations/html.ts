@@ -235,6 +235,8 @@ const Table = Html.component(adminOrganizationsOptions)
           errorText(m.organization_impersonate_member_as_organization_error),
         DataTable(h, {
           props: {
+            className: h.props.className,
+            initialState: { columnVisibility: { projects: false } },
             label: m.admin_column_organization,
             classes: {
               // Text list cells skip the table's regular cell padding.

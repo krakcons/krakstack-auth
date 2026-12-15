@@ -37,6 +37,7 @@ export type AdminOrganizationsMessageOverrides =
   typeof AdminOrganizationsMessageOverrides.Type;
 
 export const AdminOrganizationsTablePropsSchema = Schema.Struct({
+  className: Schema.optional(Schema.String),
   messages: Schema.optional(AdminOrganizationsMessageOverrides),
   reloadKey: Schema.optionalKey(Schema.Finite),
   search: Schema.optionalKey(Query),

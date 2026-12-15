@@ -258,13 +258,15 @@ export const UserButton = Html.component({
           return (
             access.canUseAdminSettings &&
             userPanel(h, {
-              title: m.user_button_admin_users(),
-              description: m.user_button_admin_users_description(),
+              title: h.props.adminUsers?.title ?? m.user_button_admin_users(),
+              description:
+                h.props.adminUsers?.description ??
+                m.user_button_admin_users_description(),
               closeLabel: m.user_account_cancel(),
               close,
               wide: true,
               children: AdminUsersTable(h, {
-                props: { baseUrl, locale },
+                props: { baseUrl, locale, ...h.props.adminUsers },
                 onEmit: { SearchChanged: () => undefined },
               }),
             })
@@ -273,13 +275,15 @@ export const UserButton = Html.component({
           return (
             access.canUseAdminSettings &&
             userPanel(h, {
-              title: m.user_button_admin_organizations(),
-              description: m.user_button_admin_organizations_description(),
+              title: h.props.adminOrganizations?.title ?? m.user_button_admin_organizations(),
+              description:
+                h.props.adminOrganizations?.description ??
+                m.user_button_admin_organizations_description(),
               closeLabel: m.user_account_cancel(),
               close,
               wide: true,
               children: AdminOrganizationsTable(h, {
-                props: {},
+                props: { ...h.props.adminOrganizations },
                 onEmit: { SearchChanged: () => undefined },
               }),
             })
@@ -290,7 +294,11 @@ export const UserButton = Html.component({
     })();
     const actions = groups.flat();
     const copy = (action: keyof typeof icons) =>
-      m[userButtonActionLabels[action]]();
+      (action === "adminUsers"
+        ? h.props.adminUsers?.menuLabel
+        : action === "adminOrganizations"
+          ? h.props.adminOrganizations?.menuLabel
+        : undefined) ?? m[userButtonActionLabels[action]]();
     const disabled = (action: keyof typeof icons) =>
       (action === "account" && sessionResult.waiting) ||
       (!isUserButtonDialog(action) && model.pendingAction !== undefined);

@@ -5,7 +5,7 @@ import { ConfigProvider, Effect, Layer, Schema } from "effect";
 import { Etag, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
-import { S3Service, S3ServiceConfig } from "@krak-stack/registry/service-s3";
+import { S3Service, S3ServiceConfig } from "@krak-stack/registry-legacy-storage/service-s3";
 import { AdminApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";

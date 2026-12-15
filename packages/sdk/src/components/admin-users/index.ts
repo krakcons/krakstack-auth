@@ -17,6 +17,7 @@ import {
   AdminUserAction,
   AdminUsersFamilyKey,
   AdminUsersTablePropsSchema,
+  type AdminUsersTableProps,
 } from "./schema.js";
 
 const defaultMessages = {
@@ -59,12 +60,18 @@ const defaultMessages = {
   },
 } as const;
 
-export const adminUsersLabels = (locale = "en") => {
+export const adminUsersLabels = (
+  locale = "en",
+  messages?: AdminUsersTableProps["messages"],
+) => {
   const { ban, unban } = adminUserBanFormLabels(locale);
+  const defaults = defaultMessages[
+    locale.toLowerCase().split("-")[0] === "fr" ? "fr" : "en"
+  ];
   return {
-    ...defaultMessages[
-      locale.toLowerCase().split("-")[0] === "fr" ? "fr" : "en"
-    ],
+    ...defaults,
+    admin_action_impersonate:
+      messages?.admin_action_impersonate ?? defaults.admin_action_impersonate,
     admin_action_ban: ban.submit,
     admin_action_unban: unban.submit,
   };

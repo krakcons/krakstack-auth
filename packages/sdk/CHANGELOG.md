@@ -1,5 +1,13 @@
 # @krak-stack/auth
 
+## 0.9.0
+
+### Minor Changes
+
+- Customize account-menu admin table labels and styling, register project-owned admin tables, and hide Projects by default in the built-in Users and Organizations tables.
+
+  Use KrakStack's international phone input in user and organization profiles. Edited numbers are saved in E.164 format with extensions stored separately.
+
 ## 0.8.5
 
 ### Patch Changes
