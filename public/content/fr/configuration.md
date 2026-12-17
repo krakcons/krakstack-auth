@@ -38,7 +38,7 @@ Le workflow officiel fournit les valeurs de l'instance officielle. L'image publi
 
 ## Stockage
 
-La couche API actuelle fournit toujours `S3Service`. Configurez `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` et `S3_BUCKET`. `S3_REGION`, `S3_ENDPOINT` et `S3_SESSION_TOKEN` sont facultatifs. Vérifiez le démarrage et les opérations de ressources avec le fournisseur compatible S3 choisi.
+L’API utilise `@distilled.cloud/s3` pour stocker les logos. Configurez `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` et `S3_BUCKET`. `S3_REGION`, `S3_ENDPOINT` et `S3_SESSION_TOKEN` sont facultatifs.
 
 ## Courriel et connexion sociale
 

@@ -1,9 +1,10 @@
+import * as S3 from "@distilled.cloud/s3";
 import { SecureRandom } from "effect/crypto";
 import { Array as Arr, Effect, Stream } from "effect";
 import { Multipart } from "effect/http";
-import { S3Service } from "@krak-stack/registry-legacy-storage/service-s3";
 
 import { s3AssetUrl } from "@/services/s3/asset-url";
+import { s3Bucket } from "@/services/s3/config";
 
 const safeFileName = (name: string, fallback: string) =>
   name
@@ -44,14 +45,17 @@ export const uploadImageFromMultipart = <BadRequest, InternalServerError>({
       return yield* Effect.fail(badRequest("Only image uploads are supported"));
     }
 
-    const s3 = yield* S3Service;
+    const bucket = yield* s3Bucket.pipe(Effect.mapError(internalServerError));
     const random = yield* SecureRandom.SecureRandom.pipe(
       Effect.provide(SecureRandom.layerWebCrypto),
     );
     const key = `${prefix.replace(/\/+$/g, "")}/${yield* random.uuidV7()}-${safeFileName(upload.file.name, fallbackFileName)}`;
-    yield* s3
-      .write(key, upload.content, { type: upload.file.contentType })
-      .pipe(Effect.mapError(internalServerError));
+    yield* S3.putObject({
+      Bucket: bucket,
+      Key: key,
+      Body: upload.content,
+      ContentType: upload.file.contentType,
+    }).pipe(Effect.mapError(internalServerError));
 
     return s3AssetUrl(key);
   });

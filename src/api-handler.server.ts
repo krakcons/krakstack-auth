@@ -1,9 +1,10 @@
-import { Effect, FileSystem, Layer, Path, Redacted, Schema } from "effect";
+import { Effect, FileSystem, Layer, Path, Redacted, Schema, Stream } from "effect";
 import {
   context as openTelemetryContext,
   propagation,
 } from "@opentelemetry/api";
 import { CredentialsFromEnv } from "@distilled.cloud/cloudflare";
+import * as S3 from "@distilled.cloud/s3";
 import {
   AuthService,
   AuthMiddleware,
@@ -18,7 +19,6 @@ import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import {
   Etag,
   Headers,
-  HttpEffect,
   HttpPlatform,
   HttpRouter,
   HttpServerRequest,
@@ -71,7 +71,7 @@ import {
   adminProjectsApiHandler,
   publicProjectsApiHandler,
 } from "@/services/projects/api.builder";
-import { S3Service } from "@krak-stack/registry-legacy-storage/service-s3";
+import { s3Bucket, s3Layer } from "@/services/s3/config";
 
 const fileSystemLayer = FileSystem.layerNoop({});
 const httpPlatformLayer = HttpPlatform.layer.pipe(
@@ -212,7 +212,9 @@ const logoContentType = (path: string) => {
   return "image/jpeg";
 };
 
-const logoAssetHandlerEffect = HttpEffect.fromWebHandler(async (request) => {
+const logoAssetHandlerEffect = Effect.gen(function* () {
+  const serverRequest = yield* HttpServerRequest.HttpServerRequest;
+  const request = yield* HttpServerRequest.toWeb(serverRequest);
   const pathname = new URL(request.url).pathname;
   const prefix = pathname.startsWith("/api/auth/assets/")
     ? "/api/auth/assets/"
@@ -220,18 +222,13 @@ const logoAssetHandlerEffect = HttpEffect.fromWebHandler(async (request) => {
   const path = decodeURIComponent(pathname.slice(prefix.length));
 
   if (!path.startsWith("logos/") || path.includes("..")) {
-    return Response.json({}, { status: 404 });
+    return HttpServerResponse.jsonUnsafe({}, { status: 404 });
   }
 
-  const stream = await Effect.runPromise(
-    Effect.gen(function* () {
-      const s3 = yield* S3Service;
-      const file = yield* s3.file(path);
-      return file.stream();
-    }).pipe(Effect.provide(S3Service.layer)),
-  );
+  const bucket = yield* s3Bucket;
+  const { Body } = yield* S3.getObject({ Bucket: bucket, Key: path });
 
-  return new Response(stream, {
+  return HttpServerResponse.stream(Body ?? Stream.empty, {
     headers: {
       "Cache-Control": "public, max-age=31536000, immutable",
       "Content-Type": logoContentType(path),
@@ -367,7 +364,7 @@ const appServicesLayer = Layer.mergeAll(
   Organizations.layer,
   Projects.layer,
   AccountDeletions.layer,
-  S3Service.layer,
+  s3Layer,
   healthServiceLayer,
   CloudflareLive,
 ).pipe(Layer.provideMerge(sqlLayer));

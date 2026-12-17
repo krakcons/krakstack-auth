@@ -1,11 +1,11 @@
+import { Credentials } from "@distilled.cloud/s3/Credentials";
 import * as BunHttpPlatform from "@effect/platform-bun/BunHttpPlatform";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { describe, expect, it } from "@effect/vitest";
 import { ConfigProvider, Effect, Layer, Schema } from "effect";
-import { Etag, HttpRouter } from "effect/http";
+import { Etag, FetchHttpClient, HttpRouter } from "effect/http";
 import { HttpApi, HttpApiBuilder } from "effect/http-api";
 import { SqlClient } from "effect/sql";
-import { S3Service, S3ServiceConfig } from "@krak-stack/registry-legacy-storage/service-s3";
 import { AdminApi } from "@/api";
 import { createAuth } from "@/services/auth/config";
 import { adminAuthMiddlewareLayer } from "@/services/auth/middleware.server";
@@ -129,17 +129,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
               yield* ConfigProvider.ConfigProvider,
             ),
           );
-          const unusedUploads = Layer.effect(S3Service, S3Service.make).pipe(
-            Layer.provide(
-              Layer.succeed(S3ServiceConfig, {
-                options: {
-                  bucket: "unused",
-                  endpoint: "https://example.invalid",
-                  accessKeyId: "unused",
-                  secretAccessKey: "unused",
-                },
-              }),
-            ),
+          const unusedUploads = Layer.succeed(
+            Credentials,
+            Effect.die("Unexpected S3 request"),
           );
           const web = HttpRouter.toWebHandler(
             HttpApiBuilder.layer(
@@ -152,6 +144,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)(
                   Layer.succeed(Projects, projects),
                   Layer.succeed(SqlClient.SqlClient, sql),
                   config,
+                  FetchHttpClient.layer,
                   unusedUploads,
                 ),
               ),

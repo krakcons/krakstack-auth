@@ -38,7 +38,7 @@ The official production workflow supplies official-instance values. The publishe
 
 ## Storage
 
-The current API layer provides `S3Service` unconditionally. Configure `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_BUCKET`. Optional values are `S3_REGION`, `S3_ENDPOINT`, and `S3_SESSION_TOKEN`. Verify startup and asset operations against the selected S3-compatible provider.
+The API uses `@distilled.cloud/s3` for logo storage. Configure `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, and `S3_BUCKET`. Optional values are `S3_REGION`, `S3_ENDPOINT`, and `S3_SESSION_TOKEN`.
 
 ## Email and social sign-in
 
