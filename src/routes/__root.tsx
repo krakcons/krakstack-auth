@@ -23,7 +23,7 @@ import { authBaseUrl } from "@/services/auth/client";
 import { ApiClient } from "@/lib/api-client";
 import { authAccessLabels } from "@/services/auth/access-labels";
 
-import { ThemeProvider } from "@/components/theme-switcher";
+import { ThemeProvider } from "@krak-stack/registry/theme-switcher";
 import { m } from "../paraglide/messages.js";
 import { getLocale, locales } from "../paraglide/runtime.js";
 import appCss from "../styles.css?url";

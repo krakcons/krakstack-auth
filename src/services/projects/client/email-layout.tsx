@@ -1,5 +1,6 @@
 import { Schema, Struct } from "effect";
 import { useId } from "react";
+import { ColorInput } from "@krak-stack/registry/color-input";
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -17,7 +18,6 @@ import {
   UnderlineIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ColorPicker } from "@/components/ui/color-picker";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -77,9 +77,10 @@ export const EmailColorField = ({
     <Field>
       <FieldLabel htmlFor={id}>{label}</FieldLabel>
       <div className="flex gap-2">
-        <ColorPicker
+        <ColorInput
           hidden
           className="w-9 shrink-0 justify-center"
+          classes={{ swatchContainer: "pe-0" }}
           locale={getLocale()}
           messages={{
             [getLocale()]: {

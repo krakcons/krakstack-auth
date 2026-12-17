@@ -1,10 +1,10 @@
 import { useId, type ReactNode } from "react";
 import { Struct } from "effect";
+import { Switch } from "@krak-stack/registry/switch/react";
 import { ChevronDownIcon, LockKeyholeIcon } from "lucide-react";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { m } from "@/paraglide/messages";
 import type {
   AuthEmailContent,
@@ -214,7 +214,9 @@ export const EmailBodyEditor = ({
           </div>
         </details>
         <Switch
-          className="absolute top-4 right-11"
+          className="absolute top-3 right-11"
+          variant="rounded"
+          showText={false}
           aria-labelledby={`${id}-footing-title`}
           checked={showFooting}
           onCheckedChange={(showFooting) =>
@@ -234,7 +236,7 @@ export const EmailBodyEditor = ({
             id={`${id}-brand-title`}
             className={`flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden ${showName ? "" : "text-muted-foreground"}`}
           >
-            <span className="pr-12">{m.project_email_role_name()}</span>
+            <span className="pr-16">{m.project_email_role_name()}</span>
             <ChevronDownIcon
               className="size-4 shrink-0 transition-transform"
               aria-hidden="true"
@@ -257,7 +259,9 @@ export const EmailBodyEditor = ({
         <Switch
           aria-labelledby={`${id}-brand-title`}
           aria-describedby={`${id}-brand-help`}
-          className="absolute top-4 right-11"
+          className="absolute top-3 right-11"
+          variant="rounded"
+          showText={false}
           checked={showName}
           onCheckedChange={(showProjectName) =>
             onChange({

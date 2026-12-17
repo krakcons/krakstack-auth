@@ -1,11 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAtomValue } from "@effect/atom-react";
 import type { ProjectConnections } from "@krak-stack/auth/admin";
+import { springChartMotion } from "@krak-stack/registry/charts/motion";
 import { AsyncResult } from "effect/reactivity";
 import { barY, defineChart, group } from "@tanstack/charts";
-import { Chart } from "@tanstack/charts/react";
+import { Chart } from "@tanstack/charts/react/core";
 import { scaleBand } from "@tanstack/charts/scales/band";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
+import { scaleOrdinal } from "@tanstack/charts/scales/ordinal";
 import { tooltip } from "@tanstack/charts/tooltip";
 import {
   Building2,
@@ -101,35 +103,37 @@ function ProjectConnectionBars({
           radius: 4,
         }),
       ],
-      x: {
-        scale: () =>
-          scaleBand<string>()
+      scales: {
+        x: {
+          scale: scaleBand<string>()
             .domain(data.map(({ projectName }) => projectName))
             .padding(0.1),
-        grid: false,
-        axis: {
-          line: false,
-          ticks: {
-            size: 0,
-            padding: 10,
+          grid: false,
+          axis: {
+            line: false,
+            ticks: {
+              size: 0,
+              padding: 10,
+            },
+            tickLabels: { thin: false },
           },
-          tickLabels: { thin: false },
         },
-      },
-      y: {
-        scale: yScale,
-        grid: true,
-        axis: {
-          line: false,
-          ticks: {
-            values: yScale.ticks(5).filter(Number.isInteger),
-            size: 0,
+        y: {
+          scale: yScale,
+          grid: true,
+          axis: {
+            line: false,
+            ticks: {
+              values: yScale.ticks(5).filter(Number.isInteger),
+              size: 0,
+            },
           },
         },
       },
       color: {
-        domain: [usersLabel, organizationsLabel],
-        range: ["var(--chart-1)", "oklch(0.78 0.09 72)"],
+        scale: scaleOrdinal<string, string>()
+          .domain([usersLabel, organizationsLabel])
+          .range(["var(--chart-1)", "oklch(0.78 0.09 72)"]),
       },
       focus: "group-x",
       tooltip,
@@ -142,6 +146,7 @@ function ProjectConnectionBars({
       className="text-muted-foreground min-h-[300px] w-full text-xs"
       definition={definition}
       height={300}
+      renderer={springChartMotion}
     />
   );
 }

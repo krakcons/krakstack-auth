@@ -1,6 +1,7 @@
 import type { DailyActiveUsersByDay } from "@krak-stack/auth/admin";
+import { springChartMotion } from "@krak-stack/registry/charts/motion";
 import { areaY, defineChart } from "@tanstack/charts";
-import { Chart } from "@tanstack/charts/react";
+import { Chart } from "@tanstack/charts/react/core";
 import { scaleLinear } from "@tanstack/charts/scales/linear";
 import { scalePoint } from "@tanstack/charts/scales/point";
 import { tooltip } from "@tanstack/charts/tooltip";
@@ -34,30 +35,36 @@ export const TrendChart = ({
           x: "date",
           y1: 0,
           y2: "count",
+          key: "date",
           fill: "var(--chart-1)",
           fillOpacity: 0.2,
           stroke: "var(--chart-1)",
           strokeWidth: 2,
         }),
       ],
-      x: {
-        scale: scalePoint<string>,
-        grid: false,
-        axis: {
-          line: false,
-          ticks: {
-            size: 0,
-            padding: 10,
-            format: (value) => formatDay(String(value)),
+      scales: {
+        x: {
+          scale: scalePoint<string>,
+          grid: false,
+          axis: {
+            line: false,
+            ticks: {
+              size: 0,
+              padding: 10,
+              format: (value) => formatDay(String(value)),
+            },
           },
         },
-      },
-      y: {
-        scale: yScale,
-        grid: true,
-        axis: {
-          line: false,
-          ticks: { values: yScale.ticks(5).filter(Number.isInteger), size: 0 },
+        y: {
+          scale: yScale,
+          grid: true,
+          axis: {
+            line: false,
+            ticks: {
+              values: yScale.ticks(5).filter(Number.isInteger),
+              size: 0,
+            },
+          },
         },
       },
       tooltip: {
@@ -78,6 +85,7 @@ export const TrendChart = ({
       className="text-muted-foreground min-h-[260px] w-full text-xs"
       definition={definition}
       height={260}
+      renderer={springChartMotion}
     />
   );
 };

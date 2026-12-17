@@ -345,7 +345,6 @@ for (const locale of ["en", "fr"] as const) {
           saveError: "Impossible d’enregistrer les réglages des courriels.",
           background: "Couleur de fond",
           picker: "Choisir une couleur : Couleur de fond",
-          slider: "Saturation et luminosité",
           width: "Largeur du logo (px)",
           restoreLayout: "Rétablir la mise en page par défaut",
           sample: "M’envoyer un test",
@@ -388,7 +387,6 @@ for (const locale of ["en", "fr"] as const) {
           saveError: "Unable to save email settings.",
           background: "Background color",
           picker: "Choose color: Background color",
-          slider: "Saturation and brightness",
           width: "Logo width (px)",
           restoreLayout: "Restore to default layout",
           sample: "Send test to me",
@@ -1037,7 +1035,11 @@ for (const locale of ["en", "fr"] as const) {
         name: labels.appearance,
         exact: true,
       });
-      await expect(appearance.getByRole("textbox")).toHaveCount(3);
+      await expect(
+        appearance
+          .getByRole("textbox")
+          .and(appearance.locator(":not([type=color])")),
+      ).toHaveCount(3);
       await expect(
         appearance.getByRole("textbox", {
           name: labels.background,
@@ -1626,17 +1628,12 @@ for (const locale of ["en", "fr"] as const) {
         name: labels.background,
         exact: true,
       });
-      await page
-        .getByRole("button", { name: labels.picker, exact: true })
-        .click();
-      const slider = page.getByRole("slider", {
-        name: labels.slider,
-        exact: true,
-      });
-      await slider.focus();
-      await slider.press("ArrowDown");
-      await expect(color).toHaveValue(/^#[0-9A-F]{6}$/);
-      await page.keyboard.press("Escape");
+      await page.getByLabel(labels.picker, { exact: true }).fill("#abcdef");
+      await expect(color).toHaveValue("#ABCDEF");
+      await expect(preview.locator("body")).toHaveCSS(
+        "background-color",
+        "rgb(171, 205, 239)",
+      );
       await color.fill("#123456");
       await expect(preview.locator("body")).toHaveCSS(
         "background-color",
